@@ -23,9 +23,10 @@ Prioritize a working, understandable system over feature count. Demonstrate rela
 
 ## 3. Technology and deployment
 
-- Native PHP (prefer PHP 8.2+ on a supported release), MySQL 8.0.16+ (prefer a supported MySQL 8.x release), InnoDB, utf8mb4, PHP PDO, HTML5, CSS, vanilla JavaScript, Bootstrap 5, Chart.js and Lucide icons. No Laravel, Node build pipeline or heavy framework unless approved.
-- Local environment: Laragon on Windows with Apache and MySQL; phpMyAdmin for SQL administration; VS Code for editing. Current local project location: `D:\app\laragon\www\arenaos`. Local URL: `http://arenaos.test` if automatic virtual hosts are enabled, or `http://localhost/arenaos/` as a fallback.
-- Target: a portable PHP/MySQL application that can be downloaded from GitHub as a ZIP and run on Laragon, then deployed to compatible online hosting. Prefer relative/configured URLs; do not hard-code a local domain or Windows path in application logic.
+- The finalized stack is HTML5, custom CSS3, vanilla JavaScript, Bootstrap 5, Chart.js, Lucide Icons, native PHP, PHP PDO and MySQL. Prefer PHP 8.2+ on a supported release and a supported MySQL 8.x release (minimum 8.0.16) with InnoDB and utf8mb4.
+- Bootstrap 5, Chart.js and Lucide Icons are the only approved external frontend libraries. Do not introduce Laravel, React, Vue, Tailwind CSS, jQuery, Node.js, npm, Composer or unnecessary dependencies.
+- Local environment: Laragon on Windows with Apache and MySQL; phpMyAdmin for SQL administration; VS Code for editing. Current local project location: `D:\app\laragon\www\arenaos`. Local URL: `http://arenaos.test` with the virtual host pointed at `public/`. A subdirectory URL requires a protected alias to the same directory.
+- Target: a portable PHP/MySQL application that can be downloaded from GitHub as a ZIP and run directly in Laragon without a build process or package installation, then deployed to compatible online hosting. Use browser-ready assets and relative or configured URLs. Do not hard-code a local domain or Windows path in application logic.
 - Use Malaysian Ringgit (MYR/RM), and consistently interpret booking and scheduler times in Asia/Kuala_Lumpur (+08:00). Set PHP and database connection time zones explicitly; document server/event timezone setup and test it.
 - Provide a configuration example with placeholders; ignore actual credentials. No mandatory external service, paid API or real payment gateway. Prefer local assets or pinned dependencies with documented loading behavior.
 - Keep SQL exports, migrations, secrets and logs outside public access. A suggested simple Laragon-compatible structure is below; if the web root is the repository root, add and test Apache access-denial rules for private directories/files (do not rely on `.gitignore` for HTTP security). For deployment, prefer a dedicated public document root or equivalent server protections.
@@ -34,19 +35,15 @@ Prioritize a working, understandable system over feature count. Demonstrate rela
 arenaos/
   AGENTS.md
   README.md
-  .gitignore
-  database/arenaos.sql       # sanitized demo export; migrations as needed
-  config/                    # PDO and application settings, private
-  includes/                  # shared authentication, helpers, templates
-  assets/css/
-  assets/js/
-  assets/images/
-  admin/
-  customer/
-  index.php
-  login.php
-  register.php
-  logout.php
+  database/
+    arenaos.sql
+    migrations/
+  config/
+  src/
+  public/
+    index.php
+    assets/
+  bin/
 ```
 
 This layout is a recommendation, not a reason to restructure a working repository. Keep code modular without creating an elaborate framework.
@@ -173,9 +170,11 @@ Dashboard and reports; CRUD for sports, game formats, facilities and customer ac
 
 Dashboard: booking counts by type/status, net successful collections, refunds, monthly collections, demand by sport/facility and peak/off-peak, completed and cancelled sessions, recovered sessions and recovery success rate (define denominator as sessions that entered recovery; if baseline cannot distinguish all cases, label the metric or document the limitation). Show booked hours and period-based booked utilization; do not claim actual attendance or accounting revenue recognition. Use SQL views and aggregates rather than an analytics table. Provide date filters and empty states; derive all displayed statistics from the database.
 
-### Proposed visual direction (not a finalized brand specification)
+### ArenaOS visual direction
 
-Clean commercial sports-tech design, responsive desktop/mobile layouts, accessible contrast and keyboard focus, readable typography, clear booking cards, availability states and meaningful status labels. Use a neutral base with a restrained sports-green accent; apply consistently through reusable CSS tokens. Customer screens should emphasize finding and joining a session; admin screens should emphasize data, tables, filters and charts. Avoid unnecessary animations, decorative clutter, fake statistics, fabricated reviews or unusable buttons. All main actions should work end-to-end. Preserve an existing approved visual design if present.
+Use Bootstrap primarily for responsive layouts and functional components. Establish ArenaOS's distinctive visual identity with custom CSS. Use forest green (#101C17), electric lime (#C6F65B), off-white (#F4F6F3), white surfaces and muted grey-green secondary text. Follow the approved ArenaOS branding and preserve the existing booking policies.
+
+Clean commercial sports-tech design, responsive desktop/mobile layouts, accessible contrast and keyboard focus, readable typography, clear booking cards, availability states and meaningful status labels. Apply the palette consistently through reusable CSS tokens. Customer screens should emphasize finding and joining a session; admin screens should emphasize data, tables, filters and charts. Avoid unnecessary animations, decorative clutter, fake statistics, fabricated reviews or unusable buttons. All main actions should work end-to-end. Preserve an existing approved visual design if present.
 
 ## 7. Security and integration rules
 

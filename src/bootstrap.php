@@ -1,0 +1,110 @@
+<?php
+declare(strict_types=1);
+
+date_default_timezone_set('Asia/Kuala_Lumpur');
+$configPath = (PHP_SAPI==='cli' ? getenv('ARENAOS_CLI_CONFIG') : false) ?: __DIR__.'/../config/app.php';
+$config = is_file($configPath) ? require $configPath : [];
+$https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+if (PHP_SAPI !== 'cli') {
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params(['httponly'=>true, 'secure'=>$https, 'samesite'=>'Lax']);
+    session_start();
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+}
+function db(): PDO
+{
+    global $config;
+    static $pdo;
+    if (!$pdo) {
+        if (!$config) {
+            throw new RuntimeException('Missing config/app.php');
+        }
+        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $config['host'], $config['port'], $config['database']);
+        $pdo = new PDO($dsn, $config['username'], $config['password'], [
+            PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES=>false,
+            PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
+        ]);
+        $pdo->exec("SET SESSION time_zone = '+08:00'");
+        $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    }
+    return $pdo;
+}
+function rows(string $sql, array $args = []): array
+{
+    $stmt = db()->prepare($sql);
+    $stmt->execute($args);
+    $result = $stmt->columnCount() ? $stmt->fetchAll() : [];
+    $stmt->closeCursor();
+    return $result;
+}
+function row(string $sql, array $args = []): ?array
+{
+    return rows($sql, $args)[0] ?? null;
+}
+function callRoutine(string $name, array $args): ?array
+{
+    $markers = implode(',', array_fill(0, count($args), '?'));
+    return row("CALL $name($markers)", $args);
+}
+function e(mixed $value): string
+{
+    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+function url(string $page = '', array $args = []): string
+{
+    global $config;
+    return rtrim($config['base_url'] ?? '', '/').'/'.($page ? '?'.http_build_query(['page'=>$page] + $args) : '');
+}
+function asset(string $path): string
+{
+    return url().'assets/'.$path;
+}
+function go(string $page = '', array $args = []): never
+{
+    header('Location: '.url($page, $args), true, 303);
+    exit;
+}
+function token(): string
+{
+    return $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+}
+function verifyPost(): void
+{
+    if (!hash_equals(token(), (string)($_POST['csrf'] ?? ''))) {
+        throw new DomainException('Your form expired. Reload the page and try again.');
+    }
+}
+function money(mixed $amount): string
+{
+    return 'RM '.number_format((float)$amount, 2);
+}
+function when(string $time, string $format = 'D, j M · g:i A'): string
+{
+    return (new DateTimeImmutable($time))->format($format);
+}
+function label(string $s): string
+{
+    return ucfirst(str_replace('_', ' ', $s));
+}
+function currentUser(): ?array
+{
+    if (empty($_SESSION['uid'])) {
+        return null;
+    }
+    return row("SELECT user_id,full_name,email,phone,role FROM users WHERE user_id=? AND status='active'", [$_SESSION['uid']]);
+}
+function positive(mixed $input): int
+{
+    $value = filter_var($input, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+    if ($value === false) {
+        throw new DomainException('Enter a valid positive number.');
+    }
+    return $value;
+}
+function flash(string $message): void
+{
+    $_SESSION['flash'] = $message;
+}
