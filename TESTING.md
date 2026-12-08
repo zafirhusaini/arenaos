@@ -1,6 +1,23 @@
 # ArenaOS verification
 
-## Executed in the development environment
+## Phase 2 verification
+
+Executed on Linux with Apache 2.4.71, PHP 8.4/PDO, isolated MySQL 8.4 databases and Chromium. Apache served a normal web directory containing an `arenaos/` subfolder with project overrides enabled.
+
+| Check | Observed result |
+|---|---|
+| PHP syntax and assets | All 45 tracked or proposed PHP files linted. CSS, JavaScript, hero image and Chart.js returned HTTP 200 under the project prefix. Another installation prefix also generated correct asset URLs. |
+| Apache private paths | Requests for SQL, migrations, real config, internal PHP, CLI code, logs, Git metadata and an asset directory listing were denied or returned 404. |
+| Public and portal navigation | Homepage, discovery, registration/login, role redirects, sign-out, customer pages and all admin routes loaded. Unauthorized cross-role and cross-customer requests failed. |
+| Browser | Checked 1440, 820 and 390 pixel widths, mobile navigation, Lucide rendering, admin charts, notification fetch and sport-dependent facility fetch. |
+| Transactions | Private booking, community creation and joining, duplicate confirmation, partial/full cancellation and rejoining passed via HTTP. MySQL tests covered contention for a court and the last spot, changed quotes, recovery warnings, offers, decline, deadline and refund idempotency. |
+| API | Public listings and both quote types returned JSON. Authenticated booking/join POST and replay returned the same booking ID. Anonymous requests, incorrect roles, missing CSRF, invalid availability and unsupported methods were rejected. |
+| BI | All six date presets returned nine chart series. All seven CSV reports matched the corresponding HTML rows for a custom range and sport filter. |
+| Database baseline | A separate clean test database imported the existing export and migrations. Phase 2 does not change any SQL objects. |
+
+On your Windows installation, confirm that `http://localhost/arenaos/` serves the homepage and a private path such as `/arenaos/includes/layout.php` returns 403. Test print preview / Save as PDF with the browser and paper size used for the assignment. Production hosting and scheduled AutoRecover execution are unverified.
+
+## Original implementation checks
 
 Tests used an isolated MySQL 8.4 container, PHP 8.4 with PDO MySQL, and headless Chromium. The original export and the user's Laragon database were preserved.
 
@@ -15,7 +32,7 @@ Tests used an isolated MySQL 8.4 container, PHP 8.4 with PDO MySQL, and headless
 | Recovery routine | Passed using controlled fixture times for player search, early-response rejection, badminton singles offer, unanimous acceptance, exact odd-cent allocation, decline, the final deadline, and an unsupported three-player arrangement. The recovery event was disabled throughout. |
 | Scheduled completion and expiry | Passed. The two enabled events ran in +08:00, expired a due hold and completed an elapsed reservation with one notification. The CLI runner rejected enabled events and completed a follow-up run after both were disabled. Global scheduling was switched off on the test instance after verification. |
 | Administrator routes | Passed for login, each administrator page, report CSV, sport creation, and rejection of customer access to the administrator portal. |
-| Protected HTTP paths | PHP development server returned 404 for the SQL export, real config path and Git config with the public document root. Apache/Laragon requires the same document-root configuration and local verification. |
+| Protected HTTP paths | PHP development server returned 404 for the SQL export, real config path and Git config with the original public document root. Phase 2 Apache results appear above. |
 | Responsive browser smoke check | Passed at 1440px, 820px and 390px. Verified public page render, Lucide icon replacement, no horizontal document overflow, and mobile menu opening. Also verified administrator login and Chart.js rendering, with no dashboard overflow at mobile width. |
 
 ## Recheck after a Laragon installation
@@ -33,4 +50,4 @@ Tests used an isolated MySQL 8.4 container, PHP 8.4 with PDO MySQL, and headless
 - Recovery was exercised directly. Automated production recovery remains disabled. Hosting-specific restricted grants and scheduling configuration require verification in the target environment.
 - The simulator records success synchronously. Failures can arise from rejected input or a transaction error. Separate declined-card simulation, a pending-payment checkout, and a real gateway are outside the current implementation.
 - User accounts receive in-app notifications. The web app has no external delivery service. Historical reporting inherits the limitations of the seed data and current operating schedules. Booked utilization is an estimate, and there is no attendance or immutable historical recovery-entry log.
-- Browser checks cover representative public pages and breakpoints. Windows Apache/Laragon and a future hosting provider were not available in the development environment.
+- Browser checks cover representative public pages and breakpoints. Windows Laragon and future hosting providers require local verification.

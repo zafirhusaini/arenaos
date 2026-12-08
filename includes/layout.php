@@ -74,8 +74,11 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     linkTo('facilities','Facilities'); linkTo('community','Find a Game');
     ?></div><div class="nav-actions"><?php
     if ($user) {
+        if ($user['role']==='customer') {
+            echo '<a class="notification-link" data-notifications="'.e(url().'api/notifications.php').'" href="'.e(url('notifications')).'">'.icon('bell').'<span class="visually-hidden">Notifications</span><span data-unread></span></a>';
+        }
         linkTo($user['role']==='admin'?'admin':'dashboard','My dashboard','btn btn-line-light');
-        formOpen('logout'); cta('Sign out','btn btn-line-light'); echo '</form>';
+        echo '<form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token()); cta('Sign out','btn btn-line-light'); echo '</form>';
     } else {
         linkTo('login','Sign in','btn btn-line-light'); linkTo('book','Book a Court','btn btn-lime');
     }

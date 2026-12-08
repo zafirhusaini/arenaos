@@ -1,0 +1,181 @@
+<?php
+const REPORT_TYPES=[
+    'booking'=>'Bookings','collection'=>'Financial collections','payment'=>'Payments and refunds',
+    'facility'=>'Facility utilization','sport'=>'Sports popularity','community'=>'Community sessions',
+    'recovery'=>'Recovery outcomes',
+];
+const PERIODS=['custom'=>'Custom range','today'=>'Today','week'=>'Last 7 days','month30'=>'Last 30 days','month'=>'This month','year'=>'This year'];
+
+function dateRange(): array
+{
+    $today=date('Y-m-d');
+    $preset=$_GET['period']??(isset($_GET['from'])||isset($_GET['to'])?'custom':'year');
+    $from=match($preset) {
+        'today'=>$today,'week'=>date('Y-m-d',strtotime('-6 days')),'month30'=>date('Y-m-d',strtotime('-29 days')),
+        'month'=>date('Y-m-01'),'year'=>date('Y-01-01'),'custom'=>$_GET['from']??date('Y-01-01'),
+        default=>throw new DomainException('Unknown date preset.'),
+    };
+    $to=match($preset) {
+        'month'=>date('Y-m-t'),'year'=>date('Y-12-31'),'custom'=>$_GET['to']??$today,default=>$today,
+    };
+    bookingTime($from,'00:00'); bookingTime($to,'00:00');
+    if ($from>$to) throw new DomainException('Choose an end date on or after the start date.');
+    return [$from,$to];
+}
+function dateFilter(array $range): void
+{
+    echo '<form method="get" class="panel filter-grid">';
+    $page=$_GET['page']??'admin';
+    hidden('page',$page);
+    selectField('Period','period',PERIODS,$_GET['period']??(isset($_GET['from'])?'custom':'year'));
+    field('Custom start','from','date',$range[0]); field('Custom end','to','date',$range[1]);
+    if ($page!=='admin-payments') {
+        selectField('Sport','sport',[''=>'All sports']+array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id'),$_GET['sport']??'');
+        selectField('Facility','facility',[''=>'All facilities']+array_column(rows('SELECT facility_id,facility_name FROM facilities ORDER BY facility_name'),'facility_name','facility_id'),$_GET['facility']??'');
+        $statuses=['pending_payment','forming','at_risk','confirmed','completed','expired','cancelled'];
+        selectField('Booking status','status',[''=>'All statuses']+array_combine($statuses,array_map('label',$statuses)),$_GET['status']??'');
+    }
+    if ($page==='admin-reports') {
+        selectField('Report','report',REPORT_TYPES,$_GET['report']??'booking');
+        field('Search report rows','q','search',$_GET['q']??'',false);
+        selectField('Sort by first column','sort',['default'=>'Report order','asc'=>'Ascending','desc'=>'Descending'],$_GET['sort']??'default');
+    }
+    cta('Apply filters','btn btn-ink'); echo '</form>';
+}
+function reportData(array $range): array
+{
+    // Date filters use booking start for demand and transaction date for money movement.
+    $where=''; $params=[];
+    foreach (['sport'=>'f.sport_id','facility'=>'f.facility_id','status'=>'b.status'] as $key=>$column) {
+        if (($_GET[$key]??'')==='') continue;
+        if ($key==='status' && !in_array($_GET[$key],['pending_payment','forming','confirmed','at_risk','expired','cancelled','completed'],true)) {
+            throw new DomainException('Unknown booking status.');
+        }
+        $where.=" AND $column=?";
+        $params[]=$key==='status'?(string)$_GET[$key]:positive($_GET[$key]);
+    }
+    $bookings=rows("SELECT d.*,f.facility_id,f.peak_start,f.peak_end FROM vw_booking_details d
+        JOIN bookings b USING(booking_id) JOIN facilities f USING(facility_id)
+        WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY) $where
+        ORDER BY b.start_datetime,b.booking_id",[...$range,...$params]);
+    $payments=rows("SELECT p.transaction_reference,p.booking_id,p.payment_date,p.transaction_type,p.payment_status,p.amount
+        FROM payments p JOIN bookings b USING(booking_id) JOIN facilities f USING(facility_id)
+        WHERE p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY) $where
+        ORDER BY p.payment_date,p.payment_id",[...$range,...$params]);
+    $sessions=rows("SELECT v.booking_id,v.facility_name,v.format_name,v.start_datetime,v.target_players,v.joined_players,v.status
+        FROM vw_community_sessions v JOIN bookings b USING(booking_id) JOIN facilities f USING(facility_id)
+        WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY) $where
+        ORDER BY b.start_datetime,b.booking_id",[...$range,...$params]);
+    $status=$sport=$months=$recovery=$minutes=$collection=[];
+    $peak=$off=$gross=$refunds=0;
+    $bookingRows=[];
+    foreach ($bookings as $b) {
+        $status[$b['status']]=1+($status[$b['status']]??0);
+        $sport[$b['sport_name']]=1+($sport[$b['sport_name']]??0);
+        $month=substr($b['start_datetime'],0,7); $months[$month]=1+($months[$month]??0);
+        if ($b['booking_type']==='community') $recovery[$b['recovery_status']]=1+($recovery[$b['recovery_status']]??0);
+        $bookingRows[]=[$b['booking_id'],$b['facility_name'],$b['sport_name'],$b['start_datetime'],$b['booking_type'],$b['status'],$b['total_amount']];
+        if (!in_array($b['status'],['confirmed','completed'],true)) continue;
+        $start=strtotime($b['start_datetime']); $end=strtotime($b['end_datetime']);
+        $day=substr($b['start_datetime'],0,10).' ';
+        $peakMinutes=max(0,min($end,strtotime($day.$b['peak_end']))-max($start,strtotime($day.$b['peak_start'])))/60;
+        $duration=($end-$start)/60;
+        $peak+=$peakMinutes; $off+=$duration-$peakMinutes;
+        $minutes[$b['facility_id']]=($minutes[$b['facility_id']]??0)+$duration;
+    }
+    foreach ($payments as $p) {
+        if ($p['payment_status']!=='successful') continue;
+        $month=substr($p['payment_date'],0,7);
+        $collection[$month]??=['gross'=>0,'refunds'=>0];
+        $sen=(int)str_replace('.','',$p['amount']);
+        if ($p['transaction_type']==='refund') {
+            $refunds+=$sen; $collection[$month]['refunds']+=$sen;
+        } else {
+            $gross+=$sen; $collection[$month]['gross']+=$sen;
+        }
+    }
+    $days=(new DateTimeImmutable($range[0]))->diff(new DateTimeImmutable($range[1]))->days+1;
+    $util=$facilityRows=$cashRows=$net=[];
+    foreach (rows('SELECT v.* FROM vw_facility_utilization v JOIN facilities f USING(facility_id)
+        WHERE (?=0 OR f.facility_id=?) AND (?=0 OR f.sport_id=?) ORDER BY v.facility_name',
+        [(int)($_GET['facility']??0),(int)($_GET['facility']??0),(int)($_GET['sport']??0),(int)($_GET['sport']??0)]) as $f) {
+        $hours=($minutes[$f['facility_id']]??0)/60;
+        $available=$days*$f['daily_operating_hours'];
+        $percent=$available?round(100*$hours/$available,2):0;
+        $util[$f['facility_name']]=$percent;
+        $facilityRows[]=[$f['facility_name'],round($hours,2),$available,$percent];
+    }
+    foreach ($collection as $month=>$totals) {
+        $net[$month]=($totals['gross']-$totals['refunds'])/100;
+        $cashRows[]=[$month,$totals['gross']/100,$totals['refunds']/100,$net[$month]];
+    }
+    $pairs=static fn($series)=>array_map(null,array_keys($series),array_values($series));
+    arsort($sport);
+    $metrics=['Total bookings'=>count($bookings),'Confirmed'=>$status['confirmed']??0,'Completed'=>$status['completed']??0,
+        'Cancelled'=>$status['cancelled']??0,'Community sessions'=>count($sessions),'Active customers (current)'=>row("SELECT COUNT(*) AS n FROM users WHERE role='customer' AND status='active'")['n'],
+        'Gross simulated RM'=>$gross/100,'Refunds RM'=>$refunds/100,'Net simulated RM'=>($gross-$refunds)/100];
+    return ['range'=>$range,'metrics'=>$metrics,'charts'=>[
+        'Bookings by month'=>$months,'Net simulated RM by month'=>$net,'Bookings by sport'=>$sport,'Booking status'=>$status,
+        'Private and community'=>['Private'=>count($bookings)-count($sessions),'Community'=>count($sessions)],
+        'Community spots'=>['Target'=>array_sum(array_column($sessions,'target_players')),'Currently active'=>array_sum(array_column($sessions,'joined_players'))],
+        'Booked utilization % (estimate)'=>$util,'Booked hours by rate period'=>['Peak'=>round($peak/60,2),'Off-peak'=>round($off/60,2)],
+        'Recorded community recovery status'=>$recovery],
+        'reports'=>[
+        'booking'=>[['Booking','Facility','Sport','Starts','Type','Status','Rental RM'],$bookingRows],
+        'collection'=>[['Month','Gross RM','Refund RM','Net RM'],$cashRows],
+        'payment'=>[['Reference','Booking','Transaction date','Type','Status','Amount RM'],array_map('array_values',$payments)],
+        'facility'=>[['Facility','Booked hours','Operating hours (estimate)','Booked %'],$facilityRows],
+        'sport'=>[['Sport','Bookings'],$pairs($sport)],
+        'community'=>[['Booking','Facility','Format','Starts','Target','Active spots','Status'],array_map('array_values',$sessions)],
+        'recovery'=>[['Recorded recovery status','Community bookings'],$pairs($recovery)] ]];
+}
+function reportChoice(): string
+{
+    $type=$_GET['report']??'booking';
+    if (!isset(REPORT_TYPES[$type])) throw new DomainException('Unknown report.');
+    return $type;
+}
+function filteredReport(array $data,string $type): array
+{
+    [$titles,$records]=$data['reports'][$type];
+    $query=trim((string)($_GET['q']??''));
+    if ($query!=='') {
+        $records=array_filter($records,static fn($row)=>stripos(implode(' ', $row),$query)!==false);
+    }
+    $sort=$_GET['sort']??'default';
+    if (in_array($sort,['asc','desc'],true)) {
+        usort($records,static fn($a,$b)=>($sort==='asc'?1:-1)*strnatcasecmp((string)$a[0],(string)$b[0]));
+    }
+    return [$titles,$records];
+}
+function adminReport(): void
+{
+    $data=reportData(dateRange());
+    dateFilter($data['range']);
+    echo '<p class="muted">Booking reports use session start dates. Simulated collections use transaction dates. Booked utilization uses current operating hours. Active customer counts reflect current accounts.</p>';
+    if (($_GET['page']??'')==='admin-reports') {
+        $type=reportChoice();
+        echo '<h2>'.e(REPORT_TYPES[$type]).'</h2><div class="actions"><button type="button" class="btn btn-ink" data-print>Print / Save as PDF</button>';
+        linkTo('admin-reports','Export CSV','btn btn-ink',['export'=>1]+array_intersect_key($_GET,array_flip(['from','to','period','report','sport','facility','status','q','sort'])));
+        echo '</div>'; [$titles,$records]=filteredReport($data,$type);
+        table($titles,array_map(static fn($r)=>array_map('e',$r),$records)); return;
+    }
+    echo '<div class="metric-grid">';
+    foreach ($data['metrics'] as $name=>$value) echo '<div class="panel metric"><span>'.e($name).'</span><strong>'.e($value).'</strong></div>';
+    echo '</div><div class="chart-grid">';
+    foreach ($data['charts'] as $name=>$series) chart($name,$series,str_contains($name,'by month')?'line':'bar');
+    echo '</div>';
+}
+function exportReport(): never
+{
+    $type=reportChoice();
+    [$titles,$records]=filteredReport(reportData(dateRange()),$type);
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="arenaos-'.$type.'.csv"');
+    $out=fopen('php://output','w'); fputcsv($out,$titles,',','"','');
+    foreach ($records as $record) {
+        $safe=array_map(static fn($v)=>is_string($v) && preg_match('/^\s*[=+@-]|^[\t\r\n]/',$v)?"'".$v:$v,$record);
+        fputcsv($out,$safe,',','"','');
+    }
+    fclose($out); exit;
+}

@@ -15,7 +15,7 @@ Prioritize a working, understandable system over feature count. Demonstrate rela
 ## 2. Before making changes
 
 1. Read this file and `README.md`, inspect the repository and inspect the latest SQL export at `database/arenaos.sql` (or its actual location if different).
-2. Treat that export as the authoritative **implemented** schema and routine signatures. These instructions define the intended business behavior. Do not assume that all existing SQL is correct; reconcile discrepancies explicitly.
+2. Read the export followed by migrations 001 and 002 for the installed schema and signatures. These instructions define the intended business behavior. Do not assume that all existing SQL is correct; reconcile discrepancies explicitly.
 3. Preserve existing data and useful code. Never silently drop/recreate tables, overwrite a live database, or replace the export with fabricated data. If a database change is necessary, provide a separate, non-destructive migration and explain how to apply and test it.
 4. Keep exactly eight physical entities unless the project owner explicitly approves a change (eight is the strict maximum). Views and routines do not count as entities. Avoid unnecessary attributes.
 5. If the export is missing or outdated, report the gap and avoid inventing procedure signatures or claiming integration was tested. Continue with safe, independent work where possible.
@@ -25,11 +25,11 @@ Prioritize a working, understandable system over feature count. Demonstrate rela
 
 - The finalized stack is HTML5, custom CSS3, vanilla JavaScript, Bootstrap 5, Chart.js, Lucide Icons, native PHP, PHP PDO and MySQL. Prefer PHP 8.2+ on a supported release and a supported MySQL 8.x release (minimum 8.0.16) with InnoDB and utf8mb4.
 - Bootstrap 5, Chart.js and Lucide Icons are the only approved external frontend libraries. Do not introduce Laravel, React, Vue, Tailwind CSS, jQuery, Node.js, npm, Composer or unnecessary dependencies.
-- Local environment: Laragon on Windows with Apache and MySQL; phpMyAdmin for SQL administration; VS Code for editing. Current local project location: `D:\app\laragon\www\arenaos`. Local URL: `http://arenaos.test` with the virtual host pointed at `public/`. A subdirectory URL requires a protected alias to the same directory.
+- Local environment: Laragon on Windows with Apache and MySQL; phpMyAdmin for SQL administration; VS Code for editing. Current local project location: `D:\app\laragon\www\arenaos`. Use `http://localhost/arenaos/` with the project-level Apache protections.
 - Target: a portable PHP/MySQL application that can be downloaded from GitHub as a ZIP and run directly in Laragon without a build process or package installation, then deployed to compatible online hosting. Use browser-ready assets and relative or configured URLs. Do not hard-code a local domain or Windows path in application logic.
 - Use Malaysian Ringgit (MYR/RM), and consistently interpret booking and scheduler times in Asia/Kuala_Lumpur (+08:00). Set PHP and database connection time zones explicitly; document server/event timezone setup and test it.
 - Provide a configuration example with placeholders; ignore actual credentials. No mandatory external service, paid API or real payment gateway. Prefer local assets or pinned dependencies with documented loading behavior.
-- Keep SQL exports, migrations, secrets and logs outside public access. A suggested simple Laragon-compatible structure is below; if the web root is the repository root, add and test Apache access-denial rules for private directories/files (do not rely on `.gitignore` for HTTP security). For deployment, prefer a dedicated public document root or equivalent server protections.
+- Keep SQL exports, migrations, secrets and logs outside public access. A suggested simple Laragon-compatible structure is below; if the web root is the repository root, add and test Apache access-denial rules for private directories/files (do not rely on `.gitignore` for HTTP security). Serve the project root in Apache with the committed access restrictions or equivalent server protections.
 
 ```text
 arenaos/
@@ -39,10 +39,12 @@ arenaos/
     arenaos.sql
     migrations/
   config/
-  src/
-  public/
-    index.php
-    assets/
+  includes/
+  assets/
+  admin/
+  customer/
+  api/
+  index.php
   bin/
 ```
 
@@ -50,7 +52,7 @@ This layout is a recommendation, not a reason to restructure a working repositor
 
 ## 4. Database baseline
 
-The simplified v2 schema has eight tables and 66 columns. The expected baseline (verify against the export):
+The simplified v2 schema has eight tables and 66 baseline columns. Migration 001 adds bookings.recovery_arrangement (67 migrated columns). The expected baseline (verify against the export):
 
 | Table | Columns | Purpose |
 |---|---|---|
@@ -80,18 +82,18 @@ Important semantics:
 
 Views expected: `vw_booking_details`, `vw_community_sessions`, `vw_payment_summary`, `vw_monthly_revenue`, `vw_facility_utilization`.
 
-Routines expected (parameter order shown from the current design; verify exact definitions in the export):
+Routines expected (parameter order shown from the current design; verify exact definitions in the export and both migrations):
 
 | Routine | Parameters |
 |---|---|
 | `sp_calculate_price` | facility ID, start, end, OUT total |
 | `sp_check_availability` | facility ID, start, end, OUT available |
 | `sp_allocate_facility` | sport ID, start, end, players, budget |
-| `sp_create_booking` | user ID, facility ID, format ID (nullable), type, start, end, players |
-| `sp_join_session` | booking ID, user ID, players |
-| `sp_process_payment` | booking ID, user ID, amount, type (internal helper) |
+| `sp_create_booking` | user ID, facility ID, format ID (nullable), type, start, end, players, accepted rental, accepted contribution, request key |
+| `sp_join_session` | booking ID, user ID, players, accepted fee, request key |
+| `sp_process_payment` | booking ID, user ID, amount, type, request reference (internal helper) |
 | `sp_process_refund` | original payment ID, amount (internal helper) |
-| `sp_cancel_booking` | booking ID, user ID |
+| `sp_cancel_booking` | booking ID, user ID, cancelled spots, request key |
 | `sp_auto_recover` | none |
 | `sp_accept_recovery` | booking ID, user ID, decision |
 | `sp_expire_bookings` | none |
@@ -207,3 +209,7 @@ Provide complete source code, reproducible database export/migrations, setup ins
 ## 10. Out of scope
 
 No real payment gateway, AI/ML matching, personalized player profiling, extra user roles, multi-branch management, QR check-in, physical access control, automated lighting, external SMS/push, or routine admin approval. Do not add these without explicit approval. Online deployment is planned, but provider and capabilities are not yet confirmed.
+
+## Phase 2 entry points
+
+Use named root and portal pages, the shared handlers in includes/, and the JSON contracts in API.md. Keep API writes on the same session-bound quote settlement path as web forms. The existing migrated database needs no further SQL. Use the shared filtered report dataset for tables and CSV. Verify access restrictions under Apache at /arenaos/.

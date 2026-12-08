@@ -5,7 +5,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require __DIR__.'/../src/bootstrap.php';
+require __DIR__.'/../includes/bootstrap.php';
 
 try {
     $events=rows("SELECT STATUS FROM information_schema.EVENTS WHERE EVENT_SCHEMA=DATABASE()

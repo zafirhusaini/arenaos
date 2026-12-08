@@ -7,7 +7,9 @@ $config = is_file($configPath) ? require $configPath : [];
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 if (PHP_SAPI !== 'cli') {
     ini_set('session.use_strict_mode', '1');
-    session_set_cookie_params(['httponly'=>true, 'secure'=>$https, 'samesite'=>'Lax']);
+    session_name('ARENAOS_SESSION');
+    $cookiePath=rtrim((string)parse_url(appBase(),PHP_URL_PATH),'/').'/';
+    session_set_cookie_params(['path'=>$cookiePath, 'httponly'=>true, 'secure'=>$https, 'samesite'=>'Lax']);
     session_start();
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
@@ -53,10 +55,46 @@ function e(mixed $value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
-function url(string $page = '', array $args = []): string
+const PAGE_FILES=[
+    'login'=>'login.php',
+    'register'=>'register.php',
+    'facilities'=>'facilities.php',
+    'community'=>'community.php',
+    'logout'=>'logout.php',
+    'dashboard'=>'customer/dashboard.php',
+    'book'=>'customer/book.php',
+    'join'=>'customer/join.php',
+    'my-bookings'=>'customer/my-bookings.php',
+    'booking'=>'customer/booking.php',
+    'payments'=>'customer/payments.php',
+    'receipt'=>'customer/receipt.php',
+    'notifications'=>'customer/notifications.php',
+    'profile'=>'customer/profile.php',
+    'admin'=>'admin/index.php',
+    'admin-facilities'=>'admin/facilities.php',
+    'admin-sports'=>'admin/sports.php',
+    'admin-formats'=>'admin/formats.php',
+    'admin-bookings'=>'admin/bookings.php',
+    'admin-customers'=>'admin/customers.php',
+    'admin-payments'=>'admin/payments.php',
+    'admin-automation'=>'admin/automation.php',
+    'admin-reports'=>'admin/reports.php',
+];
+function appBase(): string
 {
     global $config;
-    return rtrim($config['base_url'] ?? '', '/').'/'.($page ? '?'.http_build_query(['page'=>$page] + $args) : '');
+    $base=rtrim($config['base_url']??'', '/');
+    if ($base==='') {
+        $scriptDir=dirname($_SERVER['SCRIPT_NAME']??'/index.php');
+        $atRoot=realpath(dirname($_SERVER['SCRIPT_FILENAME']??__FILE__))===realpath(__DIR__.'/..');
+        $base=rtrim($atRoot?$scriptDir:dirname($scriptDir),'/');
+    }
+    return rtrim(str_replace('\\','/',$base),'/');
+}
+function url(string $page = '', array $args = []): string
+{
+    $file=$page===''?'':PAGE_FILES[$page];
+    return appBase().'/'.$file.($args?'?'.http_build_query($args):'');
 }
 function asset(string $path): string
 {

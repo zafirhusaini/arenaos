@@ -12,72 +12,6 @@ function adminPage(string $page): void
         case 'admin-automation': adminAutomation(); break;
     }
 }
-function dateRange(): array
-{
-    $from=(string)($_GET['from']??date('Y-01-01'));
-    $to=(string)($_GET['to']??date('Y-m-d'));
-    bookingTime($from,'00:00'); bookingTime($to,'00:00');
-    if ($from>$to) throw new DomainException('The end date must be on or after the start date.');
-    return [$from,$to];
-}
-function dateFilter(array $range): void
-{
-    echo '<form method="get" class="panel filter-grid">';
-    hidden('page',$_GET['page']??'admin'); field('From','from','date',$range[0]); field('Through','to','date',$range[1]);
-    cta('Apply dates','btn btn-ink'); echo '</form>';
-}
-function adminReport(): void
-{
-    $range=dateRange(); dateFilter($range);
-    $bookings=rows("SELECT d.*,f.facility_id,f.opening_time,f.closing_time,f.peak_start,f.peak_end
-        FROM vw_booking_details d JOIN bookings b USING(booking_id) JOIN facilities f USING(facility_id)
-        WHERE d.start_datetime>=? AND d.start_datetime<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY d.start_datetime",$range);
-    $collections=rows("SELECT DATE_FORMAT(payment_date,'%Y-%m') AS month,
-        SUM(IF(transaction_type IN ('initial','recovery'),amount,0)) AS gross,SUM(IF(transaction_type='refund',amount,0)) AS refunds
-        FROM payments WHERE payment_status='successful' AND payment_date>=? AND payment_date<DATE_ADD(?,INTERVAL 1 DAY)
-        GROUP BY month ORDER BY month",$range);
-    $byStatus=$bySport=$byMonth=$recovery=$minutes=[];
-    $peak=$off=$community=0;
-    foreach ($bookings as $b) {
-        $byStatus[$b['status']]=($byStatus[$b['status']]??0)+1;
-        $bySport[$b['sport_name']]=($bySport[$b['sport_name']]??0)+1;
-        $recovery[$b['recovery_status']]=($recovery[$b['recovery_status']]??0)+1;
-        $month=substr($b['start_datetime'],0,7); $byMonth[$month]=($byMonth[$month]??0)+1;
-        $community+=(int)($b['booking_type']==='community');
-        if (!in_array($b['status'],['confirmed','completed'],true)) continue;
-        $start=strtotime($b['start_datetime']); $end=strtotime($b['end_datetime']);
-        $day=substr($b['start_datetime'],0,10);
-        $peakTime=max(0,min($end,strtotime($day.' '.$b['peak_end']))-max($start,strtotime($day.' '.$b['peak_start'])))/60;
-        $total=($end-$start)/60;
-        $peak+=$peakTime; $off+=$total-$peakTime;
-        $minutes[$b['facility_id']]=($minutes[$b['facility_id']]??0)+$total;
-    }
-    $gross=array_sum(array_column($collections,'gross')); $refunds=array_sum(array_column($collections,'refunds'));
-    $active=row("SELECT COUNT(*) AS n FROM users WHERE role='customer' AND status='active'")['n'];
-    $metrics=['Total bookings'=>count($bookings),'Confirmed'=>$byStatus['confirmed']??0,'Community sessions'=>$community,'Active customers (current)'=>$active,
-        'Gross simulated collections'=>money($gross),'Simulated refunds'=>money($refunds),'Net simulated collections'=>money($gross-$refunds)];
-    echo '<div class="metric-grid">';
-    foreach ($metrics as $label=>$value) echo '<div class="panel metric"><span>'.e($label).'</span><strong>'.e($value).'</strong></div>';
-    echo '</div><div class="chart-grid">';
-    chart('Net collections by month',array_column(array_map(static fn($p)=>$p+['net'=>$p['gross']-$p['refunds']],$collections),'net','month'),'line');
-    chart('Bookings by month',$byMonth,'line'); chart('Bookings by sport',$bySport); chart('Booking status',$byStatus);
-    chart('Recovery status by booking',array_diff_key($recovery,['not_applicable'=>true]));
-    chart('Booked hours by rate period (estimate)',['Peak'=>round($peak/60,2),'Off-peak'=>round($off/60,2)]);
-    $days=(new DateTimeImmutable($range[0]))->diff(new DateTimeImmutable($range[1]))->days+1;
-    $util=[];
-    foreach (rows('SELECT * FROM vw_facility_utilization ORDER BY facility_name') as $f) {
-        $available=(float)$f['daily_operating_hours']*60*$days;
-        $util[$f['facility_name']]=$available>0?round(($minutes[$f['facility_id']]??0)/$available*100,1):0;
-    }
-    chart('Booked utilization % (estimate)',$util);
-    echo '</div><p class="muted">Utilization and peak demand use current operating hours and rate periods. Recovery charts show recorded statuses. Collections use transaction dates.</p>';
-    if (($_GET['page']??'')==='admin-reports') {
-        echo '<div class="actions"><button type="button" class="btn btn-ink" data-print>Print report</button>';
-        linkTo('admin-reports','Export bookings CSV','btn btn-ink',['export'=>'1','from'=>$range[0],'to'=>$range[1]]); echo '</div>';
-        echo '<h2>Monthly simulated collections</h2>';
-        table(['Month','Gross','Refunds','Net'],array_map(static fn($r)=>[e($r['month']),money($r['gross']),money($r['refunds']),money($r['gross']-$r['refunds'])],$collections));
-    }
-}
 function chart(string $title,array $series,string $type='bar'): void
 {
     echo '<section class="panel"><h2>'.e($title).'</h2>';
@@ -205,8 +139,12 @@ function adminPayments(): void
     paymentsTable(rows("SELECT * FROM payments WHERE payment_date>=? AND payment_date<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY payment_id DESC LIMIT 200",$range),false);
     echo '<h2>Monthly collection ledger</h2>';
     table(['Month','Gross','Refunds','Net'],array_map(static fn($p)=>[e($p['revenue_period']),money($p['gross_revenue']),money($p['total_refunds']),money($p['net_revenue'])],
-        rows('SELECT * FROM vw_monthly_revenue WHERE revenue_period BETWEEN ? AND ? ORDER BY revenue_period DESC',
-            [substr($range[0],0,7),substr($range[1],0,7)])));
+        rows("SELECT m.revenue_period,SUM(IF(p.transaction_type='refund',0,p.amount)) AS gross_revenue,
+            SUM(IF(p.transaction_type='refund',p.amount,0)) AS total_refunds,
+            SUM(IF(p.transaction_type='refund',-p.amount,p.amount)) AS net_revenue
+            FROM vw_monthly_revenue m JOIN payments p ON DATE_FORMAT(p.payment_date,'%Y-%m')=m.revenue_period
+            WHERE p.payment_status='successful' AND p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY)
+            GROUP BY m.revenue_period ORDER BY m.revenue_period DESC",$range)));
 }
 function adminAutomation(): void
 {
@@ -219,19 +157,4 @@ function adminAutomation(): void
     table(['Event','Configured status','Last execution start','Time zone'],array_map(static fn($event)=>[
         e($event['EVENT_NAME']),e($event['STATUS']),e($event['LAST_EXECUTED']??'No recorded start'),e($event['TIME_ZONE'])
     ], rows("SELECT EVENT_NAME, STATUS, LAST_EXECUTED, TIME_ZONE FROM information_schema.EVENTS WHERE EVENT_SCHEMA=DATABASE() ORDER BY EVENT_NAME")));
-}
-function exportReport(): never
-{
-    $data=rows('SELECT booking_id,facility_name,sport_name,start_datetime,end_datetime,booking_type,status,total_amount
-        FROM vw_booking_details WHERE start_datetime>=? AND start_datetime<DATE_ADD(?, INTERVAL 1 DAY) ORDER BY start_datetime',dateRange());
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="arenaos-bookings.csv"');
-    $out=fopen('php://output','w');
-    fputcsv($out,['Booking','Facility','Sport','Starts','Ends','Type','Status','Rental RM'],',','"','');
-    foreach ($data as $r) {
-        $clean=array_map(static fn($v)=>preg_match('/^[\s]*[=+@-]|^[\t\r\n]/',(string)$v)?"'".$v:$v,$r);
-        fputcsv($out,$clean,',','"','');
-    }
-    fclose($out);
-    exit;
 }
