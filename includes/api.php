@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__.'/bootstrap.php';
+require __DIR__.'/booking.php';
+require __DIR__.'/catalogue.php';
+require __DIR__.'/customer.php';
+require __DIR__.'/reports.php';
+
+function jsonReply(array $payload,int $status=200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($payload, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+function apiError(int $status,string $message): never
+{
+    jsonReply(['ok'=>false,'error'=>$message],$status);
+}
+function sessionQuotes(int $id,int $spots): array
+{
+    $session=row('SELECT * FROM vw_community_sessions WHERE booking_id=? AND '.JOINABLE,[$id]);
+    if (!$session || $spots>$session['remaining_spots']) apiError(409,'Requested spots are unavailable.');
+    $fee=joinFee($session,$spots);
+    if ($fee<=0) apiError(409,'A joining fee is unavailable.');
+    return ['booking_id'=>$id,'spots'=>$spots,'fee'=>$fee,'quote'=>saveQuote('join',['id'=>$id,'spots'=>$spots,'fee'=>$fee])];
+}
+function runApi(string $resource): never
+{
+    try {
+        $method=$_SERVER['REQUEST_METHOD'];
+        $methods=in_array($resource,['bookings','join-session'],true)?['GET','POST']:['GET'];
+        if (!in_array($method,$methods,true)) {
+            header('Allow: '.implode(', ',$methods)); apiError(405,'Unsupported method.');
+        }
+        foreach ($_GET as $v) if (!is_string($v)) apiError(400,'Expected scalar query parameters.');
+        $user=currentUser();
+        $protected=in_array($resource,['bookings','join-session','notifications','reports'],true);
+        if ($protected && !$user) apiError(401,'Sign in to continue.');
+        if ($resource==='reports' && $user['role']!=='admin') apiError(403,'Administrator access required.');
+        if (in_array($resource,['bookings','join-session'],true) && $user['role']!=='customer') apiError(403,'Customer access required.');
+        if ($method==='POST') {
+            if (!hash_equals(token(),$_SERVER['HTTP_X_CSRF_TOKEN']??'')) apiError(403,'Invalid CSRF token.');
+            if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') apiError(415,'Send application/json.');
+            $input=json_decode(file_get_contents('php://input'),true,16,JSON_THROW_ON_ERROR);
+            if (!is_array($input) || !is_string($input['quote']??null)) apiError(400,'Supply a server-issued quote.');
+            $data=settleQuote((int)$user['user_id'],$input['quote'],$resource==='bookings'?'create':'join');
+            jsonReply(['ok'=>true,'data'=>['booking_id'=>(int)$data['booking_id']]],200);
+        }
+        switch ($resource) {
+            case 'sports': $data=sports(); break;
+            case 'facilities':
+                $sport=isset($_GET['sport'])?positive($_GET['sport']):0;
+                $data=rows("SELECT f.*,s.sport_name FROM facilities f JOIN sports s USING(sport_id)
+                    WHERE f.status='active' AND s.status='active' AND (?=0 OR f.sport_id=?) ORDER BY f.facility_name",[$sport,$sport]);
+                break;
+            case 'availability':
+                if (!in_array($_GET['type']??'private',['private','community'],true)) apiError(400,'Invalid booking type.');
+                $data=bookingQuote($_GET);
+                foreach ($data as &$offer) {
+                    if ($user && $user['role']==='customer') $offer['quote']=saveQuote('create',$offer);
+                }
+                unset($offer); break;
+            case 'community':
+                $data=rows('SELECT * FROM vw_community_sessions WHERE '.JOINABLE.' ORDER BY start_datetime LIMIT 100'); break;
+            case 'bookings': $data=myBookings((int)$user['user_id']); break;
+            case 'join-session': $data=sessionQuotes(positive($_GET['id']??null),positive($_GET['spots']??null)); break;
+            case 'notifications':
+                $uid=$user['user_id'];
+                $data=['unread'=>(int)row('SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND is_read=0',[$uid])['n'],
+                    'items'=>rows('SELECT notification_id,booking_id,message,is_read,sent_at FROM notifications WHERE user_id=? ORDER BY sent_at DESC,notification_id DESC LIMIT 100',[$uid])]; break;
+            case 'reports':
+                $data=reportData(dateRange()); unset($data['reports']); break;
+            default: apiError(404,'Unknown endpoint.');
+        }
+        $payload=['ok'=>true,'data'=>$data];
+        if ($user) $payload['csrf_token']=token();
+        jsonReply($payload);
+    } catch (DomainException|JsonException $ex) {
+        apiError(400,$ex->getMessage());
+    } catch (PDOException $ex) {
+        if ($ex->getCode()==='45000') apiError(409,$ex->errorInfo[2]??'Reservation conflict.');
+        error_log('ArenaOS API database error '.$ex->getCode());
+        apiError(503,'Database service unavailable.');
+    } catch (Throwable $ex) {
+        error_log('ArenaOS API error '.$ex::class);
+        apiError(500,'Unable to complete this request.');
+    }
+}

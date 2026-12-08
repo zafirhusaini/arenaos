@@ -1,0 +1,7 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule "(^|/)(\.|database(/|$)|config(/|$)|includes(/|$)|bin(/|$)|src(/|$)|public(/|$))" - [F,NC]
+<FilesMatch "(?i)(^\.|\.(sql|log|env|bak|old|ini|md|zip|tar|gz|swp|dist)$|~$)">
+    Require all denied
+</FilesMatch>

@@ -5,7 +5,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require __DIR__.'/../src/bootstrap.php';
+require __DIR__.'/../includes/bootstrap.php';
 
 [$script,$role,$email,$name]=array_pad($argv,4,'');
 if (!in_array($role,['admin','customer'],true) || !filter_var($email,FILTER_VALIDATE_EMAIL)

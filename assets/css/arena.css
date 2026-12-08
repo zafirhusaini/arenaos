@@ -13,3 +13,6 @@ form[aria-busy="true"] button[type="submit"],form[aria-busy="true"] button:not([
 .automation-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem}
 .automation-list dt{font-size:1.08rem}
 .automation-list dd{color:var(--muted);margin:.25rem 0 0}
+.notification-link{color:#fff;display:inline-flex;gap:.3rem;align-items:center;text-decoration:none;padding:.4rem}
+.notification-link:hover{color:var(--lime)}
+@media print{.side,.top,.footer,.filter-grid,.actions,.message{display:none!important}.portal{display:block}.table-responsive{overflow:visible}.table{white-space:normal}}
