@@ -46,6 +46,11 @@ try {
         if (in_array($action,['login','register'],true) && !$user) credentials($action);
         if ($user && $user['role']==='customer' && $isCustomer) customerAction($action,(int)$user['user_id']);
         if ($user && $user['role']==='admin' && $isAdmin) {
+            if ($action==='profile' && $page==='admin' && isset($_GET['account'])) {
+                updateAccount((int)$user['user_id']);
+                flash('Profile updated.');
+                go('admin',['account'=>1]);
+            }
             if ($action==='facility-delete') {
                 $id=positive($_POST['id']??0);
                 $statement=db()->prepare('DELETE FROM facilities WHERE facility_id=? AND NOT EXISTS (SELECT 1 FROM bookings WHERE facility_id=?)');
@@ -91,6 +96,7 @@ ob_start();
 try {
     if (!$error || http_response_code()<500) {
         if ($isCustomer) customerPage($page,$user);
+        elseif ($isAdmin && $page==='admin' && isset($_GET['account'])) accountSettings($user);
         elseif ($isAdmin) adminPage($page);
         else match($page) {
             ''=>home($user),

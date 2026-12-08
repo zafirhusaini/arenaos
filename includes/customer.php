@@ -40,12 +40,7 @@ function customerPage(string $page, array $user): void
             break;
         case 'notifications': heading('CUSTOMER PORTAL','Notifications'); notificationList($uid,100); break;
         case 'profile':
-            heading('ACCOUNT','Account Settings');
-            echo '<div class="panel narrow">'; formOpen('profile','stack');
-            field('Full name','name','text',$user['full_name']); field('Email','email','email',$user['email']);
-            field('Phone','phone','tel',$user['phone'],false); field('Current password','password','password');
-            field('New password (optional, 12 characters minimum)','new_password','password','',false);
-            cta('Save profile'); echo '</form></div>'; break;
+            accountSettings($user); break;
     }
 }
 function bookingDetail(int $id,int $uid): void
@@ -123,13 +118,7 @@ function customerAction(string $action,int $uid): void
             rows('UPDATE notifications SET is_read=1 WHERE notification_id=? AND user_id=?',[positive($_POST['id']??null),$uid]);
             go('notifications');
         case 'profile':
-            $name=trim((string)($_POST['name']??'')); $email=strtolower(trim((string)($_POST['email']??'')));
-            $phone=trim((string)($_POST['phone']??'')); $new=(string)($_POST['new_password']??'');
-            if (!$name || strlen($name)>100 || !filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>150 || strlen($phone)>20 || ($new!=='' && (strlen($new)<12 || strlen($new)>72 || str_contains($new,"\0")))) throw new DomainException('Check the profile fields and password length.');
-            $current=row('SELECT password_hash FROM users WHERE user_id=?',[$uid])['password_hash'];
-            if (!password_verify((string)($_POST['password']??''),$current)) throw new DomainException('Current password is incorrect.');
-            rows('UPDATE users SET full_name=?,email=?,phone=?,password_hash=? WHERE user_id=?',[$name,$email,$phone?:null,$new!==''?password_hash($new,PASSWORD_DEFAULT):$current,$uid]);
-            if ($new!=='') session_regenerate_id(true);
+            updateAccount($uid);
             flash('Profile updated.'); go('profile');
     }
     throw new DomainException('Unknown customer action.');

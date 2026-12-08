@@ -29,7 +29,7 @@ function dateRange(): array
     if ($from>$to) throw new DomainException('Choose an end date on or after the start date.');
     return [$from,$to];
 }
-function dateFilter(array $range): void
+function dateFilter(array $range, array $reportColumns=[]): void
 {
     echo '<form method="get" class="panel filter-grid">';
     $page=$_GET['page']??'admin';
@@ -52,7 +52,8 @@ function dateFilter(array $range): void
     if ($page==='admin-reports') {
 
         field('Search report rows','q','search',$_GET['q']??'',false);
-        selectField('Sort by first column','sort',['default'=>'Report order','asc'=>'Ascending','desc'=>'Descending'],$_GET['sort']??'default');
+        selectField('Sort column','column',$reportColumns,$_GET['column']??0);
+        selectField('Sort direction','sort',['default'=>'Report order','asc'=>'Ascending','desc'=>'Descending'],$_GET['sort']??'default');
     }
     if ($page==='admin-reports') echo '</div></details>';
     cta($page==='admin-reports'?'Generate report':'Apply','btn btn-ink'); echo queryLink('Reset',[]).'</form>';
@@ -159,27 +160,36 @@ function filteredReport(array $data,string $type): array
     }
     $sort=$_GET['sort']??'default';
     if (in_array($sort,['asc','desc'],true)) {
-        usort($records,static fn($a,$b)=>($sort==='asc'?1:-1)*strnatcasecmp((string)$a[0],(string)$b[0]));
+        $column=filter_var($_GET['column']??0,FILTER_VALIDATE_INT);
+        if ($column===false || !array_key_exists($column,$titles)) $column=0;
+        usort($records,static function($a,$b) use ($column,$sort) {
+            $left=$a[$column]; $right=$b[$column];
+            $order=is_numeric($left) && is_numeric($right)
+                ? $left<=>$right : strnatcasecmp((string)$left,(string)$right);
+            return $sort==='asc'?$order:-$order;
+        });
     }
     return [$titles,$records];
 }
 function adminReport(): void
 {
     $data=reportData(dateRange());
-    dateFilter($data['range']);
+    $reportPage=($_GET['page']??'')==='admin-reports';
+    dateFilter($data['range'],$reportPage?$data['reports'][reportChoice()][0]:[]);
     echo '<p class="muted">Booking reports use session start dates. Simulated collections use transaction dates. Booked utilization uses current operating hours. Active customer counts reflect current accounts.</p>';
-    if (($_GET['page']??'')==='admin-reports') {
+    if ($reportPage) {
         $type=reportChoice();
         echo '<h2>'.e(REPORT_TYPES[$type]).'</h2><div class="actions"><button type="button" class="btn btn-ink" data-print>Print / Save as PDF</button>';
-        linkTo('admin-reports','Export CSV','btn btn-ink',['export'=>1]+array_intersect_key($_GET,array_flip(['from','to','period','report','sport','facility','status','q','sort'])));
+        linkTo('admin-reports','Export CSV','btn btn-ink',['export'=>1]+array_intersect_key($_GET,array_flip(['from','to','period','report','sport','facility','status','q','sort','column'])));
         echo '</div>'; [$titles,$records]=filteredReport($data,$type);
-        $filters=array_intersect_key($_GET,array_flip(['status','sport','facility','q','sort']));
+        $filters=array_intersect_key($_GET,array_flip(['status','sport','facility','q','sort','column']));
         echo '<p>ArenaOS · '.e(PERIODS[$_GET['period']??(isset($_GET['from'])?'custom':'all')]).' · '.e(implode(' – ',$data['range'])).' · '.count($records).' matching records</p>';
         $applied=[];
         foreach (array_filter($filters,'strlen') as $key=>$value) {
             $applied[]=match ($key) {
                 'sport'=>'Sport: '.(row('SELECT sport_name FROM sports WHERE sport_id=?',[$value])['sport_name']??$value),
                 'facility'=>'Facility: '.(row('SELECT facility_name FROM facilities WHERE facility_id=?',[$value])['facility_name']??$value),
+                'column'=>'Sort column: '.($titles[(int)$value]??$titles[0]),
                 'q'=>'Search: '.$value, default=>label($key).': '.label($value),
             };
         }

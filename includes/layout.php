@@ -58,9 +58,9 @@ function table(array $titles, array $data): void
     }
     echo '</tbody></table></div>';
 }
-function brand(): void
+function brand(string $page = ''): void
 {
-    echo '<a class="brand" href="'.e(url()).'"><span class="brand-mark" aria-hidden="true"></span>Arena<span>OS</span></a>';
+    echo '<a class="brand" href="'.e(url($page)).'"><span class="brand-mark" aria-hidden="true"></span>Arena<span>OS</span></a>';
 }
 function layoutStart(string $title, ?array $user, bool $admin = false): void
 {
@@ -68,7 +68,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(asset('css/arena.css'))?>">
     <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><script defer src="<?=e(asset('js/arena.js'))?>"></script></head><body>
     <a href="#content" class="skip-link">Skip to content</a>
-    <header class="top"><nav class="container navbar navbar-expand-md" aria-label="Main navigation"><?php brand(); ?>
+    <header class="top"><nav class="container navbar navbar-expand-md" aria-label="Main navigation"><?php brand($admin ? 'admin' : ''); ?>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administrator workspace</span>';
@@ -77,13 +77,14 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     if ($user) {
         if ($user['role']==='customer') echo '<a class="notification-link" aria-label="Notifications" data-notifications="'.e(url().'api/notifications.php').'" href="'.e(url('notifications')).'">'.icon('bell').'<span data-unread></span></a>';
         echo '<div class="dropdown"><button class="btn btn-line-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">'.icon('circle-user-round').'</button><div class="dropdown-menu dropdown-menu-end"><strong class="dropdown-header">'.e($user['full_name']).'</strong>';
+        if ($user['role']==='admin') echo '<a class="dropdown-item" href="'.e(url('admin',['account'=>1])).'">'.icon('settings').' Account Settings</a>';
         $options=$user['role']==='admin'?['admin'=>['layout-dashboard','Dashboard']]:['profile'=>['settings','Settings'],'my-bookings'=>['calendar','My Bookings'],'payments'=>['receipt','Payments & Receipts']];
         foreach ($options as $key=>[$symbol,$label]) echo '<a class="dropdown-item" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
         echo '<form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token()); echo '<button class="dropdown-item">'.icon('log-out').' Sign out</button></form></div></div>';
     } else { linkTo('login','Sign in','btn btn-line-light'); linkTo('register','Register','btn btn-lime'); }
     echo '</div></div></nav></header>';
     if (!$admin) {
-        echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[$_GET['page']??'']??'', 'customer/')?' class="container content"':'').'>';
+        echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[is_string($_GET['page']??null)?$_GET['page']:'']??'', 'customer/')?' class="container content"':'').'>';
         return;
     }
     echo '<div class="container portal"><aside class="side" aria-label="Administrator navigation">';

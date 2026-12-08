@@ -94,7 +94,9 @@ function masterData(string $kind): void
     $sports=array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id');
     $singular=['facilities'=>'facility','sports'=>'sport','formats'=>'game format'][$kind];
     $name=['facilities'=>'facility_name','sports'=>'sport_name','formats'=>'format_name'][$kind];
-    $records=rows("SELECT * FROM $table ORDER BY $pk");
+    $records=$kind==='facilities'
+        ? rows('SELECT f.*, EXISTS(SELECT 1 FROM bookings b WHERE b.facility_id=f.facility_id) AS has_bookings FROM facilities f ORDER BY f.facility_id')
+        : rows("SELECT * FROM $table ORDER BY $pk");
     stateMetrics($records);
     if (isset($_GET['view']) && $item) {
         echo '<section class="panel"><h2>'.e($item[$name]).'</h2><dl>';
@@ -129,7 +131,7 @@ function masterData(string $kind): void
         if ($kind==='facilities') $menu.=queryLink('Bookings',['facility'=>$id],'admin-bookings');
         $state=$r['status']==='active'?'inactive':'active';
         $menu.=actionForm('master-state',$args+['status'=>$state],$state==='active'?'Activate':'Deactivate');
-        if ($kind==='facilities' && !row('SELECT booking_id FROM bookings WHERE facility_id=? LIMIT 1',[$id])) $menu.=actionForm('facility-delete',$args,'Permanently delete facility');
+        if ($kind==='facilities' && !$r['has_bookings']) $menu.=actionForm('facility-delete',$args,'Permanently delete facility');
         $cells=[e($r[$name]).($kind==='sports'?'':'<small>'.e($r['sport_name']).'</small>')];
         if ($kind==='facilities') {
             $cells[]=e($r['max_capacity']); $cells[]=money($r['peak_rate']).' peak<small>'.money($r['off_peak_rate']).' off-peak</small>';
