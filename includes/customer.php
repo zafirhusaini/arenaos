@@ -20,20 +20,6 @@ function customerPage(string $page, array $user): void
 {
     $uid=(int)$user['user_id'];
     switch ($page) {
-        case 'dashboard':
-            heading('CUSTOMER PORTAL','Welcome, '.$user['full_name'],'Manage your court bookings and community games.');
-            echo '<div class="actions">'; linkTo('book','Book a Court','btn btn-lime'); linkTo('community','Find a Game','btn btn-ink'); linkTo('book','Create a game','btn btn-ink',['type'=>'community']); echo '</div>';
-            echo '<h2>Upcoming bookings</h2>'; bookingTable(myBookings($uid,'upcoming'));
-            echo '<h2>Recent notifications</h2>'; notificationList($uid,4);
-            $recommendations=rows('SELECT * FROM vw_community_sessions WHERE '.JOINABLE." ORDER BY recovery_status='player_search' DESC,start_datetime LIMIT 2");
-            if ($recommendations) {
-                echo '<h2>Open community games</h2><div class="card-grid">';
-                foreach ($recommendations as $session) sessionCard($session);
-                echo '</div>';
-            }
-            $summary=row("SELECT COALESCE(SUM(IF(transaction_type='refund',-amount,amount)),0) AS net FROM payments WHERE user_id=? AND payment_status='successful'",[$uid]);
-            echo '<div class="panel"><h2>Net simulated payments</h2><p>'.money($summary['net']).'</p>'; linkTo('payments','View transactions'); echo '</div>';
-            break;
         case 'my-bookings':
             heading('CUSTOMER PORTAL','My bookings');
             echo '<form method="get" class="panel filter-grid">'; hidden('page','my-bookings');
@@ -54,7 +40,7 @@ function customerPage(string $page, array $user): void
             break;
         case 'notifications': heading('CUSTOMER PORTAL','Notifications'); notificationList($uid,100); break;
         case 'profile':
-            heading('CUSTOMER PORTAL','Profile');
+            heading('ACCOUNT','Account Settings');
             echo '<div class="panel narrow">'; formOpen('profile','stack');
             field('Full name','name','text',$user['full_name']); field('Email','email','email',$user['email']);
             field('Phone','phone','tel',$user['phone'],false); field('Current password','password','password');

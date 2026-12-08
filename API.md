@@ -13,7 +13,7 @@ Base path for Laragon is `/arenaos/api/`. Responses have `{"ok":true,"data":...}
 | GET join-session.php | Customer | `id` (booking ID), `spots`. Returns fee and join quote. |
 | POST join-session.php | Customer | JSON join quote. Returns booking ID. |
 | GET notifications.php | Signed in | Own unread count and latest 100 notifications |
-| GET reports.php | Admin | Date range, KPIs and chart series. Optional `period=today|week|month30|month|year|custom`, ISO `from,to` dates, numeric `sport,facility` and booking `status`. |
+| GET reports.php | Admin | Date range, KPIs and chart series. Defaults to All time. Optional `period=all|today|week|month30|month|year|custom`, ISO `from,to` dates, numeric `sport,facility` and booking `status`. |
 
 ### Try a booking
 

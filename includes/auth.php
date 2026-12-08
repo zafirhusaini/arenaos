@@ -24,7 +24,7 @@ function credentials(string $action): never
     session_regenerate_id(true);
     $_SESSION=['uid'=>$user['user_id']];
     if ($next && $user['role']==='customer') go($next[0],$next[1]);
-    go($user['role']==='admin'?'admin':'dashboard');
+    go($user['role']==='admin'?'admin':'');
 }
 function authPage(bool $register): void
 {

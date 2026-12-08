@@ -4,12 +4,19 @@ const REPORT_TYPES=[
     'facility'=>'Facility utilization','sport'=>'Sports popularity','community'=>'Community sessions',
     'recovery'=>'Recovery outcomes',
 ];
-const PERIODS=['custom'=>'Custom range','today'=>'Today','week'=>'Last 7 days','month30'=>'Last 30 days','month'=>'This month','year'=>'This year'];
+const PERIODS=['all'=>'All time','custom'=>'Custom range','today'=>'Today','week'=>'Last 7 days','month30'=>'Last 30 days','month'=>'This month','year'=>'This year'];
 
 function dateRange(): array
 {
     $today=date('Y-m-d');
-    $preset=$_GET['period']??(isset($_GET['from'])||isset($_GET['to'])?'custom':'year');
+    $preset=$_GET['period']??(isset($_GET['from'])||isset($_GET['to'])?'custom':'all');
+    if ($preset==='all') {
+        $bounds=row("SELECT DATE(MIN(first_day)) AS first_day, DATE(MAX(last_day)) AS last_day FROM (
+            SELECT MIN(start_datetime) first_day,MAX(end_datetime) last_day FROM bookings
+            UNION ALL SELECT MIN(payment_date),MAX(payment_date) FROM payments
+            UNION ALL SELECT CURRENT_DATE,CURRENT_DATE) dates");
+        return [$bounds['first_day'],$bounds['last_day']];
+    }
     $from=match($preset) {
         'today'=>$today,'week'=>date('Y-m-d',strtotime('-6 days')),'month30'=>date('Y-m-d',strtotime('-29 days')),
         'month'=>date('Y-m-01'),'year'=>date('Y-01-01'),'custom'=>$_GET['from']??date('Y-01-01'),
@@ -27,8 +34,15 @@ function dateFilter(array $range): void
     echo '<form method="get" class="panel filter-grid">';
     $page=$_GET['page']??'admin';
     hidden('page',$page);
-    selectField('Period','period',PERIODS,$_GET['period']??(isset($_GET['from'])?'custom':'year'));
+    if ($page==='admin-reports') {
+        echo '<fieldset class="report-types"><legend>Report selection</legend>';
+        foreach (REPORT_TYPES as $key=>$title) echo '<label><input type="radio" name="report" value="'.e($key).'"'.(reportChoice()===$key?' checked':'').'> '.e($title).'</label>';
+        echo '</fieldset><h3>Report configuration</h3>';
+    }
+    if ($page==='admin-payments') hidden('tab',$_GET['tab']??'reconciliation');
+    selectField('Period','period',PERIODS,$_GET['period']??(isset($_GET['from'])?'custom':'all'));
     field('Custom start','from','date',$range[0]); field('Custom end','to','date',$range[1]);
+    if ($page==='admin-reports') echo '<details class="advanced"><summary>Advanced filters</summary><div class="filter-grid">';
     if ($page!=='admin-payments') {
         selectField('Sport','sport',[''=>'All sports']+array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id'),$_GET['sport']??'');
         selectField('Facility','facility',[''=>'All facilities']+array_column(rows('SELECT facility_id,facility_name FROM facilities ORDER BY facility_name'),'facility_name','facility_id'),$_GET['facility']??'');
@@ -36,11 +50,12 @@ function dateFilter(array $range): void
         selectField('Booking status','status',[''=>'All statuses']+array_combine($statuses,array_map('label',$statuses)),$_GET['status']??'');
     }
     if ($page==='admin-reports') {
-        selectField('Report','report',REPORT_TYPES,$_GET['report']??'booking');
+
         field('Search report rows','q','search',$_GET['q']??'',false);
         selectField('Sort by first column','sort',['default'=>'Report order','asc'=>'Ascending','desc'=>'Descending'],$_GET['sort']??'default');
     }
-    cta('Apply filters','btn btn-ink'); echo '</form>';
+    if ($page==='admin-reports') echo '</div></details>';
+    cta($page==='admin-reports'?'Generate report':'Apply','btn btn-ink'); echo queryLink('Reset',[]).'</form>';
 }
 function reportData(array $range): array
 {
@@ -132,7 +147,7 @@ function reportData(array $range): array
 function reportChoice(): string
 {
     $type=$_GET['report']??'booking';
-    if (!isset(REPORT_TYPES[$type])) throw new DomainException('Unknown report.');
+    if (!is_string($type) || !isset(REPORT_TYPES[$type])) throw new DomainException('Unknown report.');
     return $type;
 }
 function filteredReport(array $data,string $type): array
@@ -158,13 +173,45 @@ function adminReport(): void
         echo '<h2>'.e(REPORT_TYPES[$type]).'</h2><div class="actions"><button type="button" class="btn btn-ink" data-print>Print / Save as PDF</button>';
         linkTo('admin-reports','Export CSV','btn btn-ink',['export'=>1]+array_intersect_key($_GET,array_flip(['from','to','period','report','sport','facility','status','q','sort'])));
         echo '</div>'; [$titles,$records]=filteredReport($data,$type);
-        table($titles,array_map(static fn($r)=>array_map('e',$r),$records)); return;
+        $filters=array_intersect_key($_GET,array_flip(['status','sport','facility','q','sort']));
+        echo '<p>ArenaOS · '.e(PERIODS[$_GET['period']??(isset($_GET['from'])?'custom':'all')]).' · '.e(implode(' – ',$data['range'])).' · '.count($records).' matching records</p>';
+        $applied=[];
+        foreach (array_filter($filters,'strlen') as $key=>$value) {
+            $applied[]=match ($key) {
+                'sport'=>'Sport: '.(row('SELECT sport_name FROM sports WHERE sport_id=?',[$value])['sport_name']??$value),
+                'facility'=>'Facility: '.(row('SELECT facility_name FROM facilities WHERE facility_id=?',[$value])['facility_name']??$value),
+                'q'=>'Search: '.$value, default=>label($key).': '.label($value),
+            };
+        }
+        if ($applied) echo '<p>'.e(implode(' · ',$applied)).'</p>';
+        $summary=match($type) {
+            'booking'=>'Total rental value: '.money(array_sum(array_column($records,6))),
+            'collection'=>'Net simulated collections: '.money(array_sum(array_column($records,3))),
+            'facility'=>'Booked hours: '.number_format(array_sum(array_column($records,1)),2),
+            'community'=>'Active spots: '.array_sum(array_column($records,5)),
+            'sport','recovery'=>'Bookings represented: '.array_sum(array_column($records,1)),
+            default=>'Successful transactions: '.count(array_filter($records,static fn($r)=>$r[4]==='successful')),
+        };
+        echo '<p>'.e($summary).'</p>';
+        echo '<p class="report-print">Generated '.e(date('j M Y, g:i A')).'</p><div class="report-screen">';
+        table($titles,array_map(static fn($r)=>array_map('e',$r),pagination($records))); echo '</div><div class="report-print">';
+        table($titles,array_map(static fn($r)=>array_map('e',$r),$records)); echo '</div>'; return;
     }
-    echo '<div class="metric-grid">';
-    foreach ($data['metrics'] as $name=>$value) echo '<div class="panel metric"><span>'.e($name).'</span><strong>'.e($value).'</strong></div>';
-    echo '</div><div class="chart-grid">';
-    foreach ($data['charts'] as $name=>$series) chart($name,$series,str_contains($name,'by month')?'line':'bar');
+    $m=$data['metrics'];
+    metrics(['Total bookings'=>$m['Total bookings'],'Active customers (current)'=>$m['Active customers (current)'],
+        'Net collections'=>money($m['Net simulated RM']),'Community sessions'=>$m['Community sessions']]);
+    echo '<section class="panel"><h2>Financial overview</h2>';
+    metrics(['Gross simulated'=>money($m['Gross simulated RM']),'Refunds'=>money($m['Refunds RM']),'Net simulated'=>money($m['Net simulated RM'])]); echo '</section>';
+    echo '<div class="chart-grid">';
+    foreach ($data['charts'] as $name=>$series) {
+        if ($name==='Booking status') {
+            $labelled=[];
+            foreach ($series as $status=>$count) $labelled[label($status).' ('.round(100*$count/max(1,$m['Total bookings']),1).'%)']=$count;
+            chart($name,$labelled,'doughnut');
+        } else chart($name,$series,str_contains($name,'by month')?'line':'bar');
+    }
     echo '</div>';
+    systemStatus();
 }
 function exportReport(): never
 {

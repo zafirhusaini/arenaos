@@ -70,8 +70,46 @@ document.addEventListener('DOMContentLoaded', () => {
         new Chart(canvas, {
             type: canvas.dataset.type || 'bar',
             data: { labels, datasets: [{ label: name, data: values, borderColor: '#244c36',
-                backgroundColor: '#a7d84b', borderRadius: 5, tension: 0.25 }] },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                backgroundColor: canvas.dataset.type === 'doughnut'
+                    ? ['#244c36', '#a7d84b', '#578d89', '#e4b54e', '#bd7166', '#839682', '#6984a8']
+                    : '#83b846', borderRadius: 5, tension: 0.25 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: canvas.dataset.type === 'doughnut', position: 'bottom' },
+                tooltip: { callbacks: { label: item => name.includes('RM')
+                    ? 'RM ' + Number(item.raw).toFixed(2) : item.label + ' · ' + item.formattedValue } } } }
         });
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('img[data-fallback]').forEach(img => {
+        const fallback = () => { if (img.getAttribute('src') !== img.dataset.fallback) img.src = img.dataset.fallback; };
+        img.addEventListener('error', fallback);
+        if (img.complete && !img.naturalWidth) fallback();
+    });
+    const hero = document.querySelector('[data-carousel]');
+    if (hero) {
+        const slides = [...hero.querySelectorAll('.slide')], dots = [...hero.querySelectorAll('.dot')];
+        const play = hero.querySelector('[data-play]'), motion = matchMedia('(prefers-reduced-motion: reduce)');
+        let index = 0, timer, playing = !motion.matches;
+        const show = value => {
+            index = value;
+            slides.forEach((slide,i) => slide.classList.toggle('current', i === index));
+            dots.forEach((dot,i) => dot.setAttribute('aria-pressed', String(i === index)));
+        };
+        const update = () => {
+            clearInterval(timer);
+            if (playing && !document.hidden) timer = setInterval(() => show((index + 1) % slides.length), 3000);
+            play.textContent = playing ? 'Pause' : 'Play';
+        };
+        dots.forEach((dot,i) => dot.addEventListener('click', () => { show(i); update(); }));
+        play.addEventListener('click', () => { playing = !playing; update(); });
+        motion.addEventListener('change', () => { playing = !motion.matches; update(); });
+        document.addEventListener('visibilitychange',update); update();
+    }
+    document.querySelectorAll('[data-dialog]').forEach(button => button.addEventListener('click', () => document.getElementById(button.dataset.dialog).showModal()));
+    document.querySelectorAll('dialog[data-open]').forEach(dialog => dialog.showModal());
+    document.querySelectorAll('select[name="period"]').forEach(select => {
+        const toggle = () => select.form.querySelectorAll('input[type=date]').forEach(input => {input.closest('label').hidden = select.value !== 'custom';});
+        select.addEventListener('change',toggle); toggle();
     });
 });
