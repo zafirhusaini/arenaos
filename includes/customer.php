@@ -20,20 +20,6 @@ function customerPage(string $page, array $user): void
 {
     $uid=(int)$user['user_id'];
     switch ($page) {
-        case 'dashboard':
-            heading('CUSTOMER PORTAL','Welcome, '.$user['full_name'],'Manage your court bookings and community games.');
-            echo '<div class="actions">'; linkTo('book','Book a Court','btn btn-lime'); linkTo('community','Find a Game','btn btn-ink'); linkTo('book','Create a game','btn btn-ink',['type'=>'community']); echo '</div>';
-            echo '<h2>Upcoming bookings</h2>'; bookingTable(myBookings($uid,'upcoming'));
-            echo '<h2>Recent notifications</h2>'; notificationList($uid,4);
-            $recommendations=rows('SELECT * FROM vw_community_sessions WHERE '.JOINABLE." ORDER BY recovery_status='player_search' DESC,start_datetime LIMIT 2");
-            if ($recommendations) {
-                echo '<h2>Open community games</h2><div class="card-grid">';
-                foreach ($recommendations as $session) sessionCard($session);
-                echo '</div>';
-            }
-            $summary=row("SELECT COALESCE(SUM(IF(transaction_type='refund',-amount,amount)),0) AS net FROM payments WHERE user_id=? AND payment_status='successful'",[$uid]);
-            echo '<div class="panel"><h2>Net simulated payments</h2><p>'.money($summary['net']).'</p>'; linkTo('payments','View transactions'); echo '</div>';
-            break;
         case 'my-bookings':
             heading('CUSTOMER PORTAL','My bookings');
             echo '<form method="get" class="panel filter-grid">'; hidden('page','my-bookings');
@@ -54,12 +40,7 @@ function customerPage(string $page, array $user): void
             break;
         case 'notifications': heading('CUSTOMER PORTAL','Notifications'); notificationList($uid,100); break;
         case 'profile':
-            heading('CUSTOMER PORTAL','Profile');
-            echo '<div class="panel narrow">'; formOpen('profile','stack');
-            field('Full name','name','text',$user['full_name']); field('Email','email','email',$user['email']);
-            field('Phone','phone','tel',$user['phone'],false); field('Current password','password','password');
-            field('New password (optional, 12 characters minimum)','new_password','password','',false);
-            cta('Save profile'); echo '</form></div>'; break;
+            accountSettings($user); break;
     }
 }
 function bookingDetail(int $id,int $uid): void
@@ -137,13 +118,7 @@ function customerAction(string $action,int $uid): void
             rows('UPDATE notifications SET is_read=1 WHERE notification_id=? AND user_id=?',[positive($_POST['id']??null),$uid]);
             go('notifications');
         case 'profile':
-            $name=trim((string)($_POST['name']??'')); $email=strtolower(trim((string)($_POST['email']??'')));
-            $phone=trim((string)($_POST['phone']??'')); $new=(string)($_POST['new_password']??'');
-            if (!$name || strlen($name)>100 || !filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>150 || strlen($phone)>20 || ($new!=='' && (strlen($new)<12 || strlen($new)>72 || str_contains($new,"\0")))) throw new DomainException('Check the profile fields and password length.');
-            $current=row('SELECT password_hash FROM users WHERE user_id=?',[$uid])['password_hash'];
-            if (!password_verify((string)($_POST['password']??''),$current)) throw new DomainException('Current password is incorrect.');
-            rows('UPDATE users SET full_name=?,email=?,phone=?,password_hash=? WHERE user_id=?',[$name,$email,$phone?:null,$new!==''?password_hash($new,PASSWORD_DEFAULT):$current,$uid]);
-            if ($new!=='') session_regenerate_id(true);
+            updateAccount($uid);
             flash('Profile updated.'); go('profile');
     }
     throw new DomainException('Unknown customer action.');

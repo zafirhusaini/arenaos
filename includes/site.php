@@ -46,6 +46,26 @@ try {
         if (in_array($action,['login','register'],true) && !$user) credentials($action);
         if ($user && $user['role']==='customer' && $isCustomer) customerAction($action,(int)$user['user_id']);
         if ($user && $user['role']==='admin' && $isAdmin) {
+            if ($action==='profile' && $page==='admin' && isset($_GET['account'])) {
+                updateAccount((int)$user['user_id']);
+                flash('Profile updated.');
+                go('admin',['account'=>1]);
+            }
+            if ($action==='facility-delete') {
+                $id=positive($_POST['id']??0);
+                $statement=db()->prepare('DELETE FROM facilities WHERE facility_id=? AND NOT EXISTS (SELECT 1 FROM bookings WHERE facility_id=?)');
+                $statement->execute([$id,$id]);
+                if (!$statement->rowCount()) throw new DomainException('Facility is referenced or unavailable.');
+                flash('Facility deleted.'); go('admin-facilities');
+            }
+            if ($action==='master-state') {
+                $kind=(string)($_POST['kind']??'');
+                [$table,$pk]=masterSpec($kind);
+                $state=$_POST['status']??'';
+                if (!in_array($state,['active','inactive'],true)) throw new DomainException('Invalid status.');
+                rows("UPDATE $table SET status=? WHERE $pk=?",[$state,positive($_POST['id']??0)]);
+                flash('Status updated.'); go('admin-'.$kind);
+            }
             if ($action==='master') saveMaster();
             if ($action==='customer-status') {
                 rows("UPDATE users SET status=? WHERE user_id=? AND role='customer'",
@@ -76,9 +96,10 @@ ob_start();
 try {
     if (!$error || http_response_code()<500) {
         if ($isCustomer) customerPage($page,$user);
+        elseif ($isAdmin && $page==='admin' && isset($_GET['account'])) accountSettings($user);
         elseif ($isAdmin) adminPage($page);
         else match($page) {
-            ''=>home(),
+            ''=>home($user),
             'facilities'=>catalogue(false),
             'community'=>catalogue(true),
             'login'=>authPage(false),
@@ -100,4 +121,4 @@ if ($error || isset($_SESSION['flash'])) {
     unset($_SESSION['flash']);
 }
 echo $content;
-layoutEnd(($isAdmin||$isCustomer) && $user!==null);
+layoutEnd($isAdmin && $user!==null);

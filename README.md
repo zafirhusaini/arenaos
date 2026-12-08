@@ -30,9 +30,13 @@ Use Asia/Kuala_Lumpur in PHP, +08:00 database sessions and MYR. Keep AutoRecover
 
 - **AutoBook, AutoPrice and AutoFlex** validate private or community bookings, calculate prorated rates and recommend the cheapest eligible court. Customers confirm server-issued quotes and pay through the simulator.
 - **AutoMatch and AutoRecover** handle shared spots, exact settlement, cancellations, refunds and eligible recovery offers. The supported reduced arrangement is two paid badminton doubles spots converted to recreational singles. Customer pages include receipts, profile and notifications.
-- **Administration** supports master data, customer status, booking and payment oversight, automation monitoring, nine charts, and seven printable/exportable reports. Filters include date presets, custom dates, sport, facility and booking status. Reports support search and ordering. Print supports the browser's Save as PDF option.
+- **Administration** supports master data, customer status, booking and payment oversight, read-only scheduler status on the dashboard, nine charts, and seven printable/exportable reports. All time is the default. It spans the earliest to latest booking, transaction or current date. Filters include date presets, custom dates, sport, facility and booking status. Reports support row search and sorting by a selected column. The preview, print view and CSV use the same ordering. Administrators can open Account Settings from the header and confirm changes with their current password. Print supports the browser's Save as PDF option.
 - **REST API** uses the same customer sessions, quotes and procedures. The booking form fetches facilities when the sport changes. Customer navigation fetches the live unread notification count. See [API.md](API.md).
 - **Stack** uses HTML5, custom CSS3, vanilla JavaScript, native PHP, PDO and MySQL. Bootstrap 5, Chart.js and Lucide Icons are bundled locally with their licenses. No application build or package installation is required.
+
+Customers return to the homepage after sign-in. The account menu provides settings, booking history, receipts and sign-out. The five local sport images are illustrative, including generated scenes. The carousel rotates every three seconds and starts paused when reduced motion is requested.
+
+Administrators can permanently delete an unused facility if the web database account has DELETE on facilities. Referenced courts can be deactivated.
 
 ## Structure
 

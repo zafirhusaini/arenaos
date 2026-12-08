@@ -91,7 +91,7 @@ function bookPage(): void
     echo '<div class="card-grid">';
     foreach ($results as $f) {
         $quote=saveQuote('create',$f);
-        echo '<article class="panel">';
+        echo '<article class="panel">'.sportImage($f['sport_name']);
         if ($f['recommended']) echo '<p class="eyebrow">AUTOFLEX RECOMMENDATION</p>';
         echo '<h3>'.e($f['facility_name']).'</h3><p>'.e(when($f['start'])).'–'.e(when($f['end'],'g:i A')).'</p><p class="muted">'.e($f['off_minutes']).' min × '.money($f['off_peak_rate']).'/h · '.e($f['peak_minutes']).' min × '.money($f['peak_rate']).'/h</p><p>Rental <strong>'.money($f['amount']).'</strong><br>Your simulated payment <strong>'.money($f['share']).'</strong></p>';
         formOpen('confirm'); hidden('quote',$quote); cta('Confirm and simulate payment'); echo '</form></article>';

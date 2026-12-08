@@ -61,7 +61,6 @@ const PAGE_FILES=[
     'facilities'=>'facilities.php',
     'community'=>'community.php',
     'logout'=>'logout.php',
-    'dashboard'=>'customer/dashboard.php',
     'book'=>'customer/book.php',
     'join'=>'customer/join.php',
     'my-bookings'=>'customer/my-bookings.php',
@@ -77,7 +76,6 @@ const PAGE_FILES=[
     'admin-bookings'=>'admin/bookings.php',
     'admin-customers'=>'admin/customers.php',
     'admin-payments'=>'admin/payments.php',
-    'admin-automation'=>'admin/automation.php',
     'admin-reports'=>'admin/reports.php',
 ];
 function appBase(): string

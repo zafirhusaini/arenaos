@@ -2,14 +2,16 @@
 function adminPage(string $page): void
 {
     $title=label(str_replace('admin-','',$page));
-    heading('OPERATIONS',$page==='admin'?'Operations overview':$title);
+    $titles=['admin'=>'Dashboard','admin-formats'=>'Game Formats'];
+    $descriptions=['admin'=>'Bookings, collections and system status.','admin-facilities'=>'Manage court availability, rates and operating hours.','admin-sports'=>'Manage sports offered at the centre.','admin-formats'=>'Configure player requirements by sport.','admin-bookings'=>'Review reservations and their participants.','admin-customers'=>'Manage customer accounts and booking history.','admin-payments'=>'Review simulated transactions and settlement.','admin-reports'=>'Generate, print and export operational reports.'];
+    heading('ADMINISTRATOR',$titles[$page]??$title,$descriptions[$page]??'');
     switch ($page) {
         case 'admin': case 'admin-reports': adminReport(); break;
         case 'admin-facilities': case 'admin-sports': case 'admin-formats': masterData(substr($page,6)); break;
         case 'admin-bookings': adminBookings(); break;
         case 'admin-customers': adminCustomers(); break;
         case 'admin-payments': adminPayments(); break;
-        case 'admin-automation': adminAutomation(); break;
+
     }
 }
 function chart(string $title,array $series,string $type='bar'): void
@@ -31,6 +33,58 @@ function masterSpec(string $kind): array
         default=>throw new DomainException('Unknown record type.'),
     };
 }
+function metrics(array $values): void
+{
+    echo '<div class="metric-grid">';
+    foreach ($values as $label=>$value) echo '<div class="panel metric"><span>'.e($label).'</span><strong>'.e($value).'</strong></div>';
+    echo '</div>';
+}
+function queryLink(string $text,array $args,string $page=''): string
+{
+    return '<a href="'.e(url($page?:$_GET['page'],$args)).'">'.e($text).'</a>';
+}
+function pagination(array $records): array
+{
+    $total=count($records);
+    $pages=max(1,(int)ceil($total/12));
+    $n=max(1,min($pages,(int)($_GET['p']??1)));
+    $args=$_GET; unset($args['page'],$args['p']);
+    echo '<nav class="pager" aria-label="Results pages"><span>'.e($total).' records · Page '.$n.' of '.$pages.'</span>';
+    if ($n>1) echo queryLink('Previous',$args+['p'=>$n-1]);
+    if ($n<$pages) echo queryLink('Next',$args+['p'=>$n+1]);
+    echo '</nav>';
+    return array_slice($records,($n-1)*12,12);
+}
+function recordFilters(array $records,array $search,array $sort,array $filters=[],string $defaultDirection='asc',array $preserve=[]): array
+{
+    echo '<form method="get" class="panel filter-grid">';
+    foreach ($preserve as $key=>$v) hidden($key,$v);
+    $q=trim((string)($_GET['q']??'')); field('Search','q','search',$q,false);
+    foreach ($filters as $column=>[$title,$options]) selectField($title,$column,[''=>'All']+$options,$_GET[$column]??'');
+    $order=$_GET['order']??array_key_first($sort);
+    if (!isset($sort[$order])) $order=array_key_first($sort);
+    $dir=($_GET['direction']??$defaultDirection)==='desc'?'desc':'asc';
+    selectField('Sort by','order',$sort,$order); selectField('Direction','direction',['asc'=>'Ascending','desc'=>'Descending'],$dir);
+    cta('Apply','btn btn-ink'); echo queryLink('Reset',$preserve).'</form>';
+    $result=array_filter($records,static function($r) use($filters,$search,$q){
+        foreach ($filters as $column=>$unused) if (($_GET[$column]??'')!=='' && (string)$r[$column]!==$_GET[$column]) return false;
+        return $q==='' || stripos(implode(' ',array_intersect_key($r,array_flip($search))),$q)!==false;
+    });
+    usort($result,static fn($a,$b)=>($dir==='desc'?-1:1)*(is_numeric($a[$order]) && is_numeric($b[$order])?($a[$order]<=>$b[$order]):strnatcasecmp($a[$order],$b[$order])));
+    return $result;
+}
+function stateMetrics(array $records): void
+{
+    $active=count(array_filter($records,static fn($r)=>$r['status']==='active'));
+    metrics(['Total'=>count($records),'Active'=>$active,'Inactive'=>count($records)-$active]);
+}
+function actionForm(string $action,array $args,string $text): string
+{
+    ob_start(); echo '<form method="post" data-confirm="'.e($text.'?').'">';
+    hidden('action',$action); hidden('csrf',token());
+    foreach ($args as $k=>$v) hidden($k,$v);
+    cta($text,''); echo '</form>'; return ob_get_clean();
+}
 function masterData(string $kind): void
 {
     [$table,$pk,$spec]=masterSpec($kind);
@@ -38,20 +92,56 @@ function masterData(string $kind): void
     $item=$id?row("SELECT * FROM $table WHERE $pk=?",[$id]):[];
     if ($id && !$item) throw new DomainException('Record unavailable.');
     $sports=array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id');
-    echo '<details class="panel"'.($id?' open':'').'><summary>'.($id?'Edit record':'Add record').'</summary>';
-    formOpen('master','filter-grid'); hidden('kind',$kind); hidden('id',$id);
-    foreach ($spec as $column=>[$label,$type]) {
-        if ($type==='sport') selectField($label,$column,$sports,$item[$column]??'');
-        else field($label,$column,$type==='decimal'?'text':$type,$type==='time'&&isset($item[$column])?substr($item[$column],0,5):($item[$column]??''));
+    $singular=['facilities'=>'facility','sports'=>'sport','formats'=>'game format'][$kind];
+    $name=['facilities'=>'facility_name','sports'=>'sport_name','formats'=>'format_name'][$kind];
+    $records=$kind==='facilities'
+        ? rows('SELECT f.*, EXISTS(SELECT 1 FROM bookings b WHERE b.facility_id=f.facility_id) AS has_bookings FROM facilities f ORDER BY f.facility_id')
+        : rows("SELECT * FROM $table ORDER BY $pk");
+    stateMetrics($records);
+    if (isset($_GET['view']) && $item) {
+        echo '<section class="panel"><h2>'.e($item[$name]).'</h2><dl>';
+        foreach ($spec as $k=>[$title,$type]) echo '<dt>'.e($title).'</dt><dd>'.e($type==='sport'?$sports[$item[$k]]:$item[$k]).'</dd>';
+        echo '</dl></section>';
     }
-    selectField('Status','status',['active'=>'Active','inactive'=>'Inactive'],$item['status']??'active');
-    cta('Save record'); echo '</form></details>';
-    $data=rows("SELECT * FROM $table ORDER BY $pk");
-    table(array_merge(array_column($spec,0),['Status','Action']),array_map(static function($r) use($spec,$pk,$sports,$kind){
-        $values=[];
-        foreach ($spec as $column=>[$label,$type]) $values[]=e($type==='sport'?($sports[$r[$column]]??''):$r[$column]);
-        return [...$values,badge($r['status']),'<a href="'.e(url('admin-'.$kind,['id'=>$r[$pk]])).'">Edit</a>'];
-    },$data));
+    echo '<button type="button" class="btn btn-lime" data-dialog="master-new">+ Add '.e($singular).'</button>';
+    foreach (($item && !isset($_GET['view'])?['new'=>[],'edit'=>$item]:['new'=>[]]) as $mode=>$values) {
+        echo '<dialog id="master-'.$mode.'" aria-label="'.e($singular).' form"'.($mode==='edit'?' data-open':'').'><form method="dialog"><button class="btn float-end" aria-label="Close">×</button></form><h2>'.($mode==='edit'?'Edit':'Add').' '.e($singular).'</h2>';
+        formOpen('master','stack'); hidden('kind',$kind); hidden('id',$values[$pk]??0);
+        foreach ($spec as $column=>[$label,$type]) {
+            $section=match($column){'sport_id','sport_name'=>'Basic information','peak_rate'=>'Rental pricing','peak_start'=>'Operating hours','target_players'=>'Player requirements',default=>null};
+            if ($section) echo '<strong>'.e($section).'</strong>';
+            if ($type==='sport') selectField($label,$column,$sports,$values[$column]??($_GET['sport_id']??''));
+            else field($label,$column,$type==='decimal'?'text':$type,$type==='time'&&isset($values[$column])?substr($values[$column],0,5):($values[$column]??''));
+        }
+        if ($kind==='formats') echo '<small>The target fills the original game. The minimum is the lower limit for an eligible recovery arrangement.</small>';
+        selectField('Status','status',['active'=>'Active','inactive'=>'Inactive'],$values['status']??'active'); cta('Save '.$singular); echo '</form></dialog>';
+    }
+    $filters=['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]];
+    if ($kind!=='sports') $filters['sport_id']=['Sport',$sports];
+    $sort=[$name=>'Name','status'=>'Status'];
+    foreach ($records as &$r) $r['sport_name']=$sports[$r['sport_id']]??$r['sport_name']??'';
+    unset($r);
+    if ($kind==='formats') $sort=['sport_name'=>'Sport']+$sort;
+    $records=recordFilters($records,[$name,'sport_name'],$sort,$filters);
+    $data=[];
+    foreach (pagination($records) as $r) {
+        $id=$r[$pk]; $args=['kind'=>$kind,'id'=>$id];
+        $menu=queryLink('Details',['id'=>$id,'view'=>1]).queryLink('Edit',['id'=>$id]);
+        if ($kind==='sports') $menu.=queryLink('Facilities',['sport_id'=>$id],'admin-facilities').queryLink('Game formats',['sport_id'=>$id],'admin-formats');
+        if ($kind==='facilities') $menu.=queryLink('Bookings',['facility'=>$id],'admin-bookings');
+        $state=$r['status']==='active'?'inactive':'active';
+        $menu.=actionForm('master-state',$args+['status'=>$state],$state==='active'?'Activate':'Deactivate');
+        if ($kind==='facilities' && !$r['has_bookings']) $menu.=actionForm('facility-delete',$args,'Permanently delete facility');
+        $cells=[e($r[$name]).($kind==='sports'?'':'<small>'.e($r['sport_name']).'</small>')];
+        if ($kind==='facilities') {
+            $cells[]=e($r['max_capacity']); $cells[]=money($r['peak_rate']).' peak<small>'.money($r['off_peak_rate']).' off-peak</small>';
+            $cells[]=e(when($r['opening_time'],'g:i A').'–'.when($r['closing_time'],'g:i A')).'<small>Peak '.e(when($r['peak_start'],'g:i A').'–'.when($r['peak_end'],'g:i A')).'</small>';
+        }
+        if ($kind==='formats') $cells[]=e($r['target_players']).' target · '.e($r['min_players']).' minimum';
+        $data[]=[...$cells,badge($r['status']),'<details class="record-actions"><summary aria-label="Record actions">•••</summary>'.$menu.'</details>'];
+    }
+    $titles=match($kind){'facilities'=>['Facility / sport','Capacity','Rates per hour','Hours'],'formats'=>['Format / sport','Players'],default=>['Sport']};
+    table([...$titles,'Status','Actions'],$data);
 }
 function saveMaster(): never
 {
@@ -105,56 +195,82 @@ function adminBookings(): void
             rows('SELECT p.*,u.full_name FROM participants p JOIN users u USING(user_id) WHERE booking_id=?',[$id])));
         echo '<h2>Transactions</h2>'; paymentsTable(rows('SELECT * FROM payments WHERE booking_id=? ORDER BY payment_id',[$id]),false); return;
     }
-    $q=(string)($_GET['q']??''); $status=(string)($_GET['status']??'');
-    echo '<form method="get" class="panel filter-grid">'; hidden('page','admin-bookings'); field('Customer, facility or booking number','q','search',$q,false);
-    selectField('Status','status',[''=>'All','forming'=>'Forming','confirmed'=>'Confirmed','at_risk'=>'At risk','cancelled'=>'Cancelled','completed'=>'Completed','expired'=>'Expired'],$status); cta('Search','btn btn-ink'); echo '</form>';
-    bookingTable(rows("SELECT * FROM vw_booking_details WHERE (?='' OR status=?) AND
-        (customer_name LIKE ? OR facility_name LIKE ? OR CAST(booking_id AS CHAR)=?) ORDER BY start_datetime DESC LIMIT 100",[$status,$status,'%'.$q.'%','%'.$q.'%',$q]));
+    $data=rows("SELECT d.*,b.facility_id,b.user_id FROM vw_booking_details d JOIN bookings b USING(booking_id)");
+    $counts=array_count_values(array_column($data,'status'));
+    metrics(['Total'=>count($data),'Confirmed'=>$counts['confirmed']??0,'Completed'=>$counts['completed']??0,'Cancelled'=>$counts['cancelled']??0]);
+    $preserve=[];
+    foreach (['customer'=>'user_id','facility'=>'facility_id'] as $key=>$column) if (isset($_GET[$key])) {
+        $preserve[$key]=positive($_GET[$key]);
+        $data=array_filter($data,fn($r)=>$r[$column]==$preserve[$key]);
+    }
+    $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))]],'desc',$preserve);
+    table(['Booking / customer','Facility / sport','Session','Status','Rental'],array_map(static fn($b)=>[
+        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, g:i A')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount'])],pagination($data)));
 }
 function adminCustomers(): void
 {
-    $q=(string)($_GET['q']??''); $status=(string)($_GET['status']??'');
-    echo '<form method="get" class="panel filter-grid">'; hidden('page','admin-customers'); field('Name or email','q','search',$q,false);
-    selectField('Status','status',[''=>'All','active'=>'Active','inactive'=>'Inactive'],$status); cta('Search','btn btn-ink'); echo '</form>';
-    $customers=rows("SELECT user_id,full_name,email,status,(SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id) AS bookings
-        FROM users u WHERE role='customer' AND (?='' OR status=?) AND (full_name LIKE ? OR email LIKE ?) ORDER BY full_name LIMIT 100",[$status,$status,'%'.$q.'%','%'.$q.'%']);
-    foreach ($customers as $u) {
-        echo '<article class="panel notification"><div><strong>'.e($u['full_name']).'</strong> · '.e($u['email']).' '.badge($u['status']).'<br>';
-        linkTo('admin-bookings',$u['bookings'].' initiated bookings','',['q'=>$u['full_name']]); echo '</div>';
-        formOpen('customer-status'); hidden('id',$u['user_id']); hidden('status',$u['status']==='active'?'inactive':'active');
-        cta($u['status']==='active'?'Deactivate':'Activate','btn btn-ink'); echo '</form></article>';
+    $records=rows("SELECT user_id,full_name,email,phone,status,(SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id) bookings FROM users u WHERE role='customer'");
+    stateMetrics($records);
+    $records=recordFilters($records,['full_name','email'],['full_name'=>'Name','bookings'=>'Bookings','status'=>'Status'],['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]]);
+    $data=[];
+    foreach (pagination($records) as $u) {
+        $active=$u['status']==='active';
+        $data[]=[e($u['full_name']).'<small>'.e($u['email']).'</small>',queryLink($u['bookings'].' bookings',['customer'=>$u['user_id']],'admin-bookings'),badge($u['status']),'<details class="record-actions"><summary>Details / actions</summary>Customer #'.e($u['user_id']).'<small>'.e($u['phone']).'</small>'.actionForm('customer-status',['id'=>$u['user_id'],'status'=>$active?'inactive':'active'],$active?'Deactivate':'Activate').'</details>'];
     }
-    if (!$customers) emptyState('No customer accounts match this search.');
+    table(['Customer','Initiated bookings','Status','Actions'],$data);
 }
 function adminPayments(): void
 {
     $range=dateRange(); dateFilter($range);
-    echo '<h2>Booking reconciliation</h2>';
-    table(['Booking','Status','Successful charges','Refunded','Net','Balance to review'],array_map(static fn($p)=>[
-        e($p['booking_id']),badge($p['booking_status']),money($p['total_paid']),money($p['total_refunded']),money($p['net_payment']),
-        money(in_array($p['booking_status'],['cancelled','expired'],true)?max(0,$p['net_payment']):$p['outstanding_amount'])
-    ],rows("SELECT v.* FROM vw_payment_summary v JOIN bookings b USING(booking_id)
-        WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY v.booking_id DESC LIMIT 100",$range)));
-    echo '<h2>Simulated payment and refund records</h2>';
-    paymentsTable(rows("SELECT * FROM payments WHERE payment_date>=? AND payment_date<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY payment_id DESC LIMIT 200",$range),false);
-    echo '<h2>Monthly collection ledger</h2>';
-    table(['Month','Gross','Refunds','Net'],array_map(static fn($p)=>[e($p['revenue_period']),money($p['gross_revenue']),money($p['total_refunds']),money($p['net_revenue'])],
-        rows("SELECT m.revenue_period,SUM(IF(p.transaction_type='refund',0,p.amount)) AS gross_revenue,
-            SUM(IF(p.transaction_type='refund',p.amount,0)) AS total_refunds,
-            SUM(IF(p.transaction_type='refund',-p.amount,p.amount)) AS net_revenue
-            FROM vw_monthly_revenue m JOIN payments p ON DATE_FORMAT(p.payment_date,'%Y-%m')=m.revenue_period
-            WHERE p.payment_status='successful' AND p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY)
-            GROUP BY m.revenue_period ORDER BY m.revenue_period DESC",$range)));
+    $transactions=rows("SELECT p.*,original.transaction_reference original_reference FROM payments p
+        LEFT JOIN payments original ON p.original_payment_id=original.payment_id
+        WHERE p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY p.payment_id DESC",$range);
+    $ledger=rows("SELECT v.* FROM vw_payment_summary v JOIN bookings b USING(booking_id)
+        WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY)",$range);
+    $gross=$refund=$review=0;
+    foreach ($transactions as $r) if ($r['payment_status']==='successful') {
+        $amount=(int)str_replace('.','',$r['amount']);
+        if ($r['transaction_type']==='refund') $refund+=$amount; else $gross+=$amount;
+    }
+    foreach ($ledger as &$r) {
+        $net=(float)$r['net_payment']; $total=(float)$r['total_amount'];
+        $flag=match($r['booking_status']) {
+            'cancelled','expired'=>$net!=0,
+            'confirmed','completed'=>$net!=$total,
+            default=>$net<0 || $net>$total,
+        };
+        $r['review']=$flag?'Review':'Within expected range'; $review+=(int)$flag;
+    }
+    unset($r);
+    metrics(['Gross simulated'=>money($gross/100),'Refunds'=>money($refund/100),'Net simulated'=>money(($gross-$refund)/100),'Bookings to review'=>$review]);
+    $tabs=['reconciliation'=>'Booking reconciliation','transactions'=>'Transaction history','refunds'=>'Refund history'];
+    $tab=$_GET['tab']??'reconciliation';
+    if (!isset($tabs[$tab])) throw new DomainException('Invalid payment section.');
+    $period=array_intersect_key($_GET,array_flip(['period','from','to']));
+    echo '<nav class="actions">'; foreach ($tabs as $k=>$v) echo queryLink($v,['tab'=>$k]+$period); echo '</nav><h2>'.e($tabs[$tab]).'</h2>';
+    if ($tab==='reconciliation') {
+        echo '<p class="muted">Booking start dates determine this list. Balances include all successful movements for each booking.</p>';
+        $list=recordFilters($ledger,['booking_id','booking_status','review'],['booking_id'=>'Booking','net_payment'=>'Net amount'],['review'=>['Reconciliation',['Review'=>'Review','Within expected range'=>'Within expected range']]],'desc',['tab'=>$tab]+$period);
+        table(['Booking','Status','Charges','Refunds','Net','Review'],array_map(static fn($r)=>[queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),badge($r['booking_status']),money($r['total_paid']),money($r['total_refunded']),money($r['net_payment']),$r['review']==='Review'?'<strong class="text-danger">Review</strong>':e($r['review'])],pagination($list)));
+    } else {
+        if ($tab==='refunds') $transactions=array_filter($transactions,static fn($p)=>$p['transaction_type']==='refund');
+        $list=recordFilters($transactions,['transaction_reference','original_reference','booking_id','transaction_type'],['payment_date'=>'Date','amount'=>'Amount','booking_id'=>'Booking'],['payment_status'=>['Status',['successful'=>'Successful','failed'=>'Failed','pending'=>'Pending']]],'desc',['tab'=>$tab]+$period);
+        table(['Reference / original charge','Booking','Date','Type','Amount','Status'],array_map(static fn($r)=>[e($r['transaction_reference']).($r['original_reference']?'<small>Original '.queryLink($r['original_reference'],['tab'=>'transactions','period'=>'all','q'=>$r['original_reference']]).'</small>':''),queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),e(when($r['payment_date'],'j M Y, g:i A')),e(label($r['transaction_type'])),money($r['amount']),badge($r['payment_status'])],pagination($list)));
+    }
 }
-function adminAutomation(): void
+function systemStatus(): void
 {
-    $routines=array_column(rows("SELECT ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA=DATABASE()"),'ROUTINE_NAME');
-    $features=['AutoBook'=>'sp_create_booking','AutoPrice'=>'sp_calculate_price','AutoFlex'=>'sp_allocate_facility','AutoMatch'=>'sp_join_session','AutoRecover'=>'sp_auto_recover','Scheduled expiry'=>'sp_expire_bookings','Scheduled completion'=>'sp_complete_bookings'];
-    echo '<p class="muted">Routine visibility depends on database privileges. Event metadata records scheduler state and the last start time.</p>';
-    table(['Mechanism','Procedure','Metadata'],array_map(static fn($name,$routine)=>[e($name),e($routine),in_array($routine,$routines,true)?'Visible':'Unavailable to this account'],array_keys($features),array_values($features)));
-    $variable=row("SHOW VARIABLES LIKE 'event_scheduler'");
-    echo '<h2>MySQL event scheduler</h2><p>'.e($variable['Value']??'Unavailable').'</p>';
-    table(['Event','Configured status','Last execution start','Time zone'],array_map(static fn($event)=>[
-        e($event['EVENT_NAME']),e($event['STATUS']),e($event['LAST_EXECUTED']??'No recorded start'),e($event['TIME_ZONE'])
-    ], rows("SELECT EVENT_NAME, STATUS, LAST_EXECUTED, TIME_ZONE FROM information_schema.EVENTS WHERE EVENT_SCHEMA=DATABASE() ORDER BY EVENT_NAME")));
+    echo '<section class="panel"><h2>System Status</h2><p>Database connected · MySQL event scheduler ';
+    try {
+        $variable=row("SHOW VARIABLES LIKE 'event_scheduler'");
+        echo e($variable['Value']??'Unavailable').'</p>';
+        $events=array_column(rows("SELECT EVENT_NAME,STATUS,LAST_EXECUTED FROM information_schema.EVENTS WHERE EVENT_SCHEMA=DATABASE()"),null,'EVENT_NAME');
+    } catch (PDOException $error) { $events=[]; echo 'Metadata unavailable</p>'; }
+    $records=[];
+    foreach (['evt_expire_bookings'=>'Booking expiry','evt_complete_bookings'=>'Booking completion','evt_auto_recover'=>'Session recovery'] as $key=>$title) {
+        $event=$events[$key]??[]; $status=$event['STATUS']??'Unavailable';
+        $records[]=[$title,$status==='ENABLED'?e($status):'<strong class="text-warning-emphasis">'.e($status).'</strong>',e($event['LAST_EXECUTED']??'No visible start')];
+    }
+    table(['Scheduled operation','Configuration','Last recorded start'],$records);
+    echo '<small>A recorded start alone cannot verify successful completion.</small></section>';
 }

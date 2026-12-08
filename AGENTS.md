@@ -164,11 +164,11 @@ Landing page explaining private bookings, community play, shared cost and AutoRe
 
 ### Customer portal
 
-Dashboard (upcoming bookings, urgent alerts and clear actions); private booking/AutoFlex with price quote; create/join community session; My Bookings and booking details including status, player count, cancellation eligibility and payment history; recovery offer accept/decline; notification centre; profile management.
+Customer homepage with personalized greeting, sport carousel and account navigation; private booking/AutoFlex with price quote; create/join community session; My Bookings and booking details including status, player count, cancellation eligibility and payment history; recovery offer accept/decline; notification centre; profile management.
 
 ### Administrator portal
 
-Dashboard and reports; CRUD for sports, game formats, facilities and customer account management; monitor private/community bookings, participants, recovery, payments and refunds. Admin manages business configuration and monitors operations; no routine approval queue. Use deactivation for referenced master records, cancellation for bookings, and append-only payment history. Do not allow unrestricted deletion of financial records to satisfy CRUD. Use safe CRUD demonstrations and explain integrity restrictions in the report. Admin cannot register through the public signup form.
+Administrator-only dashboard with read-only System Status, All time reporting by default and seven reports; CRUD for sports, game formats, facilities and customer account management; monitor private/community bookings, participants, recovery, payments and refunds. Admin manages business configuration and monitors operations; no routine approval queue. Use deactivation for referenced master records, cancellation for bookings, and append-only payment history. Do not allow unrestricted deletion of financial records to satisfy CRUD. Use safe CRUD demonstrations and explain integrity restrictions in the report. Admin cannot register through the public signup form.
 
 Dashboard: booking counts by type/status, net successful collections, refunds, monthly collections, demand by sport/facility and peak/off-peak, completed and cancelled sessions, recovered sessions and recovery success rate (define denominator as sessions that entered recovery; if baseline cannot distinguish all cases, label the metric or document the limitation). Show booked hours and period-based booked utilization; do not claim actual attendance or accounting revenue recognition. Use SQL views and aggregates rather than an analytics table. Provide date filters and empty states; derive all displayed statistics from the database.
 
