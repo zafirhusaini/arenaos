@@ -285,3 +285,63 @@ document.addEventListener('DOMContentLoaded', () => {
     period.addEventListener('change', sync);
     sync();
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const region = document.getElementById('booking-results');
+    if (!region) return;
+    const sync = () => {
+        const sport = region.querySelector('[name="sport_id"]');
+        const court = region.querySelector('[name="facility_id"]');
+        if (!sport || !court) return;
+        for (const option of court.options) {
+            const allowed = !option.value || !sport.value || option.dataset.sport === sport.value;
+            option.hidden = !allowed;
+            option.disabled = !allowed;
+        }
+        if (court.selectedOptions[0]?.disabled) court.value = '';
+    };
+    let pending;
+    const load = async (url, push = true) => {
+        pending?.abort();
+        const controller = new AbortController();
+        pending = controller;
+        region.setAttribute('aria-busy','true');
+        try {
+            const response = await fetch(url, {signal:controller.signal, credentials:'same-origin'});
+            if (!response.ok) throw new Error('Request failed');
+            const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+            const next = doc.getElementById('booking-results');
+            if (!next) throw new Error('Missing results');
+            region.innerHTML = next.innerHTML;
+            if (push) history.pushState(null,'',url);
+            sync();
+            window.lucide?.createIcons();
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                const note = document.createElement('p');
+                note.setAttribute('role','alert');
+                note.textContent = 'Unable to update bookings. Please try again.';
+                region.prepend(note);
+            }
+        } finally {
+            if (pending === controller) region.removeAttribute('aria-busy');
+        }
+    };
+    region.addEventListener('change', event => { if (event.target.name === 'sport_id') sync(); });
+    region.addEventListener('submit', event => {
+        if (event.target.id !== 'booking-filters') return;
+        event.preventDefault();
+        const url = new URL(location.href);
+        url.search = new URLSearchParams(new FormData(event.target)).toString();
+        url.searchParams.set('page','admin-bookings');
+        load(url);
+    });
+    region.addEventListener('click', event => {
+        const link = event.target.closest('a.admin-filter-reset, a.column-sort, .pager a');
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        load(link.href);
+    });
+    window.addEventListener('popstate', () => load(location.href,false));
+    sync();
+});

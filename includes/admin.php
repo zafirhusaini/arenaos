@@ -82,7 +82,8 @@ function pagination(array $records): array
 }
 function recordFilters(array $records,array $search,array $sort,array $filters=[],string $defaultDirection='asc',array $preserve=[]): array
 {
-    echo '<form method="get" class="panel filter-grid admin-filter-toolbar">';
+    $booking=($_GET['page']??'')==='admin-bookings';
+    echo '<form method="get" class="panel filter-grid admin-filter-toolbar"'.($booking?' id="booking-filters"':'').'>';
     $filterTitle=match($_GET['page']??'admin') {
         'admin-bookings'=>'Booking filters','admin-facilities'=>'Facility filters','admin-sports'=>'Sport filters',
         'admin-formats'=>'Game format filters','admin-customers'=>'Customer filters','admin-payments'=>'Payment record filters',
@@ -91,11 +92,18 @@ function recordFilters(array $records,array $search,array $sort,array $filters=[
     adminFilterHeading($filterTitle);
     foreach ($preserve as $key=>$v) hidden($key,$v);
     $q=trim((string)($_GET['q']??'')); field('Search','q','search',$q,false);
-    foreach ($filters as $column=>[$title,$options]) selectField($title,$column,[''=>'All']+$options,$_GET[$column]??'');
+    foreach ($filters as $column=>[$title,$options]) {
+        if ($booking && $column==='facility_id') {
+            echo '<label class="field"><span>Court</span><select class="form-select" name="facility_id"><option value="">All courts</option>';
+            foreach ($options as $id=>$court) echo '<option value="'.e($id).'" data-sport="'.e($court['sport_id']).'"'.((string)$id===($_GET['facility_id']??'')?' selected':'').'>'.e($court['facility_name']).'</option>';
+            echo '</select></label>';
+        } else selectField($title,$column,[''=>'All']+$options,$_GET[$column]??'');
+    }
     $order=$_GET['order']??array_key_first($sort);
     if (!isset($sort[$order]) || !in_array($_GET['direction']??$defaultDirection,['asc','desc'],true)) throw new DomainException('Choose a valid sort order.');
     $dir=($_GET['direction']??$defaultDirection)==='desc'?'desc':'asc';
-    selectField('Sort by','order',$sort,$order); selectField('Direction','direction',['asc'=>'Ascending','desc'=>'Descending'],$dir);
+    if ($booking) { hidden('order',$order); hidden('direction',$dir); }
+    else { selectField('Sort by','order',$sort,$order); selectField('Direction','direction',['asc'=>'Ascending','desc'=>'Descending'],$dir); }
     adminFilterActions($_GET['page']??'admin',$preserve); echo '</form>';
     $result=array_filter($records,static function($r) use($filters,$search,$q){
         foreach ($filters as $column=>$unused) if (($_GET[$column]??'')!=='' && (string)$r[$column]!==$_GET[$column]) return false;
@@ -243,7 +251,7 @@ function adminBookings(): void
             rows('SELECT p.*,u.full_name FROM participants p JOIN users u USING(user_id) WHERE booking_id=?',[$id])));
         echo '<h2>Transactions</h2>'; paymentsTable(rows('SELECT * FROM payments WHERE booking_id=? ORDER BY payment_id',[$id]),false); return;
     }
-    $data=rows("SELECT d.*,b.facility_id,b.user_id FROM vw_booking_details d JOIN bookings b USING(booking_id)");
+    $data=rows("SELECT d.*,b.facility_id,b.user_id,f.sport_id FROM vw_booking_details d JOIN bookings b USING(booking_id) JOIN facilities f ON f.facility_id=b.facility_id");
     $counts=array_count_values(array_column($data,'status'));
     metrics(['Total'=>count($data),'Confirmed'=>$counts['confirmed']??0,'Completed'=>$counts['completed']??0,'Cancelled'=>$counts['cancelled']??0]);
     $preserve=[];
@@ -251,9 +259,13 @@ function adminBookings(): void
         $preserve[$key]=positive($_GET[$key]);
         $data=array_filter($data,fn($r)=>$r[$column]==$preserve[$key]);
     }
-    $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))]],'desc',$preserve);
+    $sports=array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id');
+    $courts=array_column(rows('SELECT facility_id,facility_name,sport_id FROM facilities ORDER BY facility_name'),null,'facility_id');
+    echo '<div id="booking-results">';
+    $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))],'sport_id'=>['Sport category',$sports],'facility_id'=>['Court',$courts]],'desc',$preserve);
     table(['Booking / customer','Facility / sport','Session','Status','Rental'],array_map(static fn($b)=>[
         queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, g:i A')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount'])],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
+    echo '</div>';
 }
 function adminCustomers(): void
 {
