@@ -131,7 +131,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         $options=$user['role']==='admin'?['admin'=>['layout-dashboard','Overview']]:['profile'=>['settings','Settings'],'my-bookings'=>['calendar','My Bookings'],'payments'=>['receipt','Payments & Receipts']];
         foreach ($options as $key=>[$symbol,$label]) echo '<a class="dropdown-item" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
         echo '<form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token()); echo '<button class="dropdown-item">'.icon('log-out').' Sign out</button></form></div></div>';
-    } else { linkTo('login','Sign in','btn btn-line-light'); linkTo('register','Register','btn btn-lime'); }
+    } else { linkTo('login','Sign in','btn btn-line-light'); linkTo('register','Create account','btn btn-lime'); }
     echo '</div></div></nav></header>';
     if (!$admin) {
         echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[is_string($_GET['page']??null)?$_GET['page']:'']??'', 'customer/')?' class="container content"':'').'>';
@@ -151,5 +151,5 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
 }
 function layoutEnd(bool $portal): void
 {
-    ?></main><?= $portal ? '</div>' : '' ?><?php if (!$portal): ?><footer class="footer"><div class="container footer-inner"><?php brand(); ?><span>Book smarter. Play together.</span><div><?php linkTo('facilities','Facilities'); linkTo('community','Community'); ?></div></div></footer><?php endif; ?></body></html><?php
+    ?></main><?= $portal ? '</div>' : '' ?><?php if (!$portal): ?><footer class="footer"><div class="container footer-inner"><?php brand(); ?><span>Court bookings and shared games.</span><div><?php linkTo('facilities','Browse courts'); linkTo('community','Find a Game'); ?></div></div></footer><?php endif; ?></body></html><?php
 }
