@@ -100,13 +100,23 @@ function reportData(array $range): array
         WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY) $where
         ORDER BY b.start_datetime,b.booking_id",[...$range,...$params]);
     $status=$sport=$months=$recovery=$minutes=$collection=[];
+    $communityOutcomes=['successful'=>0,'failed'=>0,'in_progress'=>0];
     $peak=$off=$gross=$refunds=0;
     $bookingRows=[];
     foreach ($bookings as $b) {
         $status[$b['status']]=1+($status[$b['status']]??0);
         $sport[$b['sport_name']]=1+($sport[$b['sport_name']]??0);
         $month=substr($b['start_datetime'],0,7); $months[$month]=1+($months[$month]??0);
-        if ($b['booking_type']==='community') $recovery[$b['recovery_status']]=1+($recovery[$b['recovery_status']]??0);
+        if ($b['booking_type']==='community') {
+            $recovery[$b['recovery_status']]=1+($recovery[$b['recovery_status']]??0);
+            $outcome=match($b['status']) {
+                'confirmed','completed'=>'successful',
+                'cancelled','expired'=>'failed',
+                'forming','at_risk','pending_payment'=>'in_progress',
+                default=>'other',
+            };
+            $communityOutcomes[$outcome]=1+($communityOutcomes[$outcome]??0);
+        }
         $bookingRows[]=[$b['booking_id'],$b['facility_name'],$b['sport_name'],$b['start_datetime'],$b['booking_type'],$b['status'],$b['total_amount']];
         if (!in_array($b['status'],['confirmed','completed'],true)) continue;
         $start=strtotime($b['start_datetime']); $end=strtotime($b['end_datetime']);
@@ -152,7 +162,7 @@ function reportData(array $range): array
         'Private and community'=>['Private'=>count($bookings)-count($sessions),'Community'=>count($sessions)],
         'Community spots'=>['Target'=>array_sum(array_column($sessions,'target_players')),'Currently active'=>array_sum(array_column($sessions,'joined_players'))],
         'Booked utilization % (estimate)'=>$util,'Booked hours by rate period'=>['Peak'=>round($peak/60,2),'Off-peak'=>round($off/60,2)],
-        'Recorded community recovery status'=>$recovery],
+        'Community session outcomes'=>$communityOutcomes,'Recorded community recovery status'=>$recovery],
         'reports'=>[
         'booking'=>[['Booking','Facility','Sport','Starts','Type','Status','Rental RM'],$bookingRows],
         'collection'=>[['Month','Gross RM','Refund RM','Net RM'],$cashRows],
@@ -232,10 +242,10 @@ function adminReport(): void
 function overviewDashboard(array $data): void
 {
     $m=$data['metrics'];
-    $states=$data['charts']['Recorded community recovery status'];
-    $won=$states['recovered']??0;
-    $resolved=$won+($states['failed']??0);
-    $open=($states['financial_offer']??0)+($states['player_search']??0);
+    $states=$data['charts']['Community session outcomes'];
+    $total=array_sum($states);
+    $successRate=$total?number_format(100*$states['successful']/$total,1).'%':'—';
+    $failureRate=$total?number_format(100*$states['failed']/$total,1).'%':'—';
     echo '<section class="overview-dashboard" aria-label="Overview dashboard">';
     echo '<header class="overview-header"><div class="overview-filter-heading"><div class="overview-filter-title">'.icon('calendar').'<strong>Dashboard filters</strong></div><p class="overview-filter-range"><span>Reporting period</span> '.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div>';
     echo '<form method="get" class="overview-period">'; hidden('page','admin');
@@ -263,17 +273,17 @@ function overviewDashboard(array $data): void
     foreach ($cards as $i=>[$symbol,$name,$value,$route]) echo '<a class="overview-kpi tone-'.['blue','purple','teal','purple','green','green','red','amber'][$i].'" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
     echo '</div>';
     echo '<div class="overview-charts">';
-    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Estimated facility utilization (%)','Recorded community recovery status'=>'Community session recovery'];
+    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Estimated facility utilization (%)','Community session outcomes'=>'Community session outcomes'];
     foreach ($charts as $key=>$title) {
         $series=$data['charts'][$key];
-        if ($key==='Recorded community recovery status') $series=array_filter(array_intersect_key($series,array_flip(['player_search','financial_offer','recovered','failed'])),static fn($value)=>$value>0);
-        $type=str_contains($key,'by month')?'line':($key==='Booking status'?'doughnut':($key==='Recorded community recovery status'?'pie':'bar'));
+        if ($key==='Community session outcomes') $series=array_filter($series,static fn($value)=>$value>0);
+        $type=str_contains($key,'by month')?'line':($key==='Booking status'?'doughnut':($key==='Community session outcomes'?'pie':'bar'));
         $options=match($key) {
             'Bookings by month'=>['color'=>'#3569A8','unit'=>'count','month'=>true],
             'Net simulated RM by month'=>['color'=>'#148579','unit'=>'RM','month'=>true],
             'Booking status'=>['semantic'=>true,'unit'=>'count'],
             'Booked utilization % (estimate)'=>['color'=>'#148579','unit'=>'%','horizontal'=>true],
-            'Recorded community recovery status'=>['semantic'=>true,'unit'=>'count'],
+            'Community session outcomes'=>['semantic'=>true,'unit'=>'count'],
             default=>['color'=>'#7862A3','unit'=>'count','horizontal'=>true],
         };
         if (!empty($options['month'])) {
@@ -293,7 +303,7 @@ function overviewDashboard(array $data): void
         }
         chart($title,$series,$type,$options);
     }
-    echo '</div><p class="overview-note muted">Bookings use session dates; collections use transaction dates. Active customers are current accounts, independent of filters. Utilization uses current operating hours. All collections are simulated.</p><div class="overview-bottom"><div class="overview-summary"><span>Gross simulated <strong>'.e(money($m['Gross simulated RM'])).'</strong></span><span>Open recovery <strong>'.e($open).'</strong></span><span>Recovered / resolved <strong>'.e($won).' / '.e($resolved).'</strong></span></div>';
+    echo '</div><p class="overview-note muted">Bookings use session dates; collections use transaction dates. Active customers are current accounts, independent of filters. Utilization uses current operating hours. All collections are simulated.</p><div class="overview-bottom"><div class="overview-summary"><span>Gross simulated <strong>'.e(money($m['Gross simulated RM'])).'</strong></span><span>Community success rate <strong>'.e($successRate).'</strong></span><span>Community failure rate <strong>'.e($failureRate).'</strong></span></div>';
     linkTo('admin-reports','Full reports','btn btn-ink'); echo '</div></section>';
 }
 function exportReport(): never

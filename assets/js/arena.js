@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!window.Chart) return;
     const currency = new Intl.NumberFormat('en-MY', {style:'currency', currency:'MYR', currencyDisplay:'narrowSymbol'});
     const numbers = new Intl.NumberFormat('en-MY', {maximumFractionDigits:2});
-    const statusColors = {confirmed:'#36754B',completed:'#148579',cancelled:'#B94A48',expired:'#64748B',pending_payment:'#B7791F',forming:'#3569A8',at_risk:'#C46A25',recovered:'#36754B',failed:'#B94A48',financial_offer:'#B7791F',player_search:'#3569A8'};
+    const statusColors = {successful:'#36754B',in_progress:'#B7791F',other:'#64748B',confirmed:'#36754B',completed:'#148579',cancelled:'#B94A48',expired:'#64748B',pending_payment:'#B7791F',forming:'#3569A8',at_risk:'#C46A25',recovered:'#36754B',failed:'#B94A48',financial_offer:'#B7791F',player_search:'#3569A8'};
     document.querySelectorAll('canvas[data-series]').forEach(canvas => {
         const {labels, values, name, options: config = {}} = JSON.parse(canvas.dataset.series);
         const type = canvas.dataset.type || 'bar', donut = type === 'doughnut' || type === 'pie', horizontal = !!config.horizontal;
