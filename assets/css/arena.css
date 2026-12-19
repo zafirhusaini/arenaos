@@ -743,3 +743,13 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .booking-preferences p { margin:.75rem 0; }
 .booking-preference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:1rem; }
 @media(max-width:575px) { .booking-sports { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; } .booking-sport .sport-photo { height:100px; } }
+
+/* Community discovery reuses booking sport cards. */
+.game-sport { text-decoration:none; overflow:hidden; min-width:0; }
+.game-sport[aria-current=true] { border-color:#779e36; box-shadow:0 0 0 2px #a6d34a; }
+.game-sport:focus-visible { outline:3px solid #779e36; outline-offset:3px; }
+.game-all-icon { display:grid; place-items:center; height:125px; background:#eaf0e5; color:#304b35; }
+.game-all-icon svg { width:36px; height:36px; }
+.game-results-heading { margin-top:1.5rem; }
+.booking-preference-grid { margin-top:.75rem; }
+@media(max-width:575px) { .game-all-icon { height:100px; } }
