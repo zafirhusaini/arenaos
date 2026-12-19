@@ -32,24 +32,18 @@ function dateRange(): array
 }
 function overviewDateRange(): array
 {
-    $period=$_GET['overview_period']??'yearly';
-    $month=static function ($value): string {
-        if (!is_string($value) || !preg_match('/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/D',$value) || $value==='9999-12') throw new DomainException('Choose a valid month and year.');
-        return $value;
-    };
-    if ($period==='yearly') {
-        $year=$_GET['overview_year']??date('Y');
-        if (!is_string($year) || !preg_match('/^[1-9][0-9]{3}$/D',$year) || $year==='9999') throw new DomainException('Choose a valid year.');
-        return [$year.'-01-01',$year.'-12-31'];
+    $period=$_GET['overview_period']??'all';
+    if ($period==='all') {
+        $bounds=row("SELECT DATE(MIN(first_day)) AS first_day, DATE(MAX(last_day)) AS last_day FROM (
+            SELECT MIN(start_datetime) first_day,MAX(end_datetime) last_day FROM bookings
+            UNION ALL SELECT MIN(payment_date),MAX(payment_date) FROM payments
+            UNION ALL SELECT CURRENT_DATE,CURRENT_DATE) dates");
+        return [$bounds['first_day'],$bounds['last_day']];
     }
-    if ($period==='monthly') {
-        $from=$to=$month($_GET['overview_month']??date('Y-m'));
-    } elseif ($period==='custom') {
-        $from=$month($_GET['overview_from']??date('Y-01'));
-        $to=$month($_GET['overview_to']??date('Y-m'));
-    } else throw new DomainException('Unknown overview period.');
-    if ($from>$to) throw new DomainException('Choose an ending month on or after the starting month.');
-    return [$from.'-01',(new DateTimeImmutable($to.'-01'))->format('Y-m-t')];
+    if ($period!=='yearly') throw new DomainException('Unknown overview period.');
+    $year=$_GET['overview_year']??date('Y');
+    if (!is_string($year) || !preg_match('/^[1-9][0-9]{3}$/D',$year) || $year==='9999') throw new DomainException('Choose a valid year.');
+    return [$year.'-01-01',$year.'-12-31'];
 }
 function dateFilter(array $range, array $reportColumns=[]): void
 {
@@ -251,11 +245,9 @@ function overviewDashboard(array $data): void
     $statuses=['pending_payment','forming','at_risk','confirmed','completed','expired','cancelled'];
     selectField('Booking status','status',[''=>'All statuses']+array_combine($statuses,array_map('label',$statuses)),$_GET['status']??'');
     echo '</div><div class="overview-filter-group overview-filter-dates">';
-    $period=$_GET['overview_period']??'yearly';
-    selectField('Period','overview_period',['monthly'=>'Monthly','yearly'=>'Yearly','custom'=>'Custom range'],$period);
+    $period=$_GET['overview_period']??'all';
+    selectField('Period','overview_period',['all'=>'All time','yearly'=>'Yearly'],$period);
     echo '<div class="overview-period-fields" data-overview-period="yearly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" step="1" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
-    echo '<div class="overview-period-fields" data-overview-period="monthly"><label>Month and year<input type="month" name="overview_month" min="1000-01" max="9999-11" value="'.e($_GET['overview_month']??date('Y-m')).'"></label></div>';
-    echo '<div class="overview-period-fields" data-overview-period="custom"><label>From month<input type="month" name="overview_from" min="1000-01" max="9999-11" value="'.e($_GET['overview_from']??date('Y-01')).'"></label><label>To month<input type="month" name="overview_to" min="1000-01" max="9999-11" value="'.e($_GET['overview_to']??date('Y-m')).'"></label></div>';
     echo '</div>'; adminFilterActions('admin'); echo '</form></header>';
     echo '<div class="overview-kpis">';
     $cards=[
