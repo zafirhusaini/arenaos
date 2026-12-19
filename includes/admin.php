@@ -74,7 +74,7 @@ function recordFilters(array $records,array $search,array $sort,array $filters=[
     if (!isset($sort[$order]) || !in_array($_GET['direction']??$defaultDirection,['asc','desc'],true)) throw new DomainException('Choose a valid sort order.');
     $dir=($_GET['direction']??$defaultDirection)==='desc'?'desc':'asc';
     selectField('Sort by','order',$sort,$order); selectField('Direction','direction',['asc'=>'Ascending','desc'=>'Descending'],$dir);
-    cta('Apply','btn btn-ink'); echo queryLink('Reset',$preserve).'</form>';
+    adminFilterActions($_GET['page']??'admin',$preserve); echo '</form>';
     $result=array_filter($records,static function($r) use($filters,$search,$q){
         foreach ($filters as $column=>$unused) if (($_GET[$column]??'')!=='' && (string)$r[$column]!==$_GET[$column]) return false;
         return $q==='' || stripos(implode(' ',array_intersect_key($r,array_flip($search))),$q)!==false;

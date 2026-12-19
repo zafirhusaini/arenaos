@@ -57,7 +57,7 @@ function dateFilter(array $range, array $reportColumns=[]): void
         selectField('Sort direction','sort',['default'=>'Report order','asc'=>'Ascending','desc'=>'Descending'],$_GET['sort']??'default');
     }
     if ($page==='admin-reports') echo '</div></details>';
-    cta($page==='admin-reports'?'Generate report':'Apply','btn btn-ink'); echo queryLink('Reset',[]).'</form>';
+    adminFilterActions($page,$page==='admin-payments'?['tab'=>$_GET['tab']??'reconciliation']:[],$page==='admin-reports'?'Generate report':'Apply'); echo '</form>';
 }
 function reportData(array $range): array
 {

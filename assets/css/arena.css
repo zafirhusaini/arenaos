@@ -319,3 +319,38 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
     .admin-page .panel { padding:1rem; }
 }
 @media print { .admin-page .admin-shortcuts,.admin-page .admin-tabs { display:none; } }
+
+/* Shared admin filter action row */
+.admin-page .filter-grid > .admin-filter-actions {
+    grid-column:1/-1;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    align-items:center;
+    gap:.65rem;
+    padding-top:.9rem;
+    border-top:1px solid var(--admin-border,#dce5dd);
+}
+.admin-page .admin-filter-actions .btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:.45rem;
+    min-height:44px;
+    min-width:112px;
+    width:auto;
+    padding:.55rem 1.1rem;
+    border-radius:8px;
+    font-size:.875rem;
+    font-weight:650;
+    white-space:normal;
+    text-decoration:none;
+}
+.admin-page .admin-filter-actions svg { width:16px; height:16px; flex:none; }
+.admin-page .admin-filter-reset { background:#fff; color:var(--forest); border:1px solid #b7c7bc; }
+.admin-page .admin-filter-reset:hover { background:#edf2ec; border-color:#78917e; color:var(--forest); }
+.admin-page .admin-filter-apply:hover { filter:brightness(1.15); }
+.admin-page .filter-grid > h3 { grid-column:1/-1; margin:0; }
+@media screen and (max-width:520px) {
+    .admin-page .admin-filter-actions .btn { flex:0 1 auto; min-width:0; max-width:100%; }
+}
