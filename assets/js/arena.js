@@ -270,3 +270,18 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (!desktop.matches && !nav.hidden) { display(false); toggle.focus(); }
     });
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('.overview-period');
+    const period = form?.querySelector('[name="overview_period"]');
+    if (!period) return;
+    const sync = () => {
+        form.querySelectorAll('[data-overview-period]').forEach(group => {
+            const active = group.dataset.overviewPeriod === period.value;
+            group.hidden = !active;
+            group.querySelectorAll('input').forEach(input => { input.disabled = !active; input.required = active; });
+        });
+    };
+    period.addEventListener('change', sync);
+    sync();
+});

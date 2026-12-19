@@ -30,6 +30,27 @@ function dateRange(): array
     if ($from<'1000-01-01' || $to>='9999-12-31' || $from>$to) throw new DomainException('Choose an end date on or after the start date.');
     return [$from,$to];
 }
+function overviewDateRange(): array
+{
+    $period=$_GET['overview_period']??'yearly';
+    $month=static function ($value): string {
+        if (!is_string($value) || !preg_match('/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/D',$value) || $value==='9999-12') throw new DomainException('Choose a valid month and year.');
+        return $value;
+    };
+    if ($period==='yearly') {
+        $year=$_GET['overview_year']??date('Y');
+        if (!is_string($year) || !preg_match('/^[1-9][0-9]{3}$/D',$year) || $year==='9999') throw new DomainException('Choose a valid year.');
+        return [$year.'-01-01',$year.'-12-31'];
+    }
+    if ($period==='monthly') {
+        $from=$to=$month($_GET['overview_month']??date('Y-m'));
+    } elseif ($period==='custom') {
+        $from=$month($_GET['overview_from']??date('Y-01'));
+        $to=$month($_GET['overview_to']??date('Y-m'));
+    } else throw new DomainException('Unknown overview period.');
+    if ($from>$to) throw new DomainException('Choose an ending month on or after the starting month.');
+    return [$from.'-01',(new DateTimeImmutable($to.'-01'))->format('Y-m-t')];
+}
 function dateFilter(array $range, array $reportColumns=[]): void
 {
     echo '<form method="get" class="panel filter-grid">';
@@ -175,8 +196,8 @@ function filteredReport(array $data,string $type): array
 }
 function adminReport(): void
 {
-    $data=reportData(dateRange());
     $reportPage=($_GET['page']??'')==='admin-reports';
+    $data=reportData($reportPage?dateRange():overviewDateRange());
     if (!$reportPage) { overviewDashboard($data); return; }
     dateFilter($data['range'],$data['reports'][reportChoice()][0]);
     echo '<p class="muted">Booking reports use session start dates. Simulated collections use transaction dates. Booked utilization uses current operating hours. Active customer counts reflect current accounts.</p>';
@@ -226,8 +247,11 @@ function overviewDashboard(array $data): void
     selectField('Facility','facility',[''=>'All facilities']+array_column(rows('SELECT facility_id,facility_name FROM facilities ORDER BY facility_name'),'facility_name','facility_id'),$_GET['facility']??'');
     $statuses=['pending_payment','forming','at_risk','confirmed','completed','expired','cancelled'];
     selectField('Booking status','status',[''=>'All statuses']+array_combine($statuses,array_map('label',$statuses)),$_GET['status']??'');
-    selectField('Period','period',PERIODS,$_GET['period']??(isset($_GET['from'])?'custom':'all'));
-    field('From','from','date',$data['range'][0]); field('To','to','date',$data['range'][1]);
+    $period=$_GET['overview_period']??'yearly';
+    selectField('Period','overview_period',['monthly'=>'Monthly','yearly'=>'Yearly','custom'=>'Custom range'],$period);
+    echo '<div class="overview-period-fields" data-overview-period="yearly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" step="1" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
+    echo '<div class="overview-period-fields" data-overview-period="monthly"><label>Month and year<input type="month" name="overview_month" min="1000-01" max="9999-11" value="'.e($_GET['overview_month']??date('Y-m')).'"></label></div>';
+    echo '<div class="overview-period-fields" data-overview-period="custom"><label>From month<input type="month" name="overview_from" min="1000-01" max="9999-11" value="'.e($_GET['overview_from']??date('Y-01')).'"></label><label>To month<input type="month" name="overview_to" min="1000-01" max="9999-11" value="'.e($_GET['overview_to']??date('Y-m')).'"></label></div>';
     adminFilterActions('admin'); echo '</form></header>';
     echo '<div class="overview-kpis">';
     $cards=[

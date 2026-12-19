@@ -443,3 +443,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .overview-detail details[open] { width:100%; }
 @media(max-width:1100px) { .overview-charts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:700px) { .overview-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .overview-charts { grid-template-columns:1fr; } .overview-period { justify-content:flex-start; } }
+
+.overview-period-fields { display:flex; gap:.65rem; flex-wrap:wrap; align-items:end; }
+.overview-period-fields[hidden] { display:none; }
+.overview-period-fields label { display:grid; gap:.3rem; font-size:.8rem; font-weight:600; }
+.overview-period-fields input { min-height:40px; max-width:100%; border:1px solid #b7c7bc; border-radius:8px; padding:.45rem .65rem; background:white; color:#24352c; }
+.overview-period-fields input[name="overview_year"] { width:110px; }
