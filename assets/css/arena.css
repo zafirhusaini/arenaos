@@ -456,3 +456,30 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .overview-kpi svg { grid-column:2; grid-row:1; justify-self:end; padding:5px; }
 .admin-page .overview-kpi strong { grid-column:1/-1; grid-row:2; align-self:center; justify-self:center; text-align:center; font-size:clamp(1.35rem,2vw,1.9rem); max-width:100%; overflow-wrap:anywhere; }
 @media(max-width:600px) { .admin-page .overview-kpi { padding:.55rem .65rem; min-height:96px; } }
+
+/* Overview filter toolbar */
+.admin-page .overview-header { display:block; padding:0; border-radius:12px; }
+.overview-filter-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; padding:.7rem 1rem; background:#f6f8f5; border-radius:12px 12px 0 0; border-bottom:1px solid var(--admin-border); }
+.overview-filter-title { display:flex; align-items:center; gap:.5rem; color:var(--forest); font-size:.9rem; }
+.overview-filter-title svg { width:18px; height:18px; }
+.overview-header .overview-filter-range { font-size:.78rem; color:#34483d; font-variant-numeric:tabular-nums; }
+.overview-filter-range span { color:var(--muted); margin-right:.4rem; }
+.admin-page .overview-period { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:flex-start; gap:.75rem; padding:.85rem 1rem; margin:0; }
+.overview-filter-group { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.65rem; min-width:0; }
+.overview-filter-dimensions { flex:3 1 340px; }
+.overview-filter-dates { flex:2 1 245px; }
+.overview-period .field { display:flex; flex-direction:column; gap:.3rem; flex:1 1 100px; min-width:0; margin:0; }
+.overview-period .field>span,.overview-period-fields label { font-size:.75rem; font-weight:650; color:#34483d; }
+.overview-period .form-select,.overview-period-fields input { box-sizing:border-box; width:100%; height:40px; min-height:40px; border:1px solid #c5d1c8; border-radius:7px; background-color:#fff; font-size:.85rem; color:#24352c; margin:0; }
+.overview-period .form-select:focus,.overview-period-fields input:focus { outline:2px solid #527639; outline-offset:2px; }
+.overview-period-fields { flex:1 1 115px; min-width:0; }
+.overview-period-fields label { flex:1 1 110px; min-width:0; }
+.overview-period-fields input[name="overview_year"] { width:100%; }
+.admin-page .overview-period .admin-filter-actions { display:flex; justify-content:flex-end; align-items:center; gap:.45rem; margin-left:auto; flex:0 0 auto; }
+.admin-page .overview-period .admin-filter-actions .btn { height:40px; min-height:40px; min-width:80px; border-radius:7px; padding:.4rem .7rem; font-size:.8rem; }
+@media(max-width:600px) {
+    .overview-filter-heading,.admin-page .overview-period { padding:.75rem; }
+    .overview-filter-group { flex-basis:100%; }
+    .overview-period .field { flex-basis:125px; }
+    .admin-page .overview-period .admin-filter-actions { flex-basis:100%; }
+}

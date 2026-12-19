@@ -241,18 +241,20 @@ function overviewDashboard(array $data): void
     $won=$states['recovered']??0;
     $resolved=$won+($states['failed']??0);
     $open=($states['financial_offer']??0)+($states['player_search']??0);
-    echo '<section class="overview-dashboard" aria-label="Overview dashboard"><header class="overview-header"><div><strong>Reporting period</strong><p class="muted">'.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div>';
+    echo '<section class="overview-dashboard" aria-label="Overview dashboard"><header class="overview-header"><div class="overview-filter-heading"><div class="overview-filter-title">'.icon('calendar').'<strong>Dashboard filters</strong></div><p class="overview-filter-range"><span>Reporting period</span> '.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div>';
     echo '<form method="get" class="overview-period">'; hidden('page','admin');
+    echo '<div class="overview-filter-group overview-filter-dimensions">';
     selectField('Sport','sport',[''=>'All sports']+array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id'),$_GET['sport']??'');
     selectField('Facility','facility',[''=>'All facilities']+array_column(rows('SELECT facility_id,facility_name FROM facilities ORDER BY facility_name'),'facility_name','facility_id'),$_GET['facility']??'');
     $statuses=['pending_payment','forming','at_risk','confirmed','completed','expired','cancelled'];
     selectField('Booking status','status',[''=>'All statuses']+array_combine($statuses,array_map('label',$statuses)),$_GET['status']??'');
+    echo '</div><div class="overview-filter-group overview-filter-dates">';
     $period=$_GET['overview_period']??'yearly';
     selectField('Period','overview_period',['monthly'=>'Monthly','yearly'=>'Yearly','custom'=>'Custom range'],$period);
     echo '<div class="overview-period-fields" data-overview-period="yearly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" step="1" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
     echo '<div class="overview-period-fields" data-overview-period="monthly"><label>Month and year<input type="month" name="overview_month" min="1000-01" max="9999-11" value="'.e($_GET['overview_month']??date('Y-m')).'"></label></div>';
     echo '<div class="overview-period-fields" data-overview-period="custom"><label>From month<input type="month" name="overview_from" min="1000-01" max="9999-11" value="'.e($_GET['overview_from']??date('Y-01')).'"></label><label>To month<input type="month" name="overview_to" min="1000-01" max="9999-11" value="'.e($_GET['overview_to']??date('Y-m')).'"></label></div>';
-    adminFilterActions('admin'); echo '</form></header>';
+    echo '</div>'; adminFilterActions('admin'); echo '</form></header>';
     echo '<div class="overview-kpis">';
     $cards=[
         ['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],
