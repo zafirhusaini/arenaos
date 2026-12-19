@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
             request?.abort();
             request = new AbortController();
             const selected = courts.value || courts.dataset.selected;
+            const previousSport = sport.value;
             courts.disabled = true;
             feedback.textContent = 'Loading facilities…';
             try {
@@ -36,7 +37,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch(courts.dataset.courtList + '?' + query, {signal: request.signal});
                 if (!response.ok) throw new Error();
                 const result = await response.json();
-                courts.replaceChildren(new Option('Any eligible facility', ''));
+                if (sport.value !== previousSport) return;
+                courts.replaceChildren(new Option('Find the best court for me', ''));
                 for (const facility of result.data) {
                     courts.add(new Option(facility.facility_name, facility.facility_id, false,
                         String(facility.facility_id) === selected));
@@ -46,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 feedback.textContent = result.data.length ? '' : 'No active facilities for this sport.';
             } catch (error) {
                 if (error.name !== 'AbortError') {
-                    courts.replaceChildren(new Option('Any eligible facility', ''));
+                    courts.replaceChildren(new Option('Find the best court for me', ''));
                     courts.disabled = false;
                     feedback.textContent = 'Court preferences unavailable. You can still search.';
                 }
@@ -166,6 +168,56 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? 'End time must be later on the same day.' : '');
             spots.setAttribute('aria-label', shared ? 'Your player and guest spots' : 'Players in your private group');
         };
+        const cards = [...document.querySelectorAll('[data-booking-sport]')];
+        const highlight = () => cards.forEach(card => card.setAttribute('aria-pressed', String(card.dataset.bookingSport === sport.value)));
+        cards.forEach(card => card.addEventListener('click', () => {
+            if (sport.value !== card.dataset.bookingSport) {
+                sport.value = card.dataset.bookingSport;
+                sport.dispatchEvent(new Event('input', {bubbles:true}));
+                sport.dispatchEvent(new Event('change', {bubbles:true}));
+            }
+            booking.elements.date.focus();
+        }));
+        sport.addEventListener('change', highlight);
+        highlight();
+        const duration = booking.querySelector('[data-duration]');
+        if (duration) {
+            const durationField = booking.querySelector('[data-duration-field]');
+            const endField = end.closest('label');
+            const preview = booking.querySelector('[data-end-preview]');
+            const minutes = value => { const [h,m] = value.split(':').map(Number); return h*60+m; };
+            const difference = minutes(end.value)-minutes(start.value);
+            duration.value = [...duration.options].some(o => o.value === String(difference)) ? String(difference) : 'custom';
+            durationField.hidden = false;
+            const updateDuration = () => {
+                const custom = duration.value === 'custom';
+                endField.hidden = !custom;
+                start.setCustomValidity('');
+                if (!custom && start.value) {
+                    const finish = minutes(start.value)+Number(duration.value);
+                    if (finish >= 1440) {
+                        end.value = '';
+                        start.setCustomValidity('Choose an earlier start time or shorter duration.');
+                    } else {
+                        end.value = String(Math.floor(finish/60)).padStart(2,'0')+':'+String(finish%60).padStart(2,'0');
+                    }
+                }
+                preview.textContent = end.value ? 'Ends at '+end.value+' MYT' : 'Choose a session ending on the same day.';
+                sync();
+            };
+            duration.addEventListener('change', updateDuration);
+            start.addEventListener('input', updateDuration);
+            end.addEventListener('input', updateDuration);
+            updateDuration();
+        }
+        const date = booking.elements.date;
+        const updateWindow = () => {
+            const today = new Date(date.min+'T12:00:00Z');
+            today.setUTCDate(today.getUTCDate()+(type.value==='community'?3:14));
+            date.max = today.toISOString().slice(0,10);
+        };
+        type.addEventListener('change', updateWindow);
+        updateWindow();
         booking.addEventListener('input', sync);
         sync();
     }
