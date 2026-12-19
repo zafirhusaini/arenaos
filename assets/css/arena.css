@@ -778,3 +778,7 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .top .nav-links a[aria-current=location] { color:var(--lime); }
 @media(max-width:767px) { .play-options { grid-template-columns:1fr; } .play-option .card-body { padding:1rem; } }
 @media(max-width:575px) { .play-sport-actions .btn { white-space:normal; font-size:.85rem; } .play-tabs a { padding:.5rem; } }
+
+/* Enlarge only the three customer-facing primary navigation labels. */
+body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-size:1.15rem; font-weight:600; letter-spacing:.015em; }
+@media(min-width:992px) { body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) { gap:2.25rem; } }
