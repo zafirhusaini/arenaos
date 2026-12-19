@@ -104,7 +104,7 @@ function bookPage(): void
     echo '<label class="field" data-duration-field hidden><span>Duration</span><select class="form-select" data-duration><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="custom">Custom end time</option></select><small data-end-preview></small></label>';
     field('Number of players','spots','number',$_GET['spots']??1);
     echo '<p class="guide">Include yourself and everyone joining you. Times are in Malaysia (MYT). <span data-private-window>Private sessions: 15 minutes to 14 days ahead.</span> <span data-community-window>Community games: 3 hours to 3 days ahead.</span> <span data-shared-help>Games recruit until filled or 90 minutes before play. You pay only your share.</span></p>';
-    echo '<details class="booking-wide booking-preferences"'.(!empty($_GET['facility'])||!empty($_GET['budget'])?' open':'').'><summary>Booking preferences (optional)</summary><p class="muted">Let AutoFlex find the lowest-priced eligible court, or choose a preferred court.</p><div class="booking-preference-grid">';
+    echo '<details class="booking-wide booking-preferences"'.(!empty($_GET['facility'])||!empty($_GET['budget'])?' open':'').'><summary>Customise your booking (optional)</summary><p class="muted">Let AutoFlex find the lowest-priced eligible court, or choose a preferred court.</p><div class="booking-preference-grid">';
     echo '<label class="field"><span>Choose a facility</span><select class="form-select" name="facility" data-court-list="'.e(url().'api/facilities.php').'" data-selected="'.e((int)($_GET['facility']??0)).'"><option value="">Find the best court for me</option></select><small data-court-feedback role="status"></small></label>';
     field('Maximum budget (RM)','budget','number',$_GET['budget']??'',false);
     echo '</div></details><p class="guide"><strong>Let AutoFlex find your court.</strong> Compare eligible courts for your schedule and group. A preferred court is shown first when available.</p>';
@@ -113,16 +113,17 @@ function bookPage(): void
     echo '<section id="offers" tabindex="-1" aria-label="Court search results">';
     try { $results=bookingQuote($_GET); } catch (DomainException $ex) { http_response_code(400); echo '<p role="alert" class="alert alert-warning">'.e($ex->getMessage()).'</p></section>'; return; }
     if (!$results) { emptyState('No courts match your session. Try another time, fewer players or a higher budget.'); echo '</section>'; return; }
-    echo '<h2>Available courts</h2><p>Review by '.e(date('g:i:s A',time()+300)).' MYT. Your court is reserved after you confirm the simulated payment.</p><div class="card-grid">';
+    echo '<h2>Choose your court</h2><p class="muted">'.count($results).' matching courts · '.e(when($results[0]['start'])).'–'.e(when($results[0]['end'],'g:i A')).' MYT</p><p>Review by '.e(date('g:i:s A',time()+300)).' MYT. Your court is reserved after you confirm the simulated payment.</p><div class="card-grid customer-offers">';
     foreach ($results as $f) {
         $quote=saveQuote('create',$f);
         echo '<article class="card offer">'.sportImage($f['sport_name']).'<div class="card-body">';
-        if ($f['recommended']) echo '<p class="recommendation">'.icon('badge-check').' AutoFlex recommendation</p>';
+        if ($f['recommended']) echo '<p class="recommendation">'.icon('badge-check').' AutoFlex · lowest-priced eligible court</p>';
         echo '<h3>'.e($f['facility_name']).'</h3>';
-        echo '<p>'.e($f['sport_name']).' · '.e($f['format_name']??'Private').' · '.e($f['spots']).' of '.e($f['target']).' spots</p>';
+        echo '<p>'.e($f['sport_name']).' · '.e($f['format_name']??'Private session').'</p><p class="muted">'.e($f['spots']).' player(s) · Court capacity '.e($f['max_capacity']).'</p>';
         if ($f['minimum']) echo '<p class="muted">Recovery requires at least '.e($f['minimum']).' spots and an eligible format.</p>';
         echo '<p>'.e(when($f['start'])).'–'.e(when($f['end'],'g:i A')).' · '.e($f['off_minutes']+$f['peak_minutes']).' min</p><p class="muted">'.e($f['off_minutes']).' min × '.money($f['off_peak_rate']).'/h · '.e($f['peak_minutes']).' min × '.money($f['peak_rate']).'/h</p><p>Rental <strong>'.money($f['amount']).'</strong><br>Your simulated payment <strong>'.money($f['share']).'</strong></p>';
-        paymentForm($quote,$f['start'],$f['share']);
+        echo '<details class="customer-review"><summary>Review booking</summary><p>Check your session and total above before confirming. No real money will be charged.</p>';
+        paymentForm($quote,$f['start'],$f['share']); echo '</details>';
         echo '</div></article>';
     }
     echo '</div></section>';
@@ -151,7 +152,7 @@ function joinPage(int $id): void
     sessionCardSummary($session);
     echo '<p>Joining closes '.e(joinDeadline($session)).'. Your spot count includes guests.</p>';
     echo '<form method="get" class="panel filter-grid">'; hidden('page','join'); hidden('id',$id);
-    field('Your player and guest spots','spots','number',$_GET['spots']??1,true,['max'=>$session['remaining_spots']]); cta('Review joining fee','btn btn-ink'); echo '</form>';
+    field('Number of players','spots','number',$_GET['spots']??1,true,['max'=>$session['remaining_spots']]); cta('Review participation','btn btn-ink'); echo '</form>';
     if (!isset($_GET['spots'])) return;
     $spots=filter_var($_GET['spots'],FILTER_VALIDATE_INT);
     if (!$spots || $spots<1 || $spots>$session['remaining_spots']) { emptyState('Enter a spot count within the available spaces.'); return; }
@@ -173,7 +174,7 @@ function sessionCardSummary(array $s): void
 function confirmQuote(int $uid): never
 {
     $result=settleQuote($uid,(string)($_POST['quote']??''));
-    flash('Your simulated payment was processed.');
+    flash('Your booking was saved and your simulated payment was processed.');
     go('booking',['id'=>$result['booking_id']]);
 }
 
