@@ -116,23 +116,52 @@ function dangerPage(): void
     $tabs=['customers'=>'Customers','facilities'=>'Facilities','sports'=>'Sports','formats'=>'Game Formats'];
     $kind=$_GET['kind']??'customers';
     if (!isset($tabs[$kind])) throw new DomainException('Unknown record type.');
-    echo '<section class="panel danger-warning"><h2>Permanent deletion</h2><p>Only inactive records with no protected dependencies can be deleted. This cannot be undone. Verification expires at '.e(date('H:i:s',$_SESSION['danger_verified']['until'])).'.</p>';
-    formOpen('danger-lock'); cta('Lock now','btn'); echo '</form></section><nav class="admin-tabs" aria-label="Inactive record types">';
+    $remaining=max(0,$_SESSION['danger_verified']['until']-time());
+    echo '<div class="danger-workspace"><section class="panel danger-security" aria-label="Security status"><div class="danger-security-status">'.icon('shield-check').'<strong>Verified access</strong></div><div class="danger-expiry">'.icon('clock').'<span>Expires in <strong data-danger-countdown="'.e($remaining).'">'.e(sprintf('%02d:%02d',intdiv($remaining,60),$remaining%60)).'</strong></span></div>';
+    formOpen('danger-lock'); echo '<button class="btn btn-outline-danger" type="submit">'.icon('lock').' Lock now</button></form></section>';
+    echo '<div class="danger-notice">'.icon('triangle-alert').'<span><strong>Permanent deletion is irreversible.</strong> Only inactive records without protected dependencies are eligible.</span></div>';
+    echo '<nav class="admin-tabs danger-tabs" aria-label="Inactive record types">';
     foreach ($tabs as $key=>$title) echo '<a'.($key===$kind?' aria-current="page"':'').' href="'.e(url('admin-danger',['kind'=>$key])).'">'.e($title).'</a>';
     echo '</nav>';
     [$table,$pk,$name]=dangerSpec($kind);
     $scope=$kind==='customers'?" AND role='customer'":'';
+    $q=trim($_GET['q']??''); $eligibility=$_GET['eligibility']??'';
+    $order=$_GET['order']??'name'; $direction=$_GET['direction']??'asc';
+    if (!in_array($eligibility,['','eligible','protected'],true) || !in_array($order,['id','name','dependencies','eligibility'],true) || !in_array($direction,['asc','desc'],true)) throw new DomainException('Invalid filter or sort.');
+    echo '<form method="get" action="'.e(url('admin-danger')).'" class="panel danger-filters">';
+    hidden('kind',$kind); hidden('order',$order); hidden('direction',$direction);
+    field('Search records','q','search',$q,false,['placeholder'=>'Name or record ID']);
+    selectField('Eligibility','eligibility',[''=>'All records','eligible'=>'Eligible','protected'=>'Protected'],$eligibility);
+    echo '<div class="danger-filter-actions"><a class="btn" href="'.e(url('admin-danger',['kind'=>$kind])).'">Reset</a><button class="btn btn-ink" type="submit">'.icon('search').' Apply</button></div></form>';
     $records=rows("SELECT $pk,$name FROM $table WHERE status='inactive' $scope ORDER BY $name,$pk");
+    $filtered=[];
+    foreach ($records as $record) {
+        $id=(int)$record[$pk];
+        if ($q!=='' && stripos($record[$name],$q)===false && stripos((string)$id,ltrim($q,'#'))===false) continue;
+        $counts=dangerCounts($kind,$id); $total=array_sum($counts); $state=$total===0?'eligible':'protected';
+        if ($eligibility!=='' && $eligibility!==$state) continue;
+        $filtered[]=['id'=>$id,'name'=>$record[$name],'dependencies'=>$total,'eligibility'=>$state,'counts'=>$counts];
+    }
+    usort($filtered,static function($a,$b) use($order,$direction) {
+        $cmp=in_array($order,['id','dependencies'],true)?($a[$order]<=>$b[$order]):strnatcasecmp($a[$order],$b[$order]);
+        return ($direction==='desc'?-$cmp:$cmp) ?: ($a['id']<=>$b['id']);
+    });
+    $_GET['order']=$order; $_GET['direction']=$direction;
     $data=[];
-    foreach (pagination($records) as $record) {
-        $id=(int)$record[$pk]; $counts=dangerCounts($kind,$id); $eligible=array_sum($counts)===0;
-        $details=[]; foreach ($counts as $label=>$count) $details[]=e($label).': '.e($count);
-        $action='<span class="muted">Protected</span>';
+    foreach (pagination($filtered) as $record) {
+        $id=$record['id']; $eligible=$record['eligibility']==='eligible';
+        $details='';
+        foreach ($record['counts'] as $label=>$count) $details.='<div><dt>'.e($label).'</dt><dd>'.e($count).'</dd></div>';
+        $dependencies='<details class="danger-dependencies"><summary>'.e($record['dependencies']).' '.($record['dependencies']===1?'reference':'references').'</summary><dl>'.$details.'</dl></details>';
+        $status='<span class="danger-status '.($eligible?'is-eligible':'is-protected').'">'.icon($eligible?'check-circle':'shield').' '.($eligible?'Eligible':'Protected').'</span>';
+        $action='<span class="danger-restricted" title="Protected dependencies prevent deletion" aria-label="Deletion restricted: protected dependencies">'.icon('lock').'<span class="visually-hidden">Deletion restricted</span></span>';
         if ($eligible) {
             $dialog='danger-delete-'.$id;
-            $action='<button type="button" class="btn btn-outline-danger" data-dialog="'.e($dialog).'">Delete permanently</button><dialog class="chart-values-dialog" id="'.e($dialog).'" aria-labelledby="'.e($dialog.'-title').'"><div class="chart-values-heading"><h2 id="'.e($dialog.'-title').'">Confirm permanent deletion</h2><form method="dialog"><button class="btn" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><p>Delete '.e($record[$name]).' (#'.e($id).')? This cannot be undone.</p><form method="post" class="stack"><input type="hidden" name="csrf" value="'.e(token()).'"><input type="hidden" name="action" value="danger-delete"><input type="hidden" name="kind" value="'.e($kind).'"><input type="hidden" name="id" value="'.e($id).'"><label>Type DELETE '.e($id).'<input name="confirmation" required autocomplete="off"></label><button class="btn btn-danger" type="submit">Permanently delete</button></form></div></dialog>';
+            $action='<button type="button" class="btn btn-outline-danger danger-delete-btn" data-dialog="'.e($dialog).'" aria-label="Permanently delete '.e($record['name']).'">'.icon('trash-2').' Delete</button><dialog class="chart-values-dialog danger-confirm" id="'.e($dialog).'" aria-labelledby="'.e($dialog.'-title').'"><div class="chart-values-heading"><h2 id="'.e($dialog.'-title').'">'.icon('triangle-alert').' Confirm deletion</h2><form method="dialog"><button class="btn" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><p><strong>'.e($record['name']).'</strong><br>Record #'.e($id).' · Inactive · No protected dependencies</p><p>This record will be permanently removed. This cannot be undone. Dependencies will be checked again before deletion.</p><form method="post" class="stack"><input type="hidden" name="csrf" value="'.e(token()).'"><input type="hidden" name="action" value="danger-delete"><input type="hidden" name="kind" value="'.e($kind).'"><input type="hidden" name="id" value="'.e($id).'"><label class="field"><span>Type <strong>DELETE '.e($id).'</strong> to confirm</span><input class="form-control" name="confirmation" required autocomplete="off" pattern="DELETE '.e($id).'" spellcheck="false"></label><button class="btn btn-danger" type="submit">'.icon('trash-2').' Permanently delete</button></form><form method="dialog"><button class="btn" type="submit">Cancel</button></form></div></dialog>';
         }
-        $data[]=[e($id),e($record[$name]),implode('<br>',$details),$eligible?'Eligible':'Protected',$action];
+        $data[]=[e($id),'<strong>'.e($record['name']).'</strong>',$dependencies,$status,$action];
     }
-    table(['ID','Record','Dependencies','Eligibility','Actions'],$data);
+    echo '<div class="danger-records">';
+    table(['ID','Record','Dependencies','Eligibility','Actions'],$data,['id','name','dependencies','eligibility']);
+    echo '</div></div>';
 }

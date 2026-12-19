@@ -398,3 +398,20 @@ document.addEventListener('DOMContentLoaded', () => {
         sync();
     });
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const countdown = document.querySelector('[data-danger-countdown]');
+    if (!countdown) return;
+    const deadline = Date.now() + Number(countdown.dataset.dangerCountdown) * 1000;
+    const update = () => {
+        const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        countdown.textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+        if (!seconds) {
+            document.querySelectorAll('.danger-confirm[open]').forEach(dialog => dialog.close());
+            window.location.reload();
+        }
+    };
+    update();
+    window.setInterval(update, 1000);
+    window.addEventListener('pageshow', update);
+});

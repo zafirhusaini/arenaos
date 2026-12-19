@@ -146,7 +146,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<a'.($page===$key?' aria-current="page"':($selected?' aria-current="location"':'')).' class="'.($selected?'selected':'').'" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
     }
     echo '<a class="danger-nav'.($page==='admin-danger'?' selected':'').'"'.($page==='admin-danger'?' aria-current="page"':'').' href="'.e(url('admin-danger')).'">'.icon('lock').' Danger Zone</a>';
-    $current=isset($_GET['account']) && $page==='admin'?'Account settings':($items[$page][1]??($page==='admin-formats'?'Game Formats':label(substr($page,6))));
+    $current=isset($_GET['account']) && $page==='admin'?'Account settings':($items[$page][1]??($page==='admin-danger'?'Danger Zone':($page==='admin-formats'?'Game Formats':label(substr($page,6)))));
     echo '</nav></aside><main id="content" tabindex="-1"><nav class="workspace-path" aria-label="Breadcrumb"><a href="'.e(url('admin')).'">Workspace</a>'.icon('chevron-right').'<span aria-current="page">'.e($current).'</span></nav>';
 }
 function layoutEnd(bool $portal): void
