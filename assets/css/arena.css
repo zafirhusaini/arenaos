@@ -553,3 +553,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .overview-summary { gap:.35rem clamp(.75rem,2vw,2rem); }
 .admin-page .overview-summary span { line-height:1.25; }
 @media(max-width:600px) { .admin-page .overview-bottom { padding:.6rem .75rem; } }
+
+/* Keep record-page KPI spacing compact without changing the Overview dashboard. */
+.admin-page .metric-grid { margin-bottom:.875rem; }
+.admin-page .metric-grid > .panel.metric { margin-bottom:0; }
+.admin-page .metric-grid + .admin-tabs { margin-top:0; }
+.admin-page .metric-grid + .actions { margin-top:0; margin-bottom:.875rem; }
