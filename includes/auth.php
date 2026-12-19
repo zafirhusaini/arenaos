@@ -16,7 +16,7 @@ function credentials(string $action): never
         if ($password!==($_POST['confirm_password']??'')) fieldError('confirm_password','Passwords must match.');
         $name=trim((string)($_POST['name']??''));
         if ($name==='' || strlen($name)>100) fieldError('name','Enter your full name (up to 100 bytes).');
-        if (strlen($password)<12 || strlen($password)>72) fieldError('password','Choose a password between 12 and 72 bytes.');
+        if (strlen($password)<8 || strlen($password)>72) fieldError('password','Use at least 8 characters and a shorter password if it exceeds the supported length.');
         try {
             rows("INSERT INTO users(full_name,email,password_hash,role,status) VALUES(?,?,?,'customer','active')",[$name,$email,password_hash($password,PASSWORD_DEFAULT)]);
         } catch (PDOException $ex) {
@@ -43,9 +43,9 @@ function authPage(bool $register): void
     if ($register) field('Full name','name','text',$_POST['name']??'',true,['autocomplete'=>'name']);
     field('Email address','email','email',$_POST['email']??'',true,['autocomplete'=>'username']);
     if ($register) {
-        field('Password (12–72 bytes)','password','password','',true,['autocomplete'=>'new-password']);
+        field('Password (minimum 8 characters)','password','password','',true,['autocomplete'=>'new-password']);
         field('Confirm password','confirm_password','password');
-        echo '<small>Choose a unique passphrase. Some characters use more than one byte.</small>';
+        echo '<small>Use at least 8 characters and choose a unique password.</small>';
     } else field('Password','password','password');
     cta($register?'Create account':'Sign in'); echo '</form><p class="auth-toggle">';
     $register?linkTo('login','Already have an account? Sign in'):linkTo('register','New to ArenaOS? Create an account');
