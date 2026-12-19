@@ -122,7 +122,9 @@ function stateMetrics(array $records): void
 }
 function rowActions(string $label,string $content): string
 {
-    return '<details class="record-actions"><summary aria-label="'.e('Actions for '.$label).'">Actions</summary><div class="action-list">'.$content.'</div></details>';
+    static $number=0;
+    $id='admin-actions-'.(++$number);
+    return '<button type="button" class="btn booking-view-btn admin-actions-btn" data-dialog="'.e($id).'" aria-label="'.e('Actions for '.$label).'">'.icon('more-horizontal').' Actions</button><dialog class="chart-values-dialog admin-actions-dialog" id="'.e($id).'" aria-labelledby="'.e($id.'-title').'"><div class="chart-values-heading"><h2 id="'.e($id.'-title').'">'.e($label).'</h2><form method="dialog"><button class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="action-list">'.$content.'</div></dialog>';
 }
 
 function actionForm(string $action,array $args,string $text): string
@@ -202,10 +204,10 @@ function masterData(string $kind): void
             $cells[]=e(when($r['opening_time'],'g:i A').'–'.when($r['closing_time'],'g:i A')).'<small>Peak '.e(when($r['peak_start'],'g:i A').'–'.when($r['peak_end'],'g:i A')).'</small>';
         }
         if ($kind==='formats') $cells[]=e($r['target_players']).' target · '.e($r['min_players']).' minimum';
-        $data[]=[...$cells,badge($r['status']),rowActions($r[$name],$menu),adminViewLink('admin-'.$kind,['id'=>$id,'view'=>1],'View '.$r[$name])];
+        $data[]=[...$cells,badge($r['status']),adminViewLink('admin-'.$kind,['id'=>$id,'view'=>1],'View '.$r[$name]),rowActions($r[$name],$menu)];
     }
     $titles=match($kind){'facilities'=>['Facility / sport','Capacity','Rates per hour','Hours'],'formats'=>['Format / sport','Players'],default=>['Sport']};
-    table([...$titles,'Status','Actions','View'],$data,[0=>$name,count($titles)=>'status']);
+    table([...$titles,'Status','View','Actions'],$data,[0=>$name,count($titles)=>'status']);
 }
 function saveMaster(): never
 {
@@ -327,9 +329,9 @@ function adminCustomers(): void
     $data=[];
     foreach (pagination($records) as $u) {
         $active=$u['status']==='active';
-        $data[]=[e($u['full_name']).'<small>'.e($u['email']).'</small>',queryLink($u['bookings'].' bookings',['customer'=>$u['user_id']],'admin-bookings'),badge($u['status']),rowActions($u['full_name'],'Customer #'.e($u['user_id']).'<small>'.e($u['phone']).'</small>'.actionForm('customer-status',['id'=>$u['user_id'],'status'=>$active?'inactive':'active'],$active?'Deactivate':'Activate')),adminViewRecord($u['full_name'],['Customer ID'=>$u['user_id'],'Name'=>$u['full_name'],'Email'=>$u['email'],'Phone'=>$u['phone'],'Status'=>label($u['status']),'Initiated bookings'=>$u['bookings']])];
+        $data[]=[e($u['full_name']).'<small>'.e($u['email']).'</small>',queryLink($u['bookings'].' bookings',['customer'=>$u['user_id']],'admin-bookings'),badge($u['status']),adminViewRecord($u['full_name'],['Customer ID'=>$u['user_id'],'Name'=>$u['full_name'],'Email'=>$u['email'],'Phone'=>$u['phone'],'Status'=>label($u['status']),'Initiated bookings'=>$u['bookings']]),rowActions($u['full_name'],'Customer #'.e($u['user_id']).'<small>'.e($u['phone']).'</small>'.actionForm('customer-status',['id'=>$u['user_id'],'status'=>$active?'inactive':'active'],$active?'Deactivate':'Activate'))];
     }
-    table(['Customer','Initiated bookings','Status','Actions','View'],$data,['full_name','bookings','status']);
+    table(['Customer','Initiated bookings','Status','View','Actions'],$data,['full_name','bookings','status']);
 }
 function adminPayments(): void
 {

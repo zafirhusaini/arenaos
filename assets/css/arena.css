@@ -588,3 +588,13 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .booking-view-btn svg { width:16px; height:16px; }
 .admin-page .booking-view-btn:hover { background:#edf5e6; color:#193b25; }
 .admin-page .booking-view-btn:focus-visible { outline:2px solid #36754B; outline-offset:2px; }
+
+/* Consistent centered administrator records and compact, non-expanding actions. */
+.admin-page .table :is(th,td) { text-align:center; vertical-align:middle; }
+.admin-page .table th a { justify-content:center; }
+.admin-page .admin-actions-dialog { width:min(360px,92vw); text-align:left; }
+.admin-page .admin-actions-dialog .action-list { display:grid; gap:.4rem; padding:.8rem 1rem 1rem; }
+.admin-page .admin-actions-dialog .action-list :is(a,button) { display:block; width:100%; text-align:left; padding:.65rem .8rem; border:1px solid var(--line); border-radius:7px; background:#fff; color:#244a34; text-decoration:none; }
+.admin-page .admin-actions-dialog .action-list :is(a,button):hover { background:#edf5e6; }
+.admin-page .admin-actions-dialog .action-list form { margin:0; }
+@media(max-width:767px) { .admin-page .table td { text-align:left; } .admin-page .table td:before { text-align:left; } }
