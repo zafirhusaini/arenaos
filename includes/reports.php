@@ -177,7 +177,8 @@ function adminReport(): void
 {
     $data=reportData(dateRange());
     $reportPage=($_GET['page']??'')==='admin-reports';
-    dateFilter($data['range'],$reportPage?$data['reports'][reportChoice()][0]:[]);
+    if (!$reportPage) { overviewDashboard($data); return; }
+    dateFilter($data['range'],$data['reports'][reportChoice()][0]);
     echo '<p class="muted">Booking reports use session start dates. Simulated collections use transaction dates. Booked utilization uses current operating hours. Active customer counts reflect current accounts.</p>';
     if ($reportPage) {
         $type=reportChoice();
@@ -210,28 +211,44 @@ function adminReport(): void
         table($titles,array_map(static fn($r)=>array_map('e',$r),pagination($records)),array_keys($titles)); echo '</div><div class="report-print">';
         table($titles,array_map(static fn($r)=>array_map('e',$r),$records)); echo '</div>'; return;
     }
+}
+
+function overviewDashboard(array $data): void
+{
     $m=$data['metrics'];
     $states=$data['charts']['Recorded community recovery status'];
     $won=$states['recovered']??0;
     $resolved=$won+($states['failed']??0);
     $open=($states['financial_offer']??0)+($states['player_search']??0);
-    echo '<section class="operations"><div><p class="eyebrow">Session dates · MYT</p><strong>'.e(implode(' – ',$data['range'])).'</strong></div>';
-    echo '<div>Open recovery stages<strong>'.e($open).'</strong></div><div>Recovered / resolved<strong>'.e($won).' / '.e($resolved).' · '.($resolved?round(100*$won/$resolved,1).'%':'No outcomes').'</strong></div></section>';
-    metrics(['Total bookings'=>$m['Total bookings'],'Active customers (current)'=>$m['Active customers (current)'],
-        'Net collections'=>money($m['Net simulated RM']),'Community sessions'=>$m['Community sessions']]);
-    metrics(['Confirmed'=>$m['Confirmed'],'Scheduled completions'=>$m['Completed'],'Cancelled'=>$m['Cancelled']]);
-    echo '<section class="panel"><h2>Financial overview</h2>';
-    metrics(['Gross simulated'=>money($m['Gross simulated RM']),'Refunds'=>money($m['Refunds RM']),'Net simulated'=>money($m['Net simulated RM'])]); echo '</section>';
-    echo '<div class="chart-grid">';
-    foreach ($data['charts'] as $name=>$series) {
-        if ($name==='Booking status') {
-            $labelled=[];
-            foreach ($series as $status=>$count) $labelled[label($status).' ('.round(100*$count/max(1,$m['Total bookings']),1).'%)']=$count;
-            chart($name,$labelled,'doughnut');
-        } else chart($name,$series,str_contains($name,'by month')?'line':'bar');
+    echo '<section class="overview-dashboard" aria-label="Overview dashboard"><header class="overview-header"><div><h1>Overview</h1><p class="muted">Performance at a glance · MYT</p></div>';
+    echo '<form method="get" class="overview-period">'; hidden('page','admin');
+    foreach (array_intersect_key($_GET,array_flip(['sport','facility','status'])) as $key=>$value) hidden($key,$value);
+    selectField('Period','period',PERIODS,$_GET['period']??(isset($_GET['from'])?'custom':'all'));
+    field('From','from','date',$data['range'][0]); field('To','to','date',$data['range'][1]);
+    adminFilterActions('admin'); echo '</form></header>';
+    echo '<div class="overview-kpis">';
+    $cards=[
+        ['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],
+        ['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],
+        ['wallet','Net simulated collections',money($m['Net simulated RM']),'admin-payments'],
+        ['activity','Community sessions',$m['Community sessions'],'admin-reports'],
+        ['check-circle','Confirmed',$m['Confirmed'],'admin-bookings'],
+        ['calendar-check','Completed',$m['Completed'],'admin-bookings'],
+        ['x-circle','Cancelled',$m['Cancelled'],'admin-bookings'],
+        ['rotate-ccw','Refunds',money($m['Refunds RM']),'admin-payments'],
+    ];
+    foreach ($cards as [$symbol,$name,$value,$route]) echo '<a class="overview-kpi" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
+    echo '</div><div class="overview-charts">';
+    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Facility utilization (%)','Recorded community recovery status'=>'Recovery outcomes'];
+    foreach ($charts as $key=>$title) {
+        $series=$data['charts'][$key];
+        $type=str_contains($key,'by month')?'line':($key==='Booking status'?'doughnut':'bar');
+        chart($title,$series,$type);
     }
-    echo '</div>';
-    systemStatus();
+    echo '</div><div class="overview-bottom"><div class="overview-summary"><span>Gross simulated <strong>'.e(money($m['Gross simulated RM'])).'</strong></span><span>Open recovery <strong>'.e($open).'</strong></span><span>Recovered / resolved <strong>'.e($won).' / '.e($resolved).'</strong></span></div>';
+    echo '<div class="overview-detail"><details><summary>System status &amp; additional insights</summary><div class="overview-detail-body">';
+    foreach (['Private and community','Community spots','Booked hours by rate period'] as $key) chart($key,$data['charts'][$key]);
+    systemStatus(); echo '</div></details>'; linkTo('admin-reports','Full reports','btn btn-ink'); echo '</div></div></section>';
 }
 function exportReport(): never
 {

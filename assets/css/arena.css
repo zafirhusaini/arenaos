@@ -360,3 +360,44 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .admin-nav-title { margin-bottom:.65rem; }
 .admin-page .admin-nav > a { min-height:48px; }
 .admin-page .facility-tabs { margin-top:0; margin-bottom:1.25rem; }
+
+/* Compact BI-style overview: fit the primary dashboard to a desktop viewport. */
+.admin-page .portal:has(.overview-dashboard) { padding-bottom:.65rem; }
+.admin-page .portal:has(.overview-dashboard)>main { padding-top:.65rem; max-width:none; }
+.admin-page main:has(.overview-dashboard)>.workspace-path { display:none; }
+.overview-dashboard { display:grid; gap:.65rem; min-width:0; }
+.overview-header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+.overview-header h1 { font-size:1.65rem; margin:0; }
+.overview-header p { font-size:.78rem; margin:0; }
+.overview-period { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; }
+.overview-period .field { min-width:105px; }
+.overview-period .form-select,.overview-period .form-control { min-height:36px; font-size:.8rem; padding-block:.25rem; }
+.overview-period .admin-filter-actions { display:flex; gap:.4rem; }
+.overview-period .admin-filter-actions .btn { min-height:36px; min-width:0; padding:.35rem .65rem; }
+.overview-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.55rem; }
+.overview-kpi { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.2rem .5rem; padding:.55rem .7rem; border:1px solid var(--admin-border); border-radius:9px; background:white; text-decoration:none; color:var(--forest); }
+.overview-kpi:hover { border-color:#739557; background:#f7faf4; }
+.overview-kpi svg { width:16px; height:16px; color:#527639; }
+.overview-kpi span { font-size:.73rem; color:var(--muted); line-height:1.15; }
+.overview-kpi strong { grid-column:2; font-size:clamp(1rem,1.5vw,1.5rem); line-height:1.2; overflow-wrap:anywhere; }
+.overview-charts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; min-height:0; }
+.admin-page .overview-charts>.panel { display:flex; flex-direction:column; padding:.65rem; min-height:0; margin:0; position:relative; }
+.admin-page .overview-charts h2 { font-size:.9rem; margin:0 0 .3rem; text-align:left; }
+.overview-charts .chart { flex:1; min-height:0; height:150px; position:relative; }
+.overview-charts details { font-size:.7rem; margin-top:.2rem; }
+.overview-charts details[open] dl { position:absolute; z-index:5; inset:2rem .5rem 1.5rem; overflow:auto; background:white; border:1px solid var(--admin-border); padding:.6rem; border-radius:6px; }
+.overview-charts .empty { padding:.5rem; margin:0; font-size:.8rem; }
+.overview-bottom { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; }
+.overview-summary,.overview-detail { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; font-size:.75rem; }
+.overview-summary strong { color:var(--forest); }
+.overview-detail details { position:relative; }
+.overview-detail summary { cursor:pointer; padding:.5rem 0; }
+.overview-detail .btn { font-size:.78rem; padding:.35rem .65rem; }
+.overview-detail-body { position:absolute; bottom:100%; right:0; width:min(620px,85vw); max-height:65vh; overflow:auto; z-index:20; background:white; border:1px solid var(--admin-border); border-radius:10px; padding:1rem; box-shadow:0 8px 32px #142a2033; }
+@media screen and (min-width:1100px) and (min-height:720px) {
+    .overview-dashboard { min-height:calc(100dvh - var(--admin-header-height) - 1.3rem); grid-template-rows:auto auto minmax(300px,1fr) auto; }
+    .overview-charts { grid-template-rows:repeat(2,minmax(0,1fr)); }
+    .overview-charts .chart { height:0; }
+}
+@media screen and (max-width:1099px) { .overview-charts { grid-template-columns:repeat(2,minmax(0,1fr)); } .overview-charts .chart { flex:auto; height:180px; } }
+@media screen and (max-width:600px) { .overview-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .overview-charts { grid-template-columns:1fr; } .overview-detail-body { position:static; width:100%; } }

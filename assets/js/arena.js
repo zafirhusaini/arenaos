@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 backgroundColor: canvas.dataset.type === 'doughnut'
                     ? ['#244c36', '#a7d84b', '#578d89', '#e4b54e', '#bd7166', '#839682', '#6984a8']
                     : '#83b846', borderRadius: 5, tension: 0.25 }] },
-            options: { animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : {}, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: canvas.dataset.type === 'doughnut', position: 'bottom' },
+            options: { ...(canvas.closest('.overview-charts') ? {layout:{padding:2}, scales:canvas.dataset.type==='doughnut'?{}:{x:{ticks:{maxTicksLimit:6,font:{size:10}}},y:{ticks:{maxTicksLimit:5,font:{size:10}}}}} : {}), animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : {}, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: canvas.dataset.type === 'doughnut', position: 'bottom' },
                 tooltip: { callbacks: { label: item => name.includes('RM')
                     ? 'RM ' + Number(item.raw).toFixed(2) : item.label + ' · ' + item.formattedValue } } } }
         });

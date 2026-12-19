@@ -131,7 +131,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[is_string($_GET['page']??null)?$_GET['page']:'']??'', 'customer/')?' class="container content"':'').'>';
         return;
     }
-    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title">Management console</div>';
+    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title">Navigation</div>';
     $items=['admin'=>['layout-dashboard','Overview'],'admin-bookings'=>['calendar','Booking'],'admin-facilities'=>['map-pin','Facility'],'admin-customers'=>['users','Customer'],'admin-payments'=>['wallet','Payment'],'admin-reports'=>['chart-column','Reports']];
     $page=$_GET['page']??'admin';
     $section=in_array($page,['admin-sports','admin-formats'],true)?'admin-facilities':$page;
