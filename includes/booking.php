@@ -122,8 +122,7 @@ function bookPage(): void
         echo '<p>'.e($f['sport_name']).' · '.e($f['format_name']??'Private session').'</p><p class="muted">'.e($f['spots']).' player(s) · Court capacity '.e($f['max_capacity']).'</p>';
         if ($f['minimum']) echo '<p class="muted">Recovery requires at least '.e($f['minimum']).' spots and an eligible format.</p>';
         echo '<p>'.e(when($f['start'])).'–'.e(when($f['end'],'g:i A')).' · '.e($f['off_minutes']+$f['peak_minutes']).' min</p><p class="muted">'.e($f['off_minutes']).' min × '.money($f['off_peak_rate']).'/h · '.e($f['peak_minutes']).' min × '.money($f['peak_rate']).'/h</p><p>Rental <strong>'.money($f['amount']).'</strong><br>Your simulated payment <strong>'.money($f['share']).'</strong></p>';
-        echo '<details class="customer-review"><summary>Review booking</summary><p>Check your session and total above before confirming. No real money will be charged.</p>';
-        paymentForm($quote,$f['start'],$f['share']); echo '</details>';
+        linkTo('checkout','Continue to checkout','btn btn-ink',['quote'=>$quote]);
         echo '</div></article>';
     }
     echo '</div></section>';
@@ -160,7 +159,7 @@ function joinPage(int $id): void
     if ($fee<=0) { emptyState('We could not calculate a joining fee. Try again or choose a different game.'); return; }
     $quote=saveQuote('join',['id'=>$id,'spots'=>$spots,'fee'=>$fee]);
     echo '<div class="panel"><h2>'.money($fee).'</h2><p>Simulated payment for '.e($spots).' spot(s). Quote valid for five minutes.</p>';
-    paymentForm($quote,$session['start_datetime'],$fee); echo '</div>';
+    linkTo('checkout','Continue to checkout','btn btn-ink',['quote'=>$quote]); echo '</div>';
 }
 function joinFee(array $session,int $spots): string
 {
@@ -174,8 +173,7 @@ function sessionCardSummary(array $s): void
 function confirmQuote(int $uid): never
 {
     $result=settleQuote($uid,(string)($_POST['quote']??''));
-    flash('Your booking was saved and your simulated payment was processed.');
-    go('booking',['id'=>$result['booking_id']]);
+    go('checkout',['quote'=>(string)($_POST['quote']??'')]);
 }
 
 function settleQuote(int $uid,string $key,?string $requiredType=null): array
@@ -189,4 +187,34 @@ function settleQuote(int $uid,string $key,?string $requiredType=null): array
         $result=callRoutine('sp_join_session',[$quote['id'],$uid,$quote['spots'],$quote['fee'],$key]);
     }
     return $result;
+}
+
+function checkoutPage(int $uid): void
+{
+    $key=(string)($_GET['quote']??'');
+    heading('CHECKOUT','Review and pay','Complete your reservation with a simulated payment.');
+    $payment=row('SELECT * FROM payments WHERE transaction_reference=? AND user_id=?',[$key,$uid]);
+    if ($payment) {
+        echo '<section class="panel checkout-result"><h2>'.e(match($payment['payment_status']) {'successful'=>'Payment successful','pending'=>'Payment pending',default=>'Payment failed'}).'</h2><p>'.badge($payment['payment_status']).' · '.e(label($payment['transaction_type'])).'</p><p class="checkout-total">'.money($payment['amount']).'</p><p>Booking #'.e($payment['booking_id']).'</p><p class="checkout-reference">Reference: '.e($payment['transaction_reference']).'</p>';
+        linkTo('booking','View booking','btn btn-ink',['id'=>$payment['booking_id']]); echo ' ';
+        linkTo('receipt','View transaction receipt','btn btn-outline-secondary',['id'=>$payment['payment_id']]); echo '</section>'; return;
+    }
+    $q=quotes()[$key]??null;
+    if (!$q || !in_array($q['type'],['create','join'],true)) {
+        emptyState('Your quote has expired. Search again for current availability and pricing.');
+        linkTo('play','Return to Play','btn btn-ink'); return;
+    }
+    $create=$q['type']==='create';
+    $s=$create?$q:row('SELECT * FROM vw_community_sessions WHERE booking_id=? AND '.JOINABLE,[$q['id']]);
+    if (!$s) { emptyState('This game is no longer available.'); linkTo('community','Find another game','btn btn-ink'); return; }
+    $start=$create?$q['start']:$s['start_datetime'];
+    $end=$create?$q['end']:$s['end_datetime'];
+    $fee=$create?$q['share']:$q['fee'];
+    echo '<div class="checkout-grid"><section class="panel checkout-summary"><h2>Booking summary</h2>'.sportImage($s['sport_name']).'<h3>'.e($s['facility_name']).'</h3><p>'.e($s['sport_name']).' · '.e($create?label($q['booking_type']):'Community game').'</p><dl><dt>Date and time</dt><dd>'.e(when($start)).'–'.e(when($end,'g:i A')).' MYT</dd><dt>Players</dt><dd>'.e($q['spots']).'</dd><dt>Session rental</dt><dd>'.money($create?$q['amount']:$s['total_amount']).'</dd></dl>';
+    if ($create && $q['format_name']) echo '<p>'.e($q['format_name']).'</p>';
+    echo '<p class="muted">Availability and price are checked again when you confirm.</p></section><section class="panel checkout-payment"><h2>Payment details</h2><p>Simulated payment only. No real money is charged.</p><p class="muted">Quote expires at '.e(date('g:i:s A',$q['expires'])).' MYT.</p><p>Total payable</p><p class="checkout-total">'.money($fee).'</p>';
+    paymentForm($key,$start,$fee);
+    echo '<p class="muted">If confirmation fails, check your bookings before trying again.</p>';
+    linkTo($create?'book':'join','Change selection','back-link',$create?['sport'=>$q['sport_id'],'type'=>$q['booking_type'],'date'=>substr($start,0,10),'start'=>substr($start,11,5),'end'=>substr($end,11,5),'spots'=>$q['spots'],'format'=>$q['format']??'']:['id'=>$q['id'],'spots'=>$q['spots']]);
+    echo '</section></div>';
 }
