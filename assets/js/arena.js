@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 sport.dispatchEvent(new Event('input', {bubbles:true}));
                 sport.dispatchEvent(new Event('change', {bubbles:true}));
             }
-            booking.elements.date.focus();
+            booking.elements.date.focus({preventScroll:true});
         }));
         sport.addEventListener('change', highlight);
         highlight();
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sync();
     }
     const offers = document.querySelector('#offers');
-    if (offers && !document.querySelector('.message [role=alert]')) offers.focus();
+    if (offers && !document.querySelector('.message [role=alert]')) offers.focus({preventScroll:true});
     document.querySelectorAll('form[method=get]').forEach(form => {
         form.addEventListener('input', () => {
             const review = document.querySelector('#offers, form:has([name="action"][value="confirm"]), form:has([name="action"][value="cancel"])');
@@ -466,4 +466,33 @@ document.addEventListener('DOMContentLoaded', () => {
     update();
     window.setInterval(update, 1000);
     window.addEventListener('pageshow', update);
+});
+
+/* Keep the viewport stable when refining court searches or community filters. */
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('.booking-search');
+    if (!form) return;
+    const key = 'arenaos:booking-scroll';
+    const page = form.querySelector('[name="page"]')?.value;
+    if (!['book','community'].includes(page)) return;
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+        sessionStorage.removeItem(key);
+        if (saved && saved.page === page && Date.now()-saved.time < 15000) {
+            const restore = () => window.scrollTo(0,saved.y);
+            requestAnimationFrame(restore);
+            if (document.readyState !== 'complete') window.addEventListener('load',restore,{once:true});
+        }
+    } catch (_) {}
+    const remember = () => {
+        try { sessionStorage.setItem(key,JSON.stringify({page,y:window.scrollY,time:Date.now()})); } catch (_) {}
+    };
+    form.addEventListener('submit',remember);
+    if (page === 'community') {
+        document.querySelectorAll('.game-sport, .content .actions .back-link').forEach(link => {
+            link.addEventListener('click',event => {
+                if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button===0) remember();
+            });
+        });
+    }
 });
