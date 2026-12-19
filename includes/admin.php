@@ -189,7 +189,7 @@ function masterData(string $kind): void
             $section=match($column){'sport_id','sport_name'=>'Basic information','peak_rate'=>'Rental pricing','peak_start'=>'Operating hours','target_players'=>'Player requirements',default=>null};
             if ($section) echo '<strong>'.e($section).'</strong>';
             if ($type==='sport') selectField($label,$column,$sports,$values[$column]??($_GET['sport_id']??''));
-            elseif ($type==='time') echo '<label class="field">'.e($label).' (24-hour) <span aria-hidden="true">*</span><input class="form-control" type="text" name="'.e($column).'" value="'.e(substr($values[$column]??'',0,5)).'" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" required title="Enter time in 24-hour HH:MM format, for example 17:00."></label>';
+            elseif ($type==='time') echo '<label class="field admin-time-field">'.'<span>'.e($label).' (24-hour) <span aria-hidden="true">*</span></span>' . '<input class="form-control" data-time-wheel type="text" name="'.e($column).'" value="'.e(substr($values[$column]??'',0,5)).'" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" required title="Enter time in 24-hour HH:MM format, for example 17:00."></label>';
             else field($label,$column,$type==='decimal'?'text':$type,$values[$column]??'');
         }
         if ($kind==='formats') echo '<small>The target fills the original game. The minimum is the lower limit for an eligible recovery arrangement.</small>';

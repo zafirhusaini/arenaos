@@ -610,3 +610,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .admin-record-dialog .admin-record-field dt { font-size:.76rem; color:#58685e; font-weight:600; margin-bottom:.25rem; }
 .admin-page .admin-record-dialog .admin-record-field dd { font-size:.95rem; font-weight:600; line-height:1.4; }
 @media(max-width:420px) { .admin-page .admin-record-dialog .chart-values-body dl { grid-template-columns:1fr; } }
+
+.admin-page .admin-time-wheel { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:.5rem; }
+.admin-page .admin-time-wheel select { width:100%; min-width:0; height:6rem; padding:.2rem; border:1px solid #cbd5ce; border-radius:8px; background:#fff; color:#193326; font:inherit; font-variant-numeric:tabular-nums; }
+.admin-page .admin-time-wheel option { text-align:center; padding:.35rem; }
+.admin-page .admin-time-wheel option:checked { background:#e3f1d8 linear-gradient(#e3f1d8,#e3f1d8); color:#193326; font-weight:700; }
+.admin-page .admin-time-wheel select:focus-visible { outline:2px solid #527639; outline-offset:2px; }

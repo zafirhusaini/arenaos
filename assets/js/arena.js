@@ -350,3 +350,47 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('popstate', () => load(location.href,false));
     sync();
 });
+
+/* Progressive enhancement: retain the original validated HH:MM input without JS. */
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('input[data-time-wheel]').forEach(input => {
+        const field = input.closest('label');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'admin-time-wheel';
+        const parts = input.value.split(':');
+        const selects = ['Hour','Minute'].map((label,index) => {
+            const select = document.createElement('select');
+            select.size = 3;
+            select.required = input.required;
+            select.setAttribute('aria-label', field.querySelector('span').textContent.trim() + ' — ' + label);
+            const blank = new Option(label,'');
+            blank.disabled = true;
+            select.add(blank);
+            for (let n=0;n<(index===0?24:60);n++) {
+                const value = String(n).padStart(2,'0');
+                select.add(new Option(value,value));
+            }
+            select.value = parts[index] || '';
+            select.addEventListener('wheel', event => {
+                if (document.activeElement !== select) return;
+                event.preventDefault();
+                select.selectedIndex = Math.max(1,Math.min(select.options.length-1,select.selectedIndex + (event.deltaY>0?1:-1)));
+                select.options[select.selectedIndex].scrollIntoView({block:'nearest'});
+                sync();
+            },{passive:false});
+            select.addEventListener('change', () => sync());
+            return select;
+        });
+        const sync = () => {
+            input.value = selects.every(select=>select.value!=='') ? selects.map(select=>select.value).join(':') : '';
+        };
+        const colon = document.createElement('span');
+        colon.textContent = ':';
+        colon.setAttribute('aria-hidden','true');
+        wrapper.append(selects[0],colon,selects[1]);
+        input.after(wrapper);
+        input.type = 'hidden';
+        input.required = false;
+        sync();
+    });
+});
