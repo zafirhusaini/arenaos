@@ -34,10 +34,23 @@ function customerPage(string $page, array $user): void
     $uid=(int)$user['user_id'];
     switch ($page) {
         case 'my-bookings':
-            heading('CUSTOMER PORTAL','My bookings');
-            echo '<form method="get" class="panel filter-grid">'; hidden('page','my-bookings');
-            selectField('Status','status',[''=>'All','upcoming'=>'Upcoming','history'=>'History','forming'=>'Forming','confirmed'=>'Confirmed','at_risk'=>'At risk','recovery'=>'Recovery','completed'=>'Completed','cancelled'=>'Cancelled','expired'=>'Expired'],$_GET['status']??''); cta('Apply','btn btn-ink'); echo '</form>';
-            bookingTable(myBookings($uid,(string)($_GET['status']??''))); break;
+            heading('YOUR RESERVATIONS','My bookings','Find your next session or review past bookings.');
+            $status=(string)($_GET['status']??'upcoming');
+            echo '<nav class="customer-booking-tabs" aria-label="Booking categories">';
+            foreach (['upcoming'=>'Upcoming','history'=>'Past bookings',''=>'All bookings','recovery'=>'Recovery'] as $value=>$name) {
+                echo '<a class="btn '.($status===$value?'btn-ink':'btn-outline-secondary').'"'.($status===$value?' aria-current="page"':'').' href="'.e(url('my-bookings',['status'=>$value])).'">'.e($name).'</a>';
+            }
+            echo '</nav>';
+            $bookings=myBookings($uid,$status);
+            if (!$bookings) { emptyState('No bookings in this category yet.'); linkTo('play','Explore Play','btn btn-ink'); }
+            echo '<div class="customer-booking-list">';
+            foreach ($bookings as $b) {
+                echo '<article class="card customer-booking-card">'.sportImage($b['sport_name']).'<div class="card-body"><p class="muted">Booking #'.e($b['booking_id']).' · '.e($b['sport_name']).'</p><h2>'.e($b['facility_name']).'</h2><p>'.e(when($b['start_datetime'])).'–'.e(when($b['end_datetime'],'g:i A')).' MYT</p><p>'.badge($b['status']).' '.e(label($b['booking_type'])).'</p>';
+                if ($b['participation_status']) echo '<p>Your participation '.badge($b['participation_status']).'</p>';
+                echo '<p>Session rental <strong>'.money($b['total_amount']).'</strong></p>';
+                linkTo('booking','View booking','btn btn-ink',['id'=>$b['booking_id']]); echo '</div></article>';
+            }
+            echo '</div>'; break;
         case 'booking': bookingDetail(positive($_GET['id']??null),$uid); break;
         case 'book': bookPage(); break;
         case 'join': joinPage(positive($_GET['id']??null)); break;
@@ -68,7 +81,7 @@ function bookingDetail(int $id,int $uid): void
     if (!$b) throw new DomainException('Booking unavailable.');
     heading('BOOKING #'.$id,$b['facility_name'],when($b['start_datetime']).'–'.when($b['end_datetime'],'g:i A'));
     linkTo('my-bookings','← My bookings','back-link');
-    echo '<div class="panel"><p>'.badge($b['status']).' '.e(label($b['booking_type'])).' · '.e($b['format_name']).'</p><p>Agreed rental '.money($b['total_amount']).'</p>';
+    echo '<div class="panel customer-booking-detail"><p>'.badge($b['status']).' '.e(label($b['booking_type'])).($b['format_name']?' · '.e($b['format_name']):'').'</p><h2>Your booking details</h2><p>'.e($b['sport_name']).' · '.e($b['facility_name']).'</p><p>Session rental <strong>'.money($b['total_amount']).'</strong></p>';
     if ($b['booking_type']==='private') echo '<p>Group size · '.e($b['player_count']).'</p>';
     if ($b['booking_type']==='community') {
         $session=row('SELECT * FROM vw_community_sessions WHERE booking_id=?',[$id]);
