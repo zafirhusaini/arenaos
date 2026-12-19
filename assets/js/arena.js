@@ -212,3 +212,39 @@ document.addEventListener('DOMContentLoaded', () => {
         message.focus();
     });
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const toggle = document.querySelector('.shell-toggle');
+    if (!toggle) return;
+    const nav = document.getElementById('admin-navigation');
+    const desktop = matchMedia('(min-width: 992px)');
+    let compact = false;
+    try { compact = localStorage.getItem('arena-admin-sidebar') === 'closed'; } catch {}
+    const display = expanded => {
+        nav.hidden = !expanded;
+        document.body.classList.toggle('sidebar-closed', !expanded);
+        toggle.setAttribute('aria-expanded', String(expanded));
+    };
+    const reset = () => display(desktop.matches && !compact);
+    reset();
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+        display(nav.hidden);
+        if (desktop.matches) {
+            compact = nav.hidden;
+            try { localStorage.setItem('arena-admin-sidebar', compact ? 'closed' : 'open'); } catch {}
+        }
+    });
+    desktop.addEventListener('change', reset);
+    document.addEventListener('click', event => {
+        document.querySelectorAll('.record-actions[open]').forEach(menu => {
+            if (!menu.contains(event.target)) menu.open = false;
+        });
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const menu = event.target.closest('.record-actions[open]');
+        if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+        else if (!desktop.matches && !nav.hidden) { display(false); toggle.focus(); }
+    });
+});

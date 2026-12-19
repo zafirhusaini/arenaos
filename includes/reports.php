@@ -207,7 +207,7 @@ function adminReport(): void
         echo '<p>'.e($summary).'</p>';
         if ($records) reportChart($type,$records);
         echo '<p class="report-print">Generated '.e(date('j M Y, g:i A')).'</p><div class="report-screen">';
-        table($titles,array_map(static fn($r)=>array_map('e',$r),pagination($records))); echo '</div><div class="report-print">';
+        table($titles,array_map(static fn($r)=>array_map('e',$r),pagination($records)),array_keys($titles)); echo '</div><div class="report-print">';
         table($titles,array_map(static fn($r)=>array_map('e',$r),$records)); echo '</div>'; return;
     }
     $m=$data['metrics'];

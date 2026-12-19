@@ -67,11 +67,27 @@ function badge(string $status): string
 {
     return '<span class="status status-'.e($status).'">'.e(label($status)).'</span>';
 }
-function table(array $titles, array $data): void
+function table(array $titles, array $data, array $sortKeys=[]): void
 {
     if (!$data) { emptyState('No records match this view.'); return; }
     echo '<div class="table-responsive panel" tabindex="0" role="region" aria-label="'.e(implode(', ',$titles)).'"><table class="table align-middle"><thead><tr>';
-    foreach ($titles as $title) echo '<th scope="col">'.e($title).'</th>';
+    foreach ($titles as $index=>$title) {
+        $key=$sortKeys[$index]??null;
+        if ($key===null) {
+            echo '<th scope="col">'.e($title).'</th>';
+            continue;
+        }
+        $report=($_GET['page']??'')==='admin-reports';
+        $order=$report?'column':'order';
+        $direction=$report?'sort':'direction';
+        $active=(string)($_GET[$order]??'')===(string)$key && in_array($_GET[$direction]??'',['asc','desc'],true);
+        $desc=$active && $_GET[$direction]==='desc';
+        $args=$_GET;
+        unset($args['page'],$args['p'],$args['export']);
+        $args[$order]=$key;
+        $args[$direction]=$active && !$desc?'desc':'asc';
+        echo '<th scope="col"'.($active?' aria-sort="'.($desc?'descending':'ascending').'"':'').'><a class="column-sort" href="'.e(url($_GET['page'],$args)).'">'.e($title).icon($active?($desc?'arrow-down':'arrow-up'):'arrow-up-down').'</a></th>';
+    }
     echo '</tr></thead><tbody>';
     foreach ($data as $values) {
         echo '<tr>';
@@ -91,10 +107,10 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(versionedAsset('css/arena.css'))?>">
     <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><?php if ($admin): ?><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><?php endif; ?><script defer src="<?=e(versionedAsset('js/arena.js'))?>"></script></head><body<?= $admin ? ' class="admin-page"' : '' ?>>
     <a href="#content" class="skip-link">Skip to content</a>
-    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php brand($admin ? 'admin' : ''); ?>
+    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php if ($admin): ?><button hidden class="shell-toggle" aria-controls="admin-navigation" aria-expanded="true" aria-label="Toggle sidebar"><?=icon('panel-left')?></button><?php endif; brand($admin ? 'admin' : ''); ?>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
-    if ($admin) echo '<span>Administrator workspace</span>';
+    if ($admin) echo '<span>Administration</span>';
     elseif (($user['role']??'')==='admin') { linkTo('admin','Dashboard'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
     else { linkTo('','Home'); linkTo('book','Book a Court'); linkTo('community','Find a Game'); linkTo('my-bookings','My Bookings'); }
     echo '</div><div class="nav-actions">';
@@ -111,13 +127,15 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[is_string($_GET['page']??null)?$_GET['page']:'']??'', 'customer/')?' class="container content"':'').'>';
         return;
     }
-    echo '<div class="container portal"><aside class="side" aria-label="Administrator navigation">';
+    echo '<div class="container portal"><aside id="admin-navigation" class="side" aria-label="Administrator navigation">';
     $groups=['Workspace'=>['admin'=>['layout-dashboard','Dashboard']], 'Management'=>['admin-facilities'=>['map-pin','Facilities'],'admin-sports'=>['activity','Sports'],'admin-formats'=>['users','Game Formats'],'admin-customers'=>['contact','Customers']], 'Operations'=>['admin-bookings'=>['calendar','Bookings'],'admin-payments'=>['wallet','Payments']], 'Analytics'=>['admin-reports'=>['chart-column','Reports']]];
     foreach ($groups as $group=>$items) {
         echo '<small>'.e($group).'</small>';
-        foreach ($items as $key=>[$symbol,$label]) echo '<a class="'.(($_GET['page']??'')===$key?'selected':'').'" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
+        foreach ($items as $key=>[$symbol,$label]) echo '<a '.(($_GET['page']??'')===$key?'aria-current="page"':'').' class="'.(($_GET['page']??'')===$key?'selected':'').'" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
     }
-    echo '</aside><main id="content">';
+    $page=$_GET['page']??'admin';
+    $current=isset($_GET['account']) && $page==='admin'?'Account settings':($page==='admin'?'Dashboard':($page==='admin-formats'?'Game formats':label(substr($page,6))));
+    echo '</aside><main id="content"><nav class="workspace-path" aria-label="Breadcrumb"><a href="'.e(url('admin')).'">Workspace</a>'.icon('chevron-right').'<span aria-current="page">'.e($current).'</span></nav>';
 }
 function layoutEnd(bool $portal): void
 {
