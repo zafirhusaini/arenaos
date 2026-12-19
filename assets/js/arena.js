@@ -120,10 +120,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const update = () => {
             clearInterval(timer);
             if (playing && !document.hidden) timer = setInterval(() => show((index + 1) % slides.length), 3000);
-            play.textContent = playing ? 'Pause' : 'Play';
+            if (play) play.textContent = playing ? 'Pause' : 'Play';
         };
-        dots.forEach((dot,i) => dot.addEventListener('click', () => { show(i); update(); }));
-        play.addEventListener('click', () => { playing = !playing; update(); });
+        dots.forEach((dot,i) => dot.addEventListener('click', () => { show(i); if (!play) playing = false; update(); }));
+        play?.addEventListener('click', () => { playing = !playing; update(); });
         motion.addEventListener('change', () => { playing = !motion.matches; update(); });
         document.addEventListener('visibilitychange',update); update();
     }
