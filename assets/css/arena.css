@@ -504,3 +504,15 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .metric-grid .metric strong { text-align:center; margin:auto 0; font-variant-numeric:tabular-nums; }
 .admin-page .metric-grid .metric span { font-size:.8rem; font-weight:600; }
 @media(max-width:600px) { .admin-page .admin-filter-toolbar { padding:0 .75rem .75rem; } .admin-page .admin-filter-toolbar>.admin-filter-heading { margin-inline:-.75rem; } }
+
+/* Keep primary record and reporting controls on one desktop row. */
+@media(min-width:1050px) {
+    .admin-page .admin-filter-toolbar { grid-template-columns:none; display:flex; flex-wrap:wrap; align-items:flex-end; gap:.6rem; }
+    .admin-page .admin-filter-toolbar>.admin-filter-heading { flex:0 0 calc(100% + 2rem); box-sizing:border-box; }
+    .admin-page .admin-filter-toolbar>.field { flex:1 1 0; min-width:0; }
+    .admin-page .admin-filter-toolbar>.admin-filter-actions { flex:0 0 auto; width:auto; padding:0; margin:0 0 0 auto; align-self:flex-end; }
+    .admin-page .admin-filter-toolbar>.admin-filter-actions .btn { min-width:0; white-space:nowrap; }
+    .admin-page .admin-filter-toolbar>.report-types { flex:0 0 100%; box-sizing:border-box; }
+    .admin-page .admin-filter-toolbar>h3 { flex:0 0 100%; margin:0; }
+    .admin-page .admin-filter-toolbar>.advanced { flex:0 0 100%; order:2; box-sizing:border-box; }
+}
