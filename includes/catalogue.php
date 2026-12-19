@@ -83,8 +83,7 @@ function catalogue(bool $community): void
     if ($community) playTabs('community');
     heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find Your Next Game':'Browse courts',$community?'Find players, join a shared game and split the court rental.':'Compare court rates and opening hours before checking availability.');
     if ($community) {
-        $counts=rows("SELECT sport_name,COUNT(*) AS game_count FROM vw_community_sessions WHERE ".JOINABLE." GROUP BY sport_name");
-        $counts=array_column($counts,'game_count','sport_name');
+        $counts=openGameCounts();
         echo '<section class="booking-discovery"><h2>What are you playing today?</h2><p class="muted">Choose a sport or explore all upcoming games.</p><div class="booking-sports">';
         foreach ($options as $id=>$name) {
             $params=['sport'=>$id,'date'=>$date,'time'=>$time,'budget'=>$budget,'spots'=>$spots?:'','sort'=>$sort];
@@ -149,8 +148,8 @@ function playHub(): void
         echo '<a class="card play-option" href="'.e(url($route)).'">'.sportImage($image).'<div class="card-body"><span class="play-option-icon">'.icon($symbol).'</span><h2>'.e($title).'</h2><p>'.e($description).'</p><span class="btn btn-ink">'.e($action).' '.icon('arrow-right').'</span></div></a>';
     }
     echo '</div><section class="play-explore"><h2>Explore Sports</h2><p class="muted">Find your favourite sport or try something new.</p><div class="booking-sports">';
-    $counts=array_column(rows("SELECT sport_name,COUNT(*) AS game_count FROM vw_community_sessions WHERE ".JOINABLE." GROUP BY sport_name"),'game_count','sport_name');
-    foreach (rows("SELECT s.sport_id,s.sport_name,COUNT(f.facility_id) AS facility_count,MIN(LEAST(f.off_peak_rate,f.peak_rate)) AS starting_rate FROM sports s LEFT JOIN facilities f ON f.sport_id=s.sport_id AND f.status='active' WHERE s.status='active' GROUP BY s.sport_id,s.sport_name ORDER BY s.sport_name") as $sport) {
+    $counts=openGameCounts();
+    foreach (sportDirectoryStats() as $sport) {
         $args=['sport'=>$sport['sport_id']];
         echo '<article class="card play-sport">'.sportImage($sport['sport_name']).'<div class="card-body"><h3>'.e($sport['sport_name']).'</h3><p class="muted">'.e($sport['facility_count']).' active courts · '.e($counts[$sport['sport_name']]??0).' open games</p>';
         if ($sport['starting_rate']!==null) echo '<p>From <strong>'.money($sport['starting_rate']).'/hr</strong></p>';
@@ -191,4 +190,29 @@ function helpCentre(): void
         echo '</section>';
     }
     echo '</div></div>';
+}
+
+function openGameCounts(): array
+{
+    $counts=[];
+    foreach (rows("SELECT * FROM vw_community_sessions WHERE ".JOINABLE) as $game) {
+        $name=$game['sport_name'];
+        $counts[$name]=($counts[$name]??0)+1;
+    }
+    return $counts;
+}
+function sportDirectoryStats(): array
+{
+    $stats=[];
+    foreach (sports() as $sport) {
+        $stats[$sport['sport_id']]=$sport+['facility_count'=>0,'starting_rate'=>null];
+    }
+    foreach (rows("SELECT f.*,s.sport_name FROM facilities f JOIN sports s USING(sport_id) WHERE f.status='active' AND s.status='active'") as $facility) {
+        $id=$facility['sport_id'];
+        if (!isset($stats[$id])) continue;
+        $stats[$id]['facility_count']++;
+        $rate=min($facility['off_peak_rate'],$facility['peak_rate']);
+        $stats[$id]['starting_rate']=$stats[$id]['starting_rate']===null?$rate:min($rate,$stats[$id]['starting_rate']);
+    }
+    return array_values($stats);
 }
