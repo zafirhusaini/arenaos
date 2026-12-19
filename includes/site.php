@@ -119,6 +119,7 @@ try {
             'facilities'=>catalogue(false),
             'community'=>catalogue(true),
             'play'=>playHub(),
+            'help'=>helpCentre(),
             'login'=>authPage(false),
             'register'=>authPage(true),
             'forbidden'=>heading('ACCESS RESTRICTED','This page is unavailable to your account'),
