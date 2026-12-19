@@ -80,7 +80,7 @@ function catalogue(bool $community): void
     if ($time!=='') bookingTime('2000-01-01',$time);
     $options = [0=>'All sports']+array_column(sports(),'sport_name','sport_id');
     echo '<div class="container content">';
-    heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find a Game':'Browse courts',$community?'Find a shared game by sport, time and estimated cost per spot.':'Compare court rates and opening hours before checking availability.');
+    heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find a Game':'Browse courts',$community?'Browse upcoming community games or filter by sport, time and estimated cost per spot.':'Compare court rates and opening hours before checking availability.');
     echo '<form method="get" class="panel filter-grid">';
     hidden('page',$community?'community':'facilities'); selectField('Sport','sport',$options,$sport);
     if ($community) { field('Date','date','date',$date,false); field('Starts at or after','time','time',$time,false); field('Max. cost per spot (RM)','budget','number',$budget,false); field('Minimum open spots','spots','number',$spots?:'',false); }
@@ -103,7 +103,11 @@ function catalogue(bool $community): void
             WHERE f.status='active' AND s.status='active' AND (?=0 OR f.sport_id=?) AND f.facility_name LIKE ?
             ORDER BY ".($sort==='price'?'off_peak_rate, ':'')."facility_name LIMIT 100",[$sport,$sport,'%'.$search.'%']);
     }
-    if (!$data) emptyState($community?'No open games match your filters. Try a different date or sport.':'No courts match your filters. Try another sport or court name.');
+    if ($community) {
+        $filtered = $sport || $date!=='' || $time!=='' || $budget!=='' || $spots;
+        echo '<div class="section-head"><h2>'.($filtered?'Matching community games':'Upcoming community games').'</h2></div>';
+        if (!$data) emptyState($filtered?'No open games match your filters. Try clearing or changing your filters.':'No upcoming games are open for joining yet. Create a community game to get started.');
+    } elseif (!$data) emptyState('No courts match your filters. Try another sport or court name.');
     echo '<div class="card-grid">';
     foreach ($data as $item) $community?sessionCard($item):facilityCard($item);
     echo '</div></div>';
