@@ -76,6 +76,7 @@ function bookingTime(string $date,string $time): DateTimeImmutable
 }
 function bookPage(): void
 {
+    playTabs('book');
     heading('COURT BOOKINGS','Book Your Next Game','Choose your sport, pick your time and find the right court.');
     $sportOptions=array_column(sports(),'sport_name','sport_id');
     $selectedSport=(string)($_GET['sport']??array_key_first($sportOptions));
