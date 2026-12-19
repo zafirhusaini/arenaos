@@ -80,9 +80,8 @@ function bookPage(): void
     $sportOptions=array_column(sports(),'sport_name','sport_id');
     $formats=rows("SELECT g.format_id,g.sport_id, CONCAT(s.sport_name,' · ',g.format_name,' (',g.target_players,' players, min ',g.min_players,')') AS name
         FROM game_formats g JOIN sports s USING(sport_id) WHERE g.status='active' AND s.status='active' ORDER BY s.sport_name,g.format_name");
-    echo '<ol class="steps"><li>Choose a time</li><li>Review courts</li><li>Simulate payment</li><li>View receipt</li></ol>';
     echo '<form method="get" class="panel filter-grid" data-booking data-formats="'.e(json_encode(array_column($formats,'sport_id','format_id'))).'">';
-    echo '<p class="guide">Private courts · 15 minutes to 14 days ahead. Community games · 3 hours to 3 days ahead. Times are Malaysian (MYT).</p>';
+    echo '<p class="guide">Times are in Malaysia (MYT). <span data-private-window>Book private courts 15 minutes to 14 days ahead.</span> <span data-community-window>Create community games 3 hours to 3 days ahead.</span></p>';
     hidden('page','book'); hidden('search','1');
 
     selectField('Booking type','type',['private'=>'Private booking','community'=>'Community session'],$_GET['type']??'private');
@@ -98,9 +97,10 @@ function bookPage(): void
     echo '<p class="guide">Include yourself and any guests. AutoFlex recommends the lowest eligible rental. <span data-shared-help>Community games recruit until filled or 90 minutes before play. You pay only your share.</span></p>';
     cta('Find available courts','btn btn-ink'); echo '</form>';
     if (!isset($_GET['search'])) return;
-    try { $results=bookingQuote($_GET); } catch (DomainException $ex) { http_response_code(400); echo '<p role="alert" class="alert alert-warning">'.e($ex->getMessage()).'</p>'; return; }
-    if (!$results) { emptyState('No eligible court is available for these details. Try a different time or budget.'); return; }
-    echo '<section id="offers"><h2>Review available courts</h2><p>Up to 30 offers · review by '.e(date('g:i:s A',time()+300)).' MYT. Courts are reserved only after payment.</p><div class="card-grid">';
+    echo '<section id="offers" tabindex="-1" aria-label="Court search results">';
+    try { $results=bookingQuote($_GET); } catch (DomainException $ex) { http_response_code(400); echo '<p role="alert" class="alert alert-warning">'.e($ex->getMessage()).'</p></section>'; return; }
+    if (!$results) { emptyState('No eligible court is available for these details. Try a different time or budget.'); echo '</section>'; return; }
+    echo '<h2>Available courts</h2><p>Review by '.e(date('g:i:s A',time()+300)).' MYT. Your court is reserved after you confirm the simulated payment.</p><div class="card-grid">';
     foreach ($results as $f) {
         $quote=saveQuote('create',$f);
         echo '<article class="card offer">'.sportImage($f['sport_name']).'<div class="card-body">';
@@ -143,7 +143,7 @@ function joinPage(int $id): void
     $spots=filter_var($_GET['spots'],FILTER_VALIDATE_INT);
     if (!$spots || $spots<1 || $spots>$session['remaining_spots']) { emptyState('Enter a spot count within the available spaces.'); return; }
     $fee=joinFee($session,$spots);
-    if ($fee<=0) { emptyState('A valid joining fee is unavailable.'); return; }
+    if ($fee<=0) { emptyState('We could not calculate a joining fee. Try again or choose a different game.'); return; }
     $quote=saveQuote('join',['id'=>$id,'spots'=>$spots,'fee'=>$fee]);
     echo '<div class="panel"><h2>'.money($fee).'</h2><p>Simulated payment for '.e($spots).' spot(s). Quote valid for five minutes.</p>';
     paymentForm($quote,$session['start_datetime'],$fee); echo '</div>';

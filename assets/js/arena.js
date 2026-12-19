@@ -28,20 +28,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const refresh = async () => {
             request?.abort();
             request = new AbortController();
-            courts.replaceChildren(new Option('Any eligible facility', ''));
+            const selected = courts.value || courts.dataset.selected;
+            courts.disabled = true;
             feedback.textContent = 'Loading facilities…';
             try {
                 const query = new URLSearchParams({sport: sport.value});
                 const response = await fetch(courts.dataset.courtList + '?' + query, {signal: request.signal});
                 if (!response.ok) throw new Error();
                 const result = await response.json();
+                courts.replaceChildren(new Option('Any eligible facility', ''));
                 for (const facility of result.data) {
                     courts.add(new Option(facility.facility_name, facility.facility_id, false,
-                        String(facility.facility_id) === courts.dataset.selected));
+                        String(facility.facility_id) === selected));
                 }
+                courts.dataset.selected = '';
+                courts.disabled = false;
                 feedback.textContent = result.data.length ? '' : 'No active facilities for this sport.';
             } catch (error) {
-                if (error.name !== 'AbortError') feedback.textContent = 'Court preferences unavailable. You can still search.';
+                if (error.name !== 'AbortError') {
+                    courts.replaceChildren(new Option('Any eligible facility', ''));
+                    courts.disabled = false;
+                    feedback.textContent = 'Court preferences unavailable. You can still search.';
+                }
             }
         };
         sport.addEventListener('change', refresh);
@@ -123,6 +131,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const sync = () => {
             const shared = type.value === 'community';
             booking.querySelector('[data-shared-help]').hidden = !shared;
+            booking.querySelector('[data-community-window]').hidden = !shared;
+            booking.querySelector('[data-private-window]').hidden = shared;
             format.closest('label').hidden = !shared;
             format.required = shared;
             format.disabled = !shared;
@@ -137,6 +147,8 @@ document.addEventListener('DOMContentLoaded', () => {
         booking.addEventListener('input', sync);
         sync();
     }
+    const offers = document.querySelector('#offers');
+    if (offers && !document.querySelector('.message [role=alert]')) offers.focus();
     document.querySelectorAll('form[method=get]').forEach(form => {
         form.addEventListener('input', () => {
             const review = document.querySelector('#offers, form:has([name="action"][value="confirm"]), form:has([name="action"][value="cancel"])');
