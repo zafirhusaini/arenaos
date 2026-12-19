@@ -135,3 +135,25 @@ function catalogue(bool $community): void
     foreach ($data as $item) $community?sessionCard($item):facilityCard($item);
     echo '</div></div>';
 }
+
+function playHub(): void
+{
+    echo '<div class="container content play-hub">';
+    heading('PLAY YOUR WAY','Ready to play?','Book your own court or connect with other players. Your next game starts here.');
+    echo '<div class="play-options">';
+    foreach ([
+        ['book','Book a Court','Your court, your time, your game. Reserve a space for your next session.','Find a Court','calendar-check','Badminton'],
+        ['community','Find a Game','Meet other players, discover open games and join a session that suits you.','Explore Games','users','Futsal']
+    ] as [$route,$title,$description,$action,$symbol,$image]) {
+        echo '<a class="card play-option" href="'.e(url($route)).'">'.sportImage($image).'<div class="card-body"><span class="play-option-icon">'.icon($symbol).'</span><h2>'.e($title).'</h2><p>'.e($description).'</p><span class="btn btn-ink">'.e($action).' '.icon('arrow-right').'</span></div></a>';
+    }
+    echo '</div><section class="play-explore"><h2>Explore Sports</h2><p class="muted">Find your favourite sport or try something new.</p><div class="booking-sports">';
+    $counts=array_column(rows("SELECT sport_name,COUNT(*) AS game_count FROM vw_community_sessions WHERE ".JOINABLE." GROUP BY sport_name"),'game_count','sport_name');
+    foreach (rows("SELECT s.sport_id,s.sport_name,COUNT(f.facility_id) AS facility_count,MIN(LEAST(f.off_peak_rate,f.peak_rate)) AS starting_rate FROM sports s LEFT JOIN facilities f ON f.sport_id=s.sport_id AND f.status='active' WHERE s.status='active' GROUP BY s.sport_id,s.sport_name ORDER BY s.sport_name") as $sport) {
+        $args=['sport'=>$sport['sport_id']];
+        echo '<article class="card play-sport">'.sportImage($sport['sport_name']).'<div class="card-body"><h3>'.e($sport['sport_name']).'</h3><p class="muted">'.e($sport['facility_count']).' active courts · '.e($counts[$sport['sport_name']]??0).' open games</p>';
+        if ($sport['starting_rate']!==null) echo '<p>From <strong>'.money($sport['starting_rate']).'/hr</strong></p>';
+        echo '<div class="play-sport-actions">'; linkTo('book','Book a Court','btn btn-ink',$args); linkTo('community','Find a Game','btn btn-outline-secondary',$args); echo '</div></div></article>';
+    }
+    echo '</div></section></div>';
+}
