@@ -137,3 +137,31 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 @media (min-width:992px) {
     [data-booking] .field:has([name=format]):not([hidden]) { grid-column: span 2; }
 }
+
+@media screen {
+    .admin-page {
+        --admin-header-height: 76px;
+        --admin-sidebar-offset: calc(var(--admin-header-height) + 1rem);
+    }
+
+    .admin-page > .top {
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+    }
+
+    .admin-page main [id],
+    .admin-page main :focus-visible,
+    .admin-page main#content {
+        scroll-margin-top: var(--admin-sidebar-offset);
+    }
+}
+
+@media screen and (min-width: 992px) {
+    .admin-page .portal > .side {
+        position: sticky;
+        top: var(--admin-sidebar-offset);
+        max-height: calc(100dvh - var(--admin-sidebar-offset) - 1rem);
+        overflow-y: auto;
+    }
+}
