@@ -8,7 +8,7 @@ function linkTo(string $page, string $label, string $class = '', array $args = [
         } elseif (isset($args['facility'])) {
             $page='admin-facilities'; $args=['id'=>$args['facility'],'view'=>1]; $label='Court details';
         } else {
-            $page='admin'; $args=[]; $label='Dashboard';
+            $page='admin'; $args=[]; $label='Overview';
         }
     }
     $current=$page===($_GET['page']??'') && !$args?' aria-current="page"':'';
@@ -115,14 +115,14 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
-    elseif (($user['role']??'')==='admin') { linkTo('admin','Dashboard'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
+    elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
     else { linkTo('','Home'); linkTo('book','Book a Court'); linkTo('community','Find a Game'); linkTo('my-bookings','My Bookings'); }
     echo '</div><div class="nav-actions">';
     if ($user) {
         if ($user['role']==='customer') echo '<a class="notification-link" aria-label="Notifications" data-notifications="'.e(url().'api/notifications.php').'" href="'.e(url('notifications')).'">'.icon('bell').'<span data-unread></span></a>';
         echo '<div class="dropdown"><button class="btn btn-line-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">'.icon('circle-user-round').'</button><div class="dropdown-menu dropdown-menu-end"><strong class="dropdown-header">'.e($user['full_name']).'</strong>';
         if ($user['role']==='admin') echo '<a class="dropdown-item" href="'.e(url('admin',['account'=>1])).'">'.icon('settings').' Account Settings</a>';
-        $options=$user['role']==='admin'?['admin'=>['layout-dashboard','Dashboard']]:['profile'=>['settings','Settings'],'my-bookings'=>['calendar','My Bookings'],'payments'=>['receipt','Payments & Receipts']];
+        $options=$user['role']==='admin'?['admin'=>['layout-dashboard','Overview']]:['profile'=>['settings','Settings'],'my-bookings'=>['calendar','My Bookings'],'payments'=>['receipt','Payments & Receipts']];
         foreach ($options as $key=>[$symbol,$label]) echo '<a class="dropdown-item" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
         echo '<form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token()); echo '<button class="dropdown-item">'.icon('log-out').' Sign out</button></form></div></div>';
     } else { linkTo('login','Sign in','btn btn-line-light'); linkTo('register','Register','btn btn-lime'); }
@@ -132,13 +132,14 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         return;
     }
     echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title">Management console</div>';
-    $groups=['Workspace'=>['admin'=>['layout-dashboard','Dashboard']], 'Management'=>['admin-facilities'=>['map-pin','Facilities'],'admin-sports'=>['activity','Sports'],'admin-formats'=>['users','Game Formats'],'admin-customers'=>['contact','Customers']], 'Operations'=>['admin-bookings'=>['calendar','Bookings'],'admin-payments'=>['wallet','Payments']], 'Analytics'=>['admin-reports'=>['chart-column','Reports']]];
-    foreach ($groups as $group=>$items) {
-        echo '<small>'.e($group).'</small>';
-        foreach ($items as $key=>[$symbol,$label]) echo '<a '.(($_GET['page']??'')===$key?'aria-current="page"':'').' class="'.(($_GET['page']??'')===$key?'selected':'').'" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
-    }
+    $items=['admin'=>['layout-dashboard','Overview'],'admin-bookings'=>['calendar','Booking'],'admin-facilities'=>['map-pin','Facility'],'admin-customers'=>['users','Customer'],'admin-payments'=>['wallet','Payment'],'admin-reports'=>['chart-column','Reports']];
     $page=$_GET['page']??'admin';
-    $current=isset($_GET['account']) && $page==='admin'?'Account settings':($page==='admin'?'Dashboard':($page==='admin-formats'?'Game formats':label(substr($page,6))));
+    $section=in_array($page,['admin-sports','admin-formats'],true)?'admin-facilities':$page;
+    foreach ($items as $key=>[$symbol,$label]) {
+        $selected=$section===$key;
+        echo '<a'.($page===$key?' aria-current="page"':($selected?' aria-current="location"':'')).' class="'.($selected?'selected':'').'" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
+    }
+    $current=isset($_GET['account']) && $page==='admin'?'Account settings':($items[$page][1]??($page==='admin-formats'?'Game Formats':label(substr($page,6))));
     echo '</nav></aside><main id="content" tabindex="-1"><nav class="workspace-path" aria-label="Breadcrumb"><a href="'.e(url('admin')).'">Workspace</a>'.icon('chevron-right').'<span aria-current="page">'.e($current).'</span></nav>';
 }
 function layoutEnd(bool $portal): void

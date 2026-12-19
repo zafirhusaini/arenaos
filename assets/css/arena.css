@@ -354,3 +354,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 @media screen and (max-width:520px) {
     .admin-page .admin-filter-actions .btn { flex:0 1 auto; min-width:0; max-width:100%; }
 }
+
+/* Simplified six-section admin navigation */
+.admin-page .admin-nav { gap:.4rem; }
+.admin-page .admin-nav-title { margin-bottom:.65rem; }
+.admin-page .admin-nav > a { min-height:48px; }
+.admin-page .facility-tabs { margin-top:0; margin-bottom:1.25rem; }

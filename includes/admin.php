@@ -2,14 +2,21 @@
 function adminPage(string $page): void
 {
     $title=label(str_replace('admin-','',$page));
-    $titles=['admin'=>'Dashboard','admin-formats'=>'Game Formats'];
+    $titles=['admin'=>'Overview','admin-bookings'=>'Booking','admin-facilities'=>'Facility','admin-customers'=>'Customer','admin-payments'=>'Payment','admin-formats'=>'Game Formats'];
     $descriptions=['admin'=>'Bookings, collections and system status.','admin-facilities'=>'Manage court availability, rates and operating hours.','admin-sports'=>'Manage sports offered at the centre.','admin-formats'=>'Configure player requirements by sport.','admin-bookings'=>'Review reservations and their participants.','admin-customers'=>'Manage customer accounts and booking history.','admin-payments'=>'Review simulated transactions and settlement.','admin-reports'=>'Generate, print and export operational reports.'];
     heading('ADMINISTRATOR',$titles[$page]??$title,$descriptions[$page]??'');
+    if (in_array($page,['admin-facilities','admin-sports','admin-formats'],true)) {
+        echo '<nav class="admin-tabs facility-tabs" aria-label="Facility management">';
+        foreach (['admin-facilities'=>'Facilities','admin-sports'=>'Sports','admin-formats'=>'Game Formats'] as $route=>$name) {
+            echo '<a'.($route===$page?' aria-current="page"':'').' href="'.e(url($route)).'">'.e($name).'</a>';
+        }
+        echo '</nav>';
+    }
     switch ($page) {
         case 'admin':
             if (!isset($_GET['account'])) {
                 echo '<nav class="admin-shortcuts" aria-label="Quick actions">';
-                foreach (['admin-bookings'=>['calendar','Bookings','Review reservations'],'admin-facilities'=>['map-pin','Facilities','Manage courts'],'admin-payments'=>['wallet','Payments','Review transactions'],'admin-reports'=>['chart-column','Reports','Explore performance']] as $route=>[$symbol,$name,$hint]) {
+                foreach (['admin-bookings'=>['calendar','Booking','Review reservations'],'admin-facilities'=>['map-pin','Facility','Manage courts'],'admin-payments'=>['wallet','Payment','Review transactions'],'admin-reports'=>['chart-column','Reports','Explore performance']] as $route=>[$symbol,$name,$hint]) {
                     echo '<a href="'.e(url($route)).'">'.icon($symbol).'<span><strong>'.e($name).'</strong><small>'.e($hint).'</small></span>'.icon('chevron-right').'</a>';
                 }
                 echo '</nav>';
