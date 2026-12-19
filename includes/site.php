@@ -66,12 +66,10 @@ try {
                 flash('Profile updated.');
                 go('admin',['account'=>1]);
             }
-            if ($action==='facility-delete') {
-                $id=positive($_POST['id']??0);
-                $statement=db()->prepare('DELETE FROM facilities WHERE facility_id=? AND NOT EXISTS (SELECT 1 FROM bookings WHERE facility_id=?)');
-                $statement->execute([$id,$id]);
-                if (!$statement->rowCount()) throw new DomainException('Facility is referenced or unavailable.');
-                flash('Facility deleted.'); go('admin-facilities');
+            if ($action==='master-delete' || $action==='facility-delete') {
+                $kind=$action==='facility-delete'?'facilities':(string)($_POST['kind']??'');
+                deleteMaster($kind,positive($_POST['id']??0));
+                flash('Record permanently deleted.'); go('admin-'.$kind);
             }
             if ($action==='master-state') {
                 $kind=(string)($_POST['kind']??'');
