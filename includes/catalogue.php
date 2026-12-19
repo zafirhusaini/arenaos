@@ -158,3 +158,37 @@ function playHub(): void
     }
     echo '</div></section></div>';
 }
+
+function helpCentre(): void
+{
+    echo '<div class="container content help-centre">';
+    heading('CUSTOMER SUPPORT','How can we help?','Find answers about court bookings, community games and your ArenaOS account.');
+    $groups=[
+        ['calendar-check','Court bookings',[
+            ['How do I book a court?','Open Play, choose Book a Court, select your sport and session details, then compare eligible courts. Sign in to continue with your reservation.'],
+            ['How does AutoFlex work?','AutoFlex recommends the lowest-priced eligible court based on your schedule, group and preferences. You can also choose a preferred facility.'],
+            ['When can I book?','Private sessions can be booked from 15 minutes to 14 days ahead, subject to availability and operating hours.']
+        ],'book','Find a Court'],
+        ['users','Community games',[
+            ['How do I join a game?','Open Find a Game, browse upcoming sessions and choose an available player spot. Sign in to continue.'],
+            ['How is the rental shared?','Community games split the court rental across player spots. Review your estimated share before confirming.'],
+            ['What happens if a game is not filled?','When recovery automation is enabled, eligible games may receive alternative arrangements. Check your notifications for updates.']
+        ],'community','Explore Games'],
+        ['receipt','Payments and bookings',[
+            ['Are payments real?','ArenaOS uses simulated payments. Review the displayed cost before confirming your reservation.'],
+            ['Where can I manage my reservations?','Sign in and open My Bookings to review your reservations and available actions.'],
+            ['Can I cancel a booking?','Open the relevant reservation in My Bookings to see the actions available under its current status and booking rules.']
+        ],'my-bookings','My Bookings'],
+        ['circle-user-round','Your account',[
+            ['How do I create an account?','Choose Create account and complete the registration form.'],
+            ['How do I sign in?','Use your registered email address and password. If you cannot access your account, check your details or contact the centre.']
+        ],'login','Sign in']
+    ];
+    echo '<div class="help-grid">';
+    foreach ($groups as [$symbol,$title,$questions,$route,$action]) {
+        echo '<section class="panel help-topic"><h2>'.icon($symbol).' '.e($title).'</h2>';
+        foreach ($questions as [$question,$answer]) echo '<details><summary>'.e($question).'</summary><p>'.e($answer).'</p></details>';
+        linkTo($route,$action,'btn btn-ink'); echo '</section>';
+    }
+    echo '</div></div>';
+}
