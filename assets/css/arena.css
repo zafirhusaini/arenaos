@@ -251,7 +251,19 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
     .admin-page .portal > .side { align-content:start; }
 }
 @media screen and (min-width:992px) {
+    .admin-page { --admin-sidebar-width:208px; }
+    .admin-page .portal {
+        display:block;
+        min-height:calc(100dvh - var(--admin-header-height));
+    }
+    .admin-page:not(.sidebar-closed) .portal {
+        padding-left:calc(var(--admin-sidebar-width) + clamp(1rem,2.4vw,2.8rem));
+    }
     .admin-page .portal > .side {
+        position:fixed;
+        left:0;
+        width:var(--admin-sidebar-width);
+        z-index:1015;
         top:var(--admin-header-height);
         height:calc(100dvh - var(--admin-header-height));
         max-height:none;
