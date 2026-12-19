@@ -684,3 +684,10 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .danger-requirements li small { display:block; color:#52645a; }
 .admin-page .danger-requirements .requirement-met > svg { color:#28633f; }
 .admin-page .danger-requirements .requirement-unmet > svg { color:#925b00; }
+
+.admin-page .danger-policy-button { display:inline-flex; align-items:center; gap:.4rem; border:0; background:transparent; color:#425b4b; padding:.25rem 0; font:inherit; cursor:pointer; }
+.admin-page .danger-policy-button:hover { text-decoration:underline; }
+.admin-page .danger-policy-button:focus-visible { outline:2px solid #315f9b; outline-offset:3px; }
+.admin-page .danger-policy-button svg { width:16px; height:16px; }
+.admin-page .danger-policy-states { display:grid; grid-template-columns:auto 1fr; gap:.6rem .8rem; align-items:start; font-size:.875rem; }
+.admin-page .danger-policy-states dd { margin:0; }
