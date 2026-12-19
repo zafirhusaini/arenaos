@@ -822,3 +822,14 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
  .customer-booking-card .btn,.customer-review .btn {width:100%}
  .customer-booking-tabs .btn {flex:1 1 40%}
 }
+
+.checkout-grid {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.25rem;align-items:start;margin:1.5rem auto 2rem;max-width:1050px}
+.checkout-grid h2,.checkout-result h2 {font-size:1.35rem;margin-bottom:1rem}
+.checkout-summary .sport-photo {height:180px;width:100%;object-fit:cover;border-radius:8px;margin-bottom:1rem}
+.checkout-summary dt {color:#53645a;font-size:.9rem}
+.checkout-summary dd {margin-bottom:.8rem;font-weight:600}
+.checkout-total {font-size:2rem;font-weight:750;letter-spacing:-.035em}
+.checkout-payment form .btn {width:100%;min-height:46px}
+.checkout-result {max-width:760px;margin:1.5rem auto 2rem}
+.checkout-reference {overflow-wrap:anywhere}
+@media(max-width:767px){.checkout-grid{grid-template-columns:1fr}.checkout-summary .sport-photo{height:140px}}
