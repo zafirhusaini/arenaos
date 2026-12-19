@@ -9,25 +9,25 @@ function credentials(string $action): never
 {
     $email = strtolower(trim((string)($_POST['email']??'')));
     $password = (string)($_POST['password']??'');
-    if (strlen($password)>72 && $action==='login') throw new DomainException('Email or password is incorrect, or your account is unavailable.');
+    if (strlen($password)>72 && $action==='login') throw new DomainException('Unable to sign in. Check your email and password or contact the centre.');
     if (!filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>150) fieldError('email','Enter a valid email address.');
-    if (($_SESSION['login_retry']??0)>time()) throw new DomainException('Wait a few seconds before trying again.');
+    if (($_SESSION['login_retry']??0)>time()) throw new DomainException('Please wait a few seconds, then try again.');
     if ($action==='register') {
         if ($password!==($_POST['confirm_password']??'')) fieldError('confirm_password','Passwords must match.');
         $name=trim((string)($_POST['name']??''));
-        if ($name==='' || strlen($name)>100) fieldError('name','Enter your name using up to 100 bytes.');
-        if (strlen($password)<12 || strlen($password)>72) fieldError('password','Use 12 to 72 bytes for the password.');
+        if ($name==='' || strlen($name)>100) fieldError('name','Enter your full name (up to 100 bytes).');
+        if (strlen($password)<12 || strlen($password)>72) fieldError('password','Choose a password between 12 and 72 bytes.');
         try {
             rows("INSERT INTO users(full_name,email,password_hash,role,status) VALUES(?,?,?,'customer','active')",[$name,$email,password_hash($password,PASSWORD_DEFAULT)]);
         } catch (PDOException $ex) {
-            if (($ex->errorInfo[1]??0)===1062) fieldError('email','An account already uses this email.');
+            if (($ex->errorInfo[1]??0)===1062) fieldError('email','This email is already registered. Sign in instead.');
             throw $ex;
         }
     }
     $user=row("SELECT user_id,password_hash,role,status FROM users WHERE email=?",[$email]);
     if (!$user || !password_verify($password,$user['password_hash']) || $user['status']!=='active') {
         $_SESSION['login_retry']=time()+3;
-        throw new DomainException('Email or password is incorrect, or your account is unavailable.');
+        throw new DomainException('Unable to sign in. Check your email and password or contact the centre.');
     }
     $next=$_SESSION['after_login']??null;
     session_regenerate_id(true);
@@ -38,17 +38,17 @@ function credentials(string $action): never
 function authPage(bool $register): void
 {
     echo '<div class="container content auth"><div class="panel">';
-    heading('ARENAOS ACCOUNT',$register?'Create your account':'Welcome back');
+    heading('ARENAOS ACCOUNT',$register?'Create your ArenaOS account':'Sign in to ArenaOS');
     formOpen($register?'register':'login','stack');
     if ($register) field('Full name','name','text',$_POST['name']??'',true,['autocomplete'=>'name']);
     field('Email address','email','email',$_POST['email']??'',true,['autocomplete'=>'username']);
     if ($register) {
         field('Password (12–72 bytes)','password','password','',true,['autocomplete'=>'new-password']);
         field('Confirm password','confirm_password','password');
-        echo '<small>Use a long, unique passphrase. Some characters count as more than one byte.</small>';
+        echo '<small>Choose a unique passphrase. Some characters use more than one byte.</small>';
     } else field('Password','password','password');
     cta($register?'Create account':'Sign in'); echo '</form><p class="auth-toggle">';
-    $register?linkTo('login','Already registered? Sign in'):linkTo('register','New to ArenaOS? Create an account');
+    $register?linkTo('login','Already have an account? Sign in'):linkTo('register','New to ArenaOS? Create an account');
     echo '</p></div></div>';
 }
 
