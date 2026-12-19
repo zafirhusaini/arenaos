@@ -24,18 +24,33 @@ function dangerUnlock(): never
     // Account-scoped, cross-session throttle using a private local file and exclusive lock.
     $dir=sys_get_temp_dir().'/arenaos-danger-'.hash('sha256',__DIR__);
     if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) throw new DomainException('Verification temporarily unavailable.');
-    if (is_link($dir) || (fileperms($dir)&0077)!==0 || (function_exists('posix_geteuid') && fileowner($dir)!==posix_geteuid())) throw new DomainException('Verification temporarily unavailable.');
+    // Windows reports synthetic POSIX mode bits; its temporary directory uses ACLs.
+    // Keep the strict owner/mode checks on Unix and require a writable real directory everywhere.
+    if (is_link($dir) || !is_dir($dir) || !is_writable($dir)
+        || (PHP_OS_FAMILY!=='Windows' && ((fileperms($dir)&0077)!==0
+            || (function_exists('posix_geteuid') && fileowner($dir)!==posix_geteuid())))) {
+        dangerAudit('rate_directory_unavailable',$uid);
+        throw new DomainException('Verification temporarily unavailable.');
+    }
     $file=$dir.'/'.$uid.'.rate';
     if (is_link($file)) throw new DomainException('Verification temporarily unavailable.');
     $old=umask(0077); $fp=fopen($file,'c+'); umask($old);
-    if (!$fp || !flock($fp,LOCK_EX)) throw new DomainException('Verification temporarily unavailable.');
+    if (!$fp || !flock($fp,LOCK_EX)) {
+        if ($fp) fclose($fp);
+        dangerAudit('rate_lock_unavailable',$uid);
+        throw new DomainException('Verification temporarily unavailable.');
+    }
     try {
         $attempts=json_decode(stream_get_contents($fp),true)?:[];
         $attempts=array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>time()-300));
         if (count($attempts)>=5) { dangerAudit('rate_limited',$uid); throw new DomainException('Too many attempts. Try again in five minutes.'); }
         $attempts[]=time();
         rewind($fp); ftruncate($fp,0);
-        if (fwrite($fp,json_encode($attempts))===false || !fflush($fp)) throw new DomainException('Verification temporarily unavailable.');
+        $encoded=json_encode($attempts,JSON_THROW_ON_ERROR);
+        if (fwrite($fp,$encoded)!==strlen($encoded) || !fflush($fp)) {
+            dangerAudit('rate_write_failed',$uid);
+            throw new DomainException('Verification temporarily unavailable.');
+        }
         $password=(string)($_POST['password']??'');
         if (strlen($password)>72 || !password_verify($password,$account['password_hash'])) {
             dangerAudit('verification_failed',$uid); fieldError('password','Current password is incorrect.');
