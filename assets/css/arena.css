@@ -450,7 +450,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .overview-period-fields input { min-height:40px; max-width:100%; border:1px solid #b7c7bc; border-radius:8px; padding:.45rem .65rem; background:white; color:#24352c; }
 .overview-period-fields input[name="overview_year"] { width:110px; }
 
-/* Center overview KPI icons, labels and values consistently. */
-.admin-page .overview-kpi { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:.4rem; min-height:116px; border-left:1px solid var(--admin-border); border-top:3px solid var(--tone,#36754B); }
-.admin-page .overview-kpi span { line-height:1.3; }
-.admin-page .overview-kpi strong { max-width:100%; overflow-wrap:anywhere; }
+/* Compact KPI cards: label top-left, icon top-right, value centered below. */
+.admin-page .overview-kpi { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto 1fr; align-items:start; gap:.35rem .5rem; min-height:100px; padding:.65rem .8rem; text-align:left; border-left:1px solid var(--admin-border); border-top:3px solid var(--tone,#36754B); }
+.admin-page .overview-kpi span { grid-column:1; grid-row:1; align-self:center; line-height:1.3; font-weight:600; }
+.admin-page .overview-kpi svg { grid-column:2; grid-row:1; justify-self:end; padding:5px; }
+.admin-page .overview-kpi strong { grid-column:1/-1; grid-row:2; align-self:center; justify-self:center; text-align:center; font-size:clamp(1.35rem,2vw,1.9rem); max-width:100%; overflow-wrap:anywhere; }
+@media(max-width:600px) { .admin-page .overview-kpi { padding:.55rem .65rem; min-height:96px; } }
