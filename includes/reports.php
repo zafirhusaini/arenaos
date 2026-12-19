@@ -220,9 +220,12 @@ function overviewDashboard(array $data): void
     $won=$states['recovered']??0;
     $resolved=$won+($states['failed']??0);
     $open=($states['financial_offer']??0)+($states['player_search']??0);
-    echo '<section class="overview-dashboard" aria-label="Overview dashboard"><header class="overview-header"><div><h1>Overview</h1><p class="muted">Performance at a glance · MYT</p></div>';
+    echo '<section class="overview-dashboard" aria-label="Overview dashboard"><header class="overview-header"><div><strong>Reporting period</strong><p class="muted">'.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div>';
     echo '<form method="get" class="overview-period">'; hidden('page','admin');
-    foreach (array_intersect_key($_GET,array_flip(['sport','facility','status'])) as $key=>$value) hidden($key,$value);
+    selectField('Sport','sport',[''=>'All sports']+array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id'),$_GET['sport']??'');
+    selectField('Facility','facility',[''=>'All facilities']+array_column(rows('SELECT facility_id,facility_name FROM facilities ORDER BY facility_name'),'facility_name','facility_id'),$_GET['facility']??'');
+    $statuses=['pending_payment','forming','at_risk','confirmed','completed','expired','cancelled'];
+    selectField('Booking status','status',[''=>'All statuses']+array_combine($statuses,array_map('label',$statuses)),$_GET['status']??'');
     selectField('Period','period',PERIODS,$_GET['period']??(isset($_GET['from'])?'custom':'all'));
     field('From','from','date',$data['range'][0]); field('To','to','date',$data['range'][1]);
     adminFilterActions('admin'); echo '</form></header>';
@@ -237,15 +240,38 @@ function overviewDashboard(array $data): void
         ['x-circle','Cancelled',$m['Cancelled'],'admin-bookings'],
         ['rotate-ccw','Refunds',money($m['Refunds RM']),'admin-payments'],
     ];
-    foreach ($cards as [$symbol,$name,$value,$route]) echo '<a class="overview-kpi" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
+    foreach ($cards as $i=>[$symbol,$name,$value,$route]) echo '<a class="overview-kpi tone-'.['blue','purple','teal','purple','green','green','red','amber'][$i].'" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
     echo '</div><div class="overview-charts">';
-    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Facility utilization (%)','Recorded community recovery status'=>'Recovery outcomes'];
+    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Estimated facility utilization (%)','Recorded community recovery status'=>'Recovery outcomes'];
     foreach ($charts as $key=>$title) {
         $series=$data['charts'][$key];
         $type=str_contains($key,'by month')?'line':($key==='Booking status'?'doughnut':'bar');
-        chart($title,$series,$type);
+        $options=match($key) {
+            'Bookings by month'=>['color'=>'#3569A8','unit'=>'count','month'=>true],
+            'Net simulated RM by month'=>['color'=>'#148579','unit'=>'RM','month'=>true],
+            'Booking status'=>['semantic'=>true,'unit'=>'count'],
+            'Booked utilization % (estimate)'=>['color'=>'#148579','unit'=>'%','horizontal'=>true],
+            'Recorded community recovery status'=>['semantic'=>true,'unit'=>'count','horizontal'=>true],
+            default=>['color'=>'#7862A3','unit'=>'count','horizontal'=>true],
+        };
+        if (!empty($options['month'])) {
+            // Preserve real calendar spacing; missing months have no matching transactions/bookings.
+            $cursor=new DateTimeImmutable(substr($data['range'][0],0,7).'-01');
+            $last=new DateTimeImmutable(substr($data['range'][1],0,7).'-01');
+            if ($cursor->diff($last)->y<10) {
+                $months=[];
+                while ($cursor<=$last) { $month=$cursor->format('Y-m'); $months[$month]=$series[$month]??0; $cursor=$cursor->modify('+1 month'); }
+                $series=$months;
+            } else { ksort($series); $type='bar'; }
+        }
+        if (!empty($options['horizontal'])) arsort($series,SORT_NUMERIC);
+        if (!empty($options['semantic'])) {
+            $options['statusKeys']=array_keys($series);
+            $series=array_combine(array_map('label',array_keys($series)),array_values($series));
+        }
+        chart($title,$series,$type,$options);
     }
-    echo '</div><div class="overview-bottom"><div class="overview-summary"><span>Gross simulated <strong>'.e(money($m['Gross simulated RM'])).'</strong></span><span>Open recovery <strong>'.e($open).'</strong></span><span>Recovered / resolved <strong>'.e($won).' / '.e($resolved).'</strong></span></div>';
+    echo '</div><p class="overview-note muted">Bookings use session dates; collections use transaction dates. Active customers are current accounts, independent of filters. Utilization uses current operating hours. All collections are simulated.</p><div class="overview-bottom"><div class="overview-summary"><span>Gross simulated <strong>'.e(money($m['Gross simulated RM'])).'</strong></span><span>Open recovery <strong>'.e($open).'</strong></span><span>Recovered / resolved <strong>'.e($won).' / '.e($resolved).'</strong></span></div>';
     echo '<div class="overview-detail"><details><summary>System status &amp; additional insights</summary><div class="overview-detail-body">';
     foreach (['Private and community','Community spots','Booked hours by rate period'] as $key) chart($key,$data['charts'][$key]);
     systemStatus(); echo '</div></details>'; linkTo('admin-reports','Full reports','btn btn-ink'); echo '</div></div></section>';

@@ -73,17 +73,30 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('focus', refresh);
     }
     if (!window.Chart) return;
+    const currency = new Intl.NumberFormat('en-MY', {style:'currency', currency:'MYR', currencyDisplay:'narrowSymbol'});
+    const numbers = new Intl.NumberFormat('en-MY', {maximumFractionDigits:2});
+    const statusColors = {confirmed:'#36754B',completed:'#148579',cancelled:'#B94A48',expired:'#64748B',pending_payment:'#B7791F',forming:'#3569A8',at_risk:'#C46A25',recovered:'#36754B',failed:'#B94A48',financial_offer:'#B7791F',player_search:'#3569A8'};
     document.querySelectorAll('canvas[data-series]').forEach(canvas => {
-        const { labels, values, name } = JSON.parse(canvas.dataset.series);
+        const {labels, values, name, options: config = {}} = JSON.parse(canvas.dataset.series);
+        const type = canvas.dataset.type || 'bar', donut = type === 'doughnut', horizontal = !!config.horizontal;
+        const unit = config.unit || (name.includes('RM') ? 'RM' : name.includes('%') ? '%' : '');
+        const format = value => unit === 'RM' ? currency.format(value) : numbers.format(value) + (unit === '%' ? '%' : '');
+        const displayLabels = config.month ? labels.map(value => {
+            const match = /^(\d{4})-(\d{2})$/.exec(value);
+            return match ? new Intl.DateTimeFormat('en-MY',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(value+'-01T00:00:00Z')) : value;
+        }) : labels;
+        const palette = ['#3569A8','#148579','#7862A3','#B7791F','#B94A48','#64748B','#36754B'];
+        const color = config.color || '#36754B';
+        const background = config.semantic ? labels.map((_,i)=>statusColors[config.statusKeys[i]] || '#64748B') : donut ? labels.map((_,i)=>palette[i%palette.length]) : color;
+        const valueAxis = {beginAtZero:true, ticks:{precision:unit==='count'?0:undefined,callback:format,font:{size:11}},grid:{color:'#E7ECE8'}};
+        const categoryAxis = {ticks:{autoSkip:!horizontal,maxRotation:0,font:{size:11}},grid:{display:false}};
         new Chart(canvas, {
-            type: canvas.dataset.type || 'bar',
-            data: { labels, datasets: [{ label: name, data: values, borderColor: '#244c36',
-                backgroundColor: canvas.dataset.type === 'doughnut'
-                    ? ['#244c36', '#a7d84b', '#578d89', '#e4b54e', '#bd7166', '#839682', '#6984a8']
-                    : '#83b846', borderRadius: 5, tension: 0.25 }] },
-            options: { ...(canvas.closest('.overview-charts') ? {layout:{padding:2}, scales:canvas.dataset.type==='doughnut'?{}:{x:{ticks:{maxTicksLimit:6,font:{size:10}}},y:{ticks:{maxTicksLimit:5,font:{size:10}}}}} : {}), animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : {}, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: canvas.dataset.type === 'doughnut', position: 'bottom' },
-                tooltip: { callbacks: { label: item => name.includes('RM')
-                    ? 'RM ' + Number(item.raw).toFixed(2) : item.label + ' · ' + item.formattedValue } } } }
+            type,
+            data:{labels:displayLabels,datasets:[{label:name,data:values,borderColor:donut?'#fff':color,backgroundColor:background,borderWidth:donut?2: type==='line'?2:0,borderRadius:4,tension:0,pointRadius:type==='line'?2:0}]},
+            options:{indexAxis:horizontal?'y':'x',animation:matchMedia('(prefers-reduced-motion: reduce)').matches?false:{},responsive:true,maintainAspectRatio:false,
+                scales:donut?{}:horizontal?{x:valueAxis,y:categoryAxis}:{x:categoryAxis,y:valueAxis},
+                plugins:{legend:{display:donut,position:'bottom',labels:{usePointStyle:true,boxWidth:8,font:{size:11}}},
+                    tooltip:{callbacks:{label:item=>item.label+' · '+format(item.raw)+(donut&&values.reduce((a,b)=>a+Number(b),0)>0?' ('+numbers.format(100*Number(item.raw)/values.reduce((a,b)=>a+Number(b),0))+'%)':'')}}}}
         });
     });
 });

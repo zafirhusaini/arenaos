@@ -4,7 +4,7 @@ function adminPage(string $page): void
     $title=label(str_replace('admin-','',$page));
     $titles=['admin'=>'Overview','admin-bookings'=>'Booking','admin-facilities'=>'Facility','admin-customers'=>'Customer','admin-payments'=>'Payment','admin-formats'=>'Game Formats'];
     $descriptions=['admin'=>'Bookings, collections and system status.','admin-facilities'=>'Manage court availability, rates and operating hours.','admin-sports'=>'Manage sports offered at the centre.','admin-formats'=>'Configure player requirements by sport.','admin-bookings'=>'Review reservations and their participants.','admin-customers'=>'Manage customer accounts and booking history.','admin-payments'=>'Review simulated transactions and settlement.','admin-reports'=>'Generate, print and export operational reports.'];
-    if ($page!=='admin') heading('ADMINISTRATOR',$titles[$page]??$title,$descriptions[$page]??'');
+    heading('ADMINISTRATOR',$titles[$page]??$title,$descriptions[$page]??'');
     if (in_array($page,['admin-facilities','admin-sports','admin-formats'],true)) {
         echo '<nav class="admin-tabs facility-tabs" aria-label="Facility management">';
         foreach (['admin-facilities'=>'Facilities','admin-sports'=>'Sports','admin-formats'=>'Game Formats'] as $route=>$name) {
@@ -22,14 +22,14 @@ function adminPage(string $page): void
 
     }
 }
-function chart(string $title,array $series,string $type='bar'): void
+function chart(string $title,array $series,string $type='bar', array $options=[]): void
 {
     echo '<section class="panel"><h2>'.e($title).'</h2>';
     if (!$series) { emptyState('No data for this period.'); echo '</section>'; return; }
-    $data=['labels'=>array_keys($series),'values'=>array_values($series),'name'=>$title];
+    $data=['labels'=>array_keys($series),'values'=>array_values($series),'name'=>$title,'options'=>$options];
     echo '<div class="chart"><canvas role="img" aria-label="'.e($title).'" data-type="'.e($type).'" data-series="'.e(json_encode($data,JSON_THROW_ON_ERROR)).'"></canvas></div>';
     echo '<details><summary>View values</summary><dl>';
-    foreach ($series as $key=>$value) echo '<dt>'.e($key).'</dt><dd>'.e($value).'</dd>';
+    foreach ($series as $key=>$value) echo '<dt>'.e($key).'</dt><dd>'.e(($options['unit']??'')==='RM'?money($value):(($options['unit']??'')==='%'?number_format($value,2).'%':$value)).'</dd>';
     echo '</dl></details></section>';
 }
 function masterSpec(string $kind): array
