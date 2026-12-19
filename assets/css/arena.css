@@ -720,3 +720,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 @media screen {
     body:not(.admin-page) > .top { position: sticky; top: 0; z-index: 1020; }
 }
+
+/* Centre the public desktop navigation independently of the brand and account actions. */
+@media screen and (min-width: 992px) {
+    body:not(.admin-page) > .top .navbar { position: relative; }
+    body:not(.admin-page) > .top .nav-links { position: absolute; left: 50%; transform: translateX(-50%); flex-wrap: nowrap; white-space: nowrap; }
+}
