@@ -80,6 +80,7 @@ function catalogue(bool $community): void
     if ($time!=='') bookingTime('2000-01-01',$time);
     $options = [0=>'All sports']+array_column(sports(),'sport_name','sport_id');
     echo '<div class="container content">';
+    if ($community) playTabs('community');
     heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find Your Next Game':'Browse courts',$community?'Find players, join a shared game and split the court rental.':'Compare court rates and opening hours before checking availability.');
     if ($community) {
         $counts=rows("SELECT sport_name,COUNT(*) AS game_count FROM vw_community_sessions WHERE ".JOINABLE." GROUP BY sport_name");
