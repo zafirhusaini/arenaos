@@ -44,7 +44,24 @@ function masterSpec(string $kind): array
 function metrics(array $values): void
 {
     echo '<div class="metric-grid">';
-    foreach ($values as $label=>$value) echo '<div class="panel metric"><span>'.e($label).'</span><strong>'.e($value).'</strong></div>';
+    $page=$_GET['page']??'admin';
+    $totalIcon=match($page) {
+        'admin-customers'=>'users','admin-facilities'=>'map-pin','admin-bookings'=>'calendar',default=>'activity',
+    };
+    foreach ($values as $label=>$value) {
+        [$symbol,$tone]=match($label) {
+            'Total'=>[$totalIcon,'blue'],
+            'Active','Confirmed'=>['check-circle','green'],
+            'Completed'=>['calendar-check','teal'],
+            'Inactive','Cancelled'=>['x-circle','red'],
+            'Gross simulated'=>['wallet','blue'],
+            'Net simulated'=>['wallet','teal'],
+            'Refunds'=>['rotate-ccw','amber'],
+            'Bookings to review'=>['activity','amber'],
+            default=>['activity','purple'],
+        };
+        echo '<div class="panel metric overview-kpi tone-'.e($tone).'">'.icon($symbol).'<span>'.e($label).'</span><strong>'.e($value).'</strong></div>';
+    }
     echo '</div>';
 }
 function queryLink(string $text,array $args,string $page=''): string

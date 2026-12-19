@@ -516,3 +516,10 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
     .admin-page .admin-filter-toolbar>h3 { flex:0 0 100%; margin:0; }
     .admin-page .admin-filter-toolbar>.advanced { flex:0 0 100%; order:2; box-sizing:border-box; }
 }
+
+/* Share the Overview KPI layout with non-interactive admin summary cards. */
+.admin-page .metric-grid .metric.overview-kpi { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto 1fr; align-items:start; gap:.35rem .5rem; min-height:100px; padding:.65rem .8rem; }
+.admin-page .metric-grid .metric.overview-kpi strong { margin:0; align-self:center; justify-self:center; }
+.admin-page .metric-grid .metric.overview-kpi span { font-size:.8rem; font-weight:600; }
+.admin-page .metric-grid .metric.overview-kpi svg { width:18px; height:18px; }
+@media(max-width:600px) { .admin-page .metric-grid .metric.overview-kpi { min-height:96px; padding:.55rem .65rem; } }
