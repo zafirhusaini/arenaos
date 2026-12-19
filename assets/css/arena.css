@@ -715,3 +715,8 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .report-screen .table :is(th,td) { padding:.55rem .65rem; }
 @media(max-width:600px) { .admin-page .report-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-page .report-chart .chart { height:260px; } }
 @media print { .admin-page .report-workspace { display:block; } .admin-page .report-workspace .report-export,.admin-page .report-workspace dialog { display:none!important; } .admin-page .report-workspace .report-print .panel { break-inside:auto; } .admin-page .report-workspace .report-print thead { display:table-header-group; } .admin-page .report-workspace .report-print tr { break-inside:avoid; } .admin-page .report-workspace .report-print .table { font-size:9pt; } .admin-page .report-workspace .report-kpis { margin:12pt 0; } }
+
+/* Keep public navigation visible while scrolling. */
+@media screen {
+    body:not(.admin-page) > .top { position: sticky; top: 0; z-index: 1020; }
+}
