@@ -691,3 +691,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .danger-policy-button svg { width:16px; height:16px; }
 .admin-page .danger-policy-states { display:grid; grid-template-columns:auto 1fr; gap:.6rem .8rem; align-items:start; font-size:.875rem; }
 .admin-page .danger-policy-states dd { margin:0; }
+
+/* Override chart value layouts for textual eligibility explanations. */
+.admin-page .chart-values-body .danger-policy-states { grid-template-columns:minmax(100px,max-content) minmax(0,1fr); column-gap:.85rem; align-items:stretch; margin:0 0 .75rem; }
+.admin-page .chart-values-body .danger-policy-states dt,.admin-page .chart-values-body .danger-policy-states dd { min-width:0; padding:.65rem 0; }
+.admin-page .chart-values-body .danger-policy-states dd { text-align:left; font-variant-numeric:normal; white-space:normal; overflow-wrap:anywhere; line-height:1.5; }
+@media(max-width:420px) { .admin-page .chart-values-body .danger-policy-states { grid-template-columns:minmax(0,1fr); } .admin-page .chart-values-body .danger-policy-states dt { border-bottom:0; padding-bottom:.2rem; } .admin-page .chart-values-body .danger-policy-states dd { padding-top:.2rem; } }
