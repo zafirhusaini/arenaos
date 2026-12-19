@@ -673,3 +673,14 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .danger-policy { font-size:.875rem; color:#425b4b; }
 .admin-page .danger-policy summary { cursor:pointer; }
 @media(max-width:600px) { .admin-page .danger-eligibility-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+.admin-page .danger-status-button { border:1px solid transparent; cursor:pointer; font-family:inherit; }
+.admin-page .danger-status-button:hover { border-color:currentColor; }
+.admin-page .danger-status-button:focus-visible { outline:2px solid #315f9b; outline-offset:3px; }
+.admin-page .danger-eligibility-dialog .chart-values-body { text-align:left; }
+.admin-page .danger-requirements { list-style:none; padding:0; margin:.75rem 0; }
+.admin-page .danger-requirements li { display:flex; align-items:flex-start; gap:.65rem; padding:.65rem 0; border-bottom:1px solid #e2e7e3; }
+.admin-page .danger-requirements li svg { flex-shrink:0; width:18px; height:18px; }
+.admin-page .danger-requirements li small { display:block; color:#52645a; }
+.admin-page .danger-requirements .requirement-met > svg { color:#28633f; }
+.admin-page .danger-requirements .requirement-unmet > svg { color:#925b00; }

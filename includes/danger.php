@@ -174,7 +174,18 @@ function dangerPage(): void
         $details='';
         foreach ($record['counts'] as $label=>$count) $details.='<div><dt>'.e($label).'</dt><dd>'.e($count).'</dd></div>';
         $dependencies='<details class="danger-dependencies"><summary>'.e($record['dependencies']).' '.($record['dependencies']===1?'reference':'references').'</summary><dl>'.$details.'</dl></details>';
-        $status='<span class="danger-status '.('is-'.$record['eligibility']).'">'.icon($eligible?'check-circle':($resolve?'alert-circle':'shield')).' '.ucfirst($record['eligibility']).'</span>';
+        $eligibilityDialog='danger-eligibility-'.$id;
+        $status='<button type="button" class="danger-status danger-status-button is-'.e($record['eligibility']).'" data-dialog="'.e($eligibilityDialog).'" aria-haspopup="dialog" aria-label="'.e(ucfirst($record['eligibility']).': view deletion requirements for '.$record['name']).'">'.icon($eligible?'check-circle':($resolve?'alert-circle':'shield')).' '.e(ucfirst($record['eligibility'])).' '.icon('info').'</button>';
+        $requirements=[['Record is inactive',true,'Inactive records only'],['Administrator verification is valid',true,'Rechecked when deleting']];
+        foreach ($record['counts'] as $label=>$count) {
+            $removable=$kind==='customers' && $label==='Notifications';
+            $requirements[]=['No '.$label.' references',$count===0,$count.' references'.($count>0 && $removable?' — removable through Resolve':'')];
+        }
+        $status.='<dialog class="chart-values-dialog danger-eligibility-dialog" id="'.e($eligibilityDialog).'" aria-labelledby="'.e($eligibilityDialog.'-title').'"><div class="chart-values-heading"><h2 id="'.e($eligibilityDialog.'-title').'">'.icon('shield-check').' Deletion requirements</h2><form method="dialog"><button class="btn" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><p><strong>'.e($record['name']).'</strong> · #'.e($id).'</p><p>'.e($eligible?'All current deletion requirements are satisfied.':($resolve?'Notification cleanup is required before deletion.':'Essential dependencies prevent permanent deletion.')).'</p><ul class="danger-requirements">';
+        foreach ($requirements as [$label,$passed,$reason]) {
+            $status.='<li class="'.($passed?'requirement-met':'requirement-unmet').'">'.icon($passed?'check-circle':'alert-circle').'<div><strong>'.e($label).'</strong><small>'.($passed?'Met: ':'Not met: ').e($reason).'</small></div></li>';
+        }
+        $status.='</ul><p class="muted">Deletion also requires explicit confirmation and a final server-side dependency check. Retention periods are not currently enforced by this system.</p><form method="dialog"><button class="btn btn-ink" type="submit">Close</button></form></div></dialog>';
         $action='<span class="danger-restricted" title="Protected dependencies prevent deletion" aria-label="Deletion restricted: protected dependencies">'.icon('lock').'<span class="visually-hidden">Deletion restricted</span></span>';
         if ($eligible || $resolve) {
             $dialog='danger-delete-'.$id;
