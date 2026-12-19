@@ -141,7 +141,15 @@ function masterData(string $kind): void
     $records=$kind==='facilities'
         ? rows('SELECT f.*, EXISTS(SELECT 1 FROM bookings b WHERE b.facility_id=f.facility_id) AS has_bookings FROM facilities f ORDER BY f.facility_id')
         : rows("SELECT * FROM $table ORDER BY $pk");
+    $filters=['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]];
+    if ($kind!=='sports') $filters['sport_id']=['Sport',$sports];
+    $sort=[$name=>'Name','status'=>'Status'];
+    foreach ($records as &$r) $r['sport_name']=$sports[$r['sport_id']]??$r['sport_name']??'';
+    unset($r);
+    if ($kind==='formats') $sort=['sport_name'=>'Sport']+$sort;
+    $filtered=recordFilters($records,[$name,'sport_name'],$sort,$filters);
     stateMetrics($records);
+    $records=$filtered;
     if (isset($_GET['view']) && $item) {
         echo '<section class="panel"><h2>'.e($item[$name]).'</h2><dl>';
         foreach ($spec as $k=>[$title,$type]) echo '<dt>'.e($title).'</dt><dd>'.e($type==='sport'?$sports[$item[$k]]:$item[$k]).'</dd>';
@@ -164,13 +172,6 @@ function masterData(string $kind): void
         if ($kind==='formats') echo '<small>The target fills the original game. The minimum is the lower limit for an eligible recovery arrangement.</small>';
         selectField('Status','status',['active'=>'Active','inactive'=>'Inactive'],$values['status']??'active'); cta('Save '.$singular); echo '</form></dialog>';
     }
-    $filters=['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]];
-    if ($kind!=='sports') $filters['sport_id']=['Sport',$sports];
-    $sort=[$name=>'Name','status'=>'Status'];
-    foreach ($records as &$r) $r['sport_name']=$sports[$r['sport_id']]??$r['sport_name']??'';
-    unset($r);
-    if ($kind==='formats') $sort=['sport_name'=>'Sport']+$sort;
-    $records=recordFilters($records,[$name,'sport_name'],$sort,$filters);
     $data=[];
     foreach (pagination($records) as $r) {
         $id=$r[$pk]; $args=['kind'=>$kind,'id'=>$id];
@@ -253,7 +254,7 @@ function adminBookings(): void
     }
     $data=rows("SELECT d.*,b.facility_id,b.user_id,f.sport_id FROM vw_booking_details d JOIN bookings b USING(booking_id) JOIN facilities f ON f.facility_id=b.facility_id");
     $counts=array_count_values(array_column($data,'status'));
-    metrics(['Total'=>count($data),'Confirmed'=>$counts['confirmed']??0,'Completed'=>$counts['completed']??0,'Cancelled'=>$counts['cancelled']??0]);
+    $summary=['Total'=>count($data),'Confirmed'=>$counts['confirmed']??0,'Completed'=>$counts['completed']??0,'Cancelled'=>$counts['cancelled']??0];
     $preserve=[];
     foreach (['customer'=>'user_id','facility'=>'facility_id'] as $key=>$column) if (isset($_GET[$key])) {
         $preserve[$key]=positive($_GET[$key]);
@@ -263,6 +264,7 @@ function adminBookings(): void
     $courts=array_column(rows('SELECT facility_id,facility_name,sport_id FROM facilities ORDER BY facility_name'),null,'facility_id');
     echo '<div id="booking-results">';
     $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))],'sport_id'=>['Sport category',$sports],'facility_id'=>['Court',$courts]],'desc',$preserve);
+    metrics($summary);
     table(['Booking / customer','Facility / sport','Session','Status','Rental'],array_map(static fn($b)=>[
         queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, g:i A')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount'])],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
     echo '</div>';
@@ -271,8 +273,9 @@ function adminCustomers(): void
 {
     echo '<p class="muted">Deactivation blocks sign-in. Customers with ongoing or upcoming reservations must remain active.</p>';
     $records=rows("SELECT user_id,full_name,email,phone,status,(SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id) bookings FROM users u WHERE role='customer'");
-    stateMetrics($records);
+    $allRecords=$records;
     $records=recordFilters($records,['full_name','email'],['full_name'=>'Name','bookings'=>'Bookings','status'=>'Status'],['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]]);
+    stateMetrics($allRecords);
     $data=[];
     foreach (pagination($records) as $u) {
         $active=$u['status']==='active';
@@ -303,8 +306,8 @@ function adminPayments(): void
         $r['review']=$flag?'Review':'Within expected range'; $review+=(int)$flag;
     }
     unset($r);
-    metrics(['Gross simulated'=>money($gross/100),'Refunds'=>money($refund/100),'Net simulated'=>money(($gross-$refund)/100),'Bookings to review'=>$review]);
     dateFilter($range);
+    metrics(['Gross simulated'=>money($gross/100),'Refunds'=>money($refund/100),'Net simulated'=>money(($gross-$refund)/100),'Bookings to review'=>$review]);
     $tabs=['reconciliation'=>'Booking reconciliation','transactions'=>'Transaction history','refunds'=>'Refund history'];
     $tab=$_GET['tab']??'reconciliation';
     if (!isset($tabs[$tab])) throw new DomainException('Invalid payment section.');
