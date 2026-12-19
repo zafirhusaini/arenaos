@@ -61,6 +61,7 @@ const PAGE_FILES=[
     'facilities'=>'facilities.php',
     'community'=>'community.php',
     'play'=>'play.php',
+    'help'=>'help.php',
     'logout'=>'logout.php',
     'book'=>'customer/book.php',
     'join'=>'customer/join.php',
