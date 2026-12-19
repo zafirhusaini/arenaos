@@ -131,7 +131,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const button = event.target.closest('[data-dialog]');
         if (!button) return;
         const dialog = document.getElementById(button.dataset.dialog);
-        if (dialog && !dialog.open) dialog.showModal();
+        if (dialog && !dialog.open) {
+            const parent = button.closest('dialog[open]');
+            if (parent && parent !== dialog) parent.close();
+            dialog.showModal();
+        }
     });
     document.querySelectorAll('dialog[data-open]').forEach(dialog => dialog.showModal());
     document.querySelectorAll('select[name="period"]').forEach(select => {

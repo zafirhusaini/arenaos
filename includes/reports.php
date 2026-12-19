@@ -234,7 +234,7 @@ function adminReport(): void
         echo '<p>'.e($summary).'</p>';
         if ($records) reportChart($type,$records);
         echo '<p class="report-print">Generated '.e(date('j M Y, g:i A')).'</p><div class="report-screen">';
-        table([...$titles,'View'],array_map(static function($record) use ($titles,$type) {
+        table([...$titles,'Actions'],array_map(static function($record) use ($titles,$type) {
             $view=adminViewRecord(REPORT_TYPES[$type],array_combine($titles,$record));
             return [...array_map('e',$record),$view];
         },pagination($records)),array_keys($titles)); echo '</div><div class="report-print">';
