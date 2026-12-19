@@ -540,3 +540,11 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .chart-values-body dl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0; margin:0; }
 .admin-page .chart-values-body dt,.admin-page .chart-values-body dd { padding:.7rem .25rem; margin:0; border-bottom:1px solid #e5ebe6; }
 .admin-page .chart-values-body dd { text-align:right; font-variant-numeric:tabular-nums; }
+
+/* Use available overview summary space for readable operational metrics. */
+.admin-page .overview-bottom { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; padding:1rem 1.2rem; }
+.admin-page .overview-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:1 1 480px; gap:1rem; align-items:center; }
+.admin-page .overview-summary span { display:flex; flex-direction:column; gap:.3rem; font-size:.9rem; line-height:1.35; }
+.admin-page .overview-summary strong { font-size:clamp(1.2rem,1.8vw,1.65rem); font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.admin-page .overview-bottom > .btn { margin-left:auto; flex-shrink:0; }
+@media(max-width:600px) { .admin-page .overview-summary { grid-template-columns:1fr; flex-basis:100%; gap:.75rem; } }
