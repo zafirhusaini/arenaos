@@ -753,3 +753,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .game-results-heading { margin-top:1.5rem; }
 .booking-preference-grid { margin-top:.75rem; }
 @media(max-width:575px) { .game-all-icon { height:100px; } }
+
+/* Align booking labels and controls at the top of each grid row, regardless of helper text. */
+.booking-search[data-booking] { align-items:start; }
+.booking-search[data-booking] > .field { align-self:start; }
+.booking-search[data-booking] > .field > small { font-weight:400; color:var(--muted); }
+.booking-search[data-booking] .booking-preference-grid { align-items:start; }
