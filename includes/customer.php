@@ -52,6 +52,7 @@ function customerPage(string $page, array $user): void
             }
             echo '</div>'; break;
         case 'booking': bookingDetail(positive($_GET['id']??null),$uid); break;
+        case 'checkout': checkoutPage($uid); break;
         case 'book': bookPage(); break;
         case 'join': joinPage(positive($_GET['id']??null)); break;
         case 'payments':
