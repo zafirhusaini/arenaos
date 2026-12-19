@@ -107,7 +107,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(versionedAsset('css/arena.css'))?>">
     <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><?php if ($admin): ?><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><?php endif; ?><script defer src="<?=e(versionedAsset('js/arena.js'))?>"></script></head><body<?= $admin ? ' class="admin-page"' : '' ?>>
     <a href="#content" class="skip-link">Skip to content</a>
-    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php if ($admin): ?><button hidden class="shell-toggle" aria-controls="admin-navigation" aria-expanded="true" aria-label="Toggle sidebar"><?=icon('panel-left')?></button><?php endif; brand($admin ? 'admin' : ''); ?>
+    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php if ($admin): ?><button type="button" hidden class="shell-toggle" aria-controls="admin-navigation" aria-expanded="true" aria-label="Toggle sidebar"><?=icon('panel-left')?></button><?php endif; brand($admin ? 'admin' : ''); ?>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
@@ -127,7 +127,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[is_string($_GET['page']??null)?$_GET['page']:'']??'', 'customer/')?' class="container content"':'').'>';
         return;
     }
-    echo '<div class="container portal"><aside id="admin-navigation" class="side" aria-label="Administrator navigation">';
+    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title">Management console</div>';
     $groups=['Workspace'=>['admin'=>['layout-dashboard','Dashboard']], 'Management'=>['admin-facilities'=>['map-pin','Facilities'],'admin-sports'=>['activity','Sports'],'admin-formats'=>['users','Game Formats'],'admin-customers'=>['contact','Customers']], 'Operations'=>['admin-bookings'=>['calendar','Bookings'],'admin-payments'=>['wallet','Payments']], 'Analytics'=>['admin-reports'=>['chart-column','Reports']]];
     foreach ($groups as $group=>$items) {
         echo '<small>'.e($group).'</small>';
@@ -135,9 +135,9 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     }
     $page=$_GET['page']??'admin';
     $current=isset($_GET['account']) && $page==='admin'?'Account settings':($page==='admin'?'Dashboard':($page==='admin-formats'?'Game formats':label(substr($page,6))));
-    echo '</aside><main id="content"><nav class="workspace-path" aria-label="Breadcrumb"><a href="'.e(url('admin')).'">Workspace</a>'.icon('chevron-right').'<span aria-current="page">'.e($current).'</span></nav>';
+    echo '</nav></aside><main id="content" tabindex="-1"><nav class="workspace-path" aria-label="Breadcrumb"><a href="'.e(url('admin')).'">Workspace</a>'.icon('chevron-right').'<span aria-current="page">'.e($current).'</span></nav>';
 }
 function layoutEnd(bool $portal): void
 {
-    ?></main><?= $portal ? '</div>' : '' ?><footer class="footer"><div class="container footer-inner"><?php brand(); ?><span>Book smarter. Play together.</span><div><?php linkTo('facilities','Facilities'); linkTo('community','Community'); ?></div></div></footer></body></html><?php
+    ?></main><?= $portal ? '</div>' : '' ?><?php if (!$portal): ?><footer class="footer"><div class="container footer-inner"><?php brand(); ?><span>Book smarter. Play together.</span><div><?php linkTo('facilities','Facilities'); linkTo('community','Community'); ?></div></div></footer><?php endif; ?></body></html><?php
 }

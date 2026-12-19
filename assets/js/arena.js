@@ -224,6 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
         nav.hidden = !expanded;
         document.body.classList.toggle('sidebar-closed', !expanded);
         toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.setAttribute('aria-label', expanded ? 'Hide navigation' : 'Show navigation');
     };
     const reset = () => display(desktop.matches && !compact);
     reset();
@@ -237,6 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     desktop.addEventListener('change', reset);
     document.addEventListener('click', event => {
+        if (!desktop.matches && !nav.hidden && !nav.contains(event.target) && !toggle.contains(event.target)) display(false);
         document.querySelectorAll('.record-actions[open]').forEach(menu => {
             if (!menu.contains(event.target)) menu.open = false;
         });

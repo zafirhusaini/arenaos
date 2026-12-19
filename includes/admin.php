@@ -6,7 +6,16 @@ function adminPage(string $page): void
     $descriptions=['admin'=>'Bookings, collections and system status.','admin-facilities'=>'Manage court availability, rates and operating hours.','admin-sports'=>'Manage sports offered at the centre.','admin-formats'=>'Configure player requirements by sport.','admin-bookings'=>'Review reservations and their participants.','admin-customers'=>'Manage customer accounts and booking history.','admin-payments'=>'Review simulated transactions and settlement.','admin-reports'=>'Generate, print and export operational reports.'];
     heading('ADMINISTRATOR',$titles[$page]??$title,$descriptions[$page]??'');
     switch ($page) {
-        case 'admin': case 'admin-reports': adminReport(); break;
+        case 'admin':
+            if (!isset($_GET['account'])) {
+                echo '<nav class="admin-shortcuts" aria-label="Quick actions">';
+                foreach (['admin-bookings'=>['calendar','Bookings','Review reservations'],'admin-facilities'=>['map-pin','Facilities','Manage courts'],'admin-payments'=>['wallet','Payments','Review transactions'],'admin-reports'=>['chart-column','Reports','Explore performance']] as $route=>[$symbol,$name,$hint]) {
+                    echo '<a href="'.e(url($route)).'">'.icon($symbol).'<span><strong>'.e($name).'</strong><small>'.e($hint).'</small></span>'.icon('chevron-right').'</a>';
+                }
+                echo '</nav>';
+            }
+            adminReport(); break;
+        case 'admin-reports': adminReport(); break;
         case 'admin-facilities': case 'admin-sports': case 'admin-formats': masterData(substr($page,6)); break;
         case 'admin-bookings': adminBookings(); break;
         case 'admin-customers': adminCustomers(); break;
@@ -203,6 +212,7 @@ function adminBookings(): void
 {
     $id=isset($_GET['id'])?positive($_GET['id']):0;
     if ($id) {
+        echo '<a class="back-link" href="'.e(url('admin-bookings')).'">'.icon('arrow-left').' All bookings</a>';
         $b=row('SELECT d.*,b.recovery_arrangement FROM vw_booking_details d JOIN bookings b USING(booking_id) WHERE d.booking_id=?',[$id]);
         if (!$b) throw new DomainException('Booking unavailable.');
         echo '<div class="panel"><h2>Booking #'.e($id).'</h2><p>'.e($b['customer_name']).' · '.e($b['facility_name']).' · '.e(when($b['start_datetime'])).'</p><p>'.badge($b['status']).' '.badge($b['recovery_status']).' '.e($b['recovery_arrangement']).'</p></div>';
@@ -264,7 +274,7 @@ function adminPayments(): void
     $tab=$_GET['tab']??'reconciliation';
     if (!isset($tabs[$tab])) throw new DomainException('Invalid payment section.');
     $period=array_intersect_key($_GET,array_flip(['period','from','to']));
-    echo '<nav class="actions">'; foreach ($tabs as $k=>$v) echo queryLink($v,['tab'=>$k]+$period); echo '</nav><h2>'.e($tabs[$tab]).'</h2>';
+    echo '<nav class="admin-tabs" aria-label="Payment sections">'; foreach ($tabs as $k=>$v) echo '<a'.($k===$tab?' aria-current="page"':'').' href="'.e(url('admin-payments',['tab'=>$k]+$period)).'">'.e($v).'</a>'; echo '</nav><h2>'.e($tabs[$tab]).'</h2>';
     if ($tab==='reconciliation') {
         echo '<p class="muted">Booking start dates determine this list. Balances include all successful movements for each booking.</p>';
         $list=recordFilters($ledger,['booking_id','booking_status','review'],['booking_id'=>'Booking','net_payment'=>'Net amount'],['review'=>['Reconciliation',['Review'=>'Review','Within expected range'=>'Within expected range']]],'desc',['tab'=>$tab]+$period);
