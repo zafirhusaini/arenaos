@@ -80,16 +80,33 @@ function catalogue(bool $community): void
     if ($time!=='') bookingTime('2000-01-01',$time);
     $options = [0=>'All sports']+array_column(sports(),'sport_name','sport_id');
     echo '<div class="container content">';
-    heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find a Game':'Browse courts',$community?'Browse upcoming community games or filter by sport, time and estimated cost per spot.':'Compare court rates and opening hours before checking availability.');
-    echo '<form method="get" class="panel filter-grid">';
-    hidden('page',$community?'community':'facilities'); selectField('Sport','sport',$options,$sport);
-    if ($community) { field('Date','date','date',$date,false); field('Starts at or after','time','time',$time,false); field('Max. cost per spot (RM)','budget','number',$budget,false); field('Minimum open spots','spots','number',$spots?:'',false); }
-    else field('Court name','q','search',$search,false);
-    selectField('Sort','sort',['default'=>$community?'Soonest':'Name','price'=>'Lowest price'],$sort);
-    cta('Apply filters','btn btn-ink'); echo '</form>';
-    linkTo($community?'community':'facilities','Clear filters','back-link');
+    heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find Your Next Game':'Browse courts',$community?'Find players, join a shared game and split the court rental.':'Compare court rates and opening hours before checking availability.');
     if ($community) {
-        linkTo('book','Create a community game','btn btn-ink mb-3',['type'=>'community']);
+        $counts=rows("SELECT sport_name,COUNT(*) AS game_count FROM vw_community_sessions WHERE ".JOINABLE." GROUP BY sport_name");
+        $counts=array_column($counts,'game_count','sport_name');
+        echo '<section class="booking-discovery"><h2>What are you playing today?</h2><p class="muted">Choose a sport or explore all upcoming games.</p><div class="booking-sports">';
+        foreach ($options as $id=>$name) {
+            $params=['sport'=>$id,'date'=>$date,'time'=>$time,'budget'=>$budget,'spots'=>$spots?:'','sort'=>$sort];
+            $count=$id?($counts[$name]??0):array_sum($counts);
+            echo '<a class="card booking-sport game-sport" href="'.e(url('community',$params)).'"'.((int)$id===$sport?' aria-current="true"':'').'>';
+            if ($id) echo sportImage($name);
+            else echo '<span class="game-all-icon" aria-hidden="true">'.icon('users').'</span>';
+            echo '<span class="booking-sport-copy"><strong>'.e($name).'</strong><small>'.e($count).' open '.($count==1?'game':'games').'</small></span></a>';
+        }
+        echo '</div></section>';
+        echo '<form method="get" class="panel filter-grid booking-search"><h2 class="booking-wide">Find a session that suits you</h2>';
+        hidden('page','community'); hidden('sport',(string)$sport);
+        field('Date','date','date',$date,false);
+        field('Starts at or after','time','time',$time,false);
+        selectField('Sort','sort',['default'=>'Soonest','price'=>'Lowest price'],$sort);
+        echo '<details class="booking-wide booking-preferences"'.($budget!==''||$spots?' open':'').'><summary>Game preferences (optional)</summary><div class="booking-preference-grid">';
+        field('Max. cost per spot (RM)','budget','number',$budget,false);
+        field('Minimum open spots','spots','number',$spots?:'',false);
+        echo '</div></details>';
+        cta('Find Games','btn btn-ink'); echo '</form><div class="actions">';
+        linkTo('community','Clear filters','back-link');
+        linkTo('book','Create a community game','btn btn-ink',['type'=>'community']+($sport?['sport'=>$sport]:[]));
+        echo '</div>';
         $sql="SELECT * FROM vw_community_sessions WHERE ".JOINABLE;
         $args=[];
         if ($sport) { $sql.=" AND booking_id IN (SELECT b.booking_id FROM bookings b JOIN facilities f USING(facility_id) WHERE f.sport_id=?)"; $args[]=$sport; }
@@ -99,13 +116,19 @@ function catalogue(bool $community): void
         if (is_numeric($budget) && $budget>=0) { $sql.=' AND estimated_price_per_player<=?'; $args[]=$budget; }
         $data=rows($sql." ORDER BY ".($sort==='price'?'estimated_price_per_player,':'')."start_datetime LIMIT 100",$args);
     } else {
+        echo '<form method="get" class="panel filter-grid">';
+        hidden('page','facilities'); selectField('Sport','sport',$options,$sport);
+        field('Court name','q','search',$search,false);
+        selectField('Sort','sort',['default'=>'Name','price'=>'Lowest price'],$sort);
+        cta('Apply filters','btn btn-ink'); echo '</form>';
+        linkTo('facilities','Clear filters','back-link');
         $data=rows("SELECT f.*,s.sport_name FROM facilities f JOIN sports s USING(sport_id)
             WHERE f.status='active' AND s.status='active' AND (?=0 OR f.sport_id=?) AND f.facility_name LIKE ?
             ORDER BY ".($sort==='price'?'off_peak_rate, ':'')."facility_name LIMIT 100",[$sport,$sport,'%'.$search.'%']);
     }
     if ($community) {
         $filtered = $sport || $date!=='' || $time!=='' || $budget!=='' || $spots;
-        echo '<div class="section-head"><h2>'.($filtered?'Matching community games':'Upcoming community games').'</h2></div>';
+        echo '<div class="section-head game-results-heading"><h2>'.($filtered?'Matching community games':'Upcoming community games').'</h2><span class="muted">'.count($data).(count($data)===100?'+':'').' games shown</span></div>';
         if (!$data) emptyState($filtered?'No open games match your filters. Try clearing or changing your filters.':'No upcoming games are open for joining yet. Create a community game to get started.');
     } elseif (!$data) emptyState('No courts match your filters. Try another sport or court name.');
     echo '<div class="card-grid">';
