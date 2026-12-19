@@ -188,7 +188,7 @@ function helpCentre(): void
     foreach ($groups as [$symbol,$title,$questions,$route,$action]) {
         echo '<section class="panel help-topic"><h2>'.icon($symbol).' '.e($title).'</h2>';
         foreach ($questions as [$question,$answer]) echo '<details><summary>'.e($question).'</summary><p>'.e($answer).'</p></details>';
-        linkTo($route,$action,'btn btn-ink'); echo '</section>';
+        echo '</section>';
     }
     echo '</div></div>';
 }
