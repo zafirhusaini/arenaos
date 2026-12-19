@@ -759,3 +759,22 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .booking-search[data-booking] > .field { align-self:start; }
 .booking-search[data-booking] > .field > small { font-weight:400; color:var(--muted); }
 .booking-search[data-booking] .booking-preference-grid { align-items:start; }
+
+/* Unified public Play hub and contextual navigation. */
+.play-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; }
+.play-option { color:inherit; text-decoration:none; overflow:hidden; }
+.play-option .sport-photo { height:clamp(150px,20vw,260px); object-fit:cover; }
+.play-option .card-body { padding:1.5rem; }
+.play-option-icon { display:inline-flex; padding:.65rem; border-radius:8px; background:#e7f3d6; color:#304b35; margin-bottom:.75rem; }
+.play-option:hover,.play-option:focus-visible { border-color:#779e36; box-shadow:0 0 0 2px #a6d34a; color:inherit; }
+.play-explore { margin-top:2.5rem; }
+.play-sport { overflow:hidden; }
+.play-sport .sport-photo { height:125px; }
+.play-sport h3 { font-size:1.15rem; }
+.play-sport-actions { display:grid; gap:.5rem; }
+.play-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-bottom:1.5rem; border-bottom:1px solid var(--line); padding-bottom:.65rem; }
+.play-tabs a { text-decoration:none; padding:.65rem .9rem; border-radius:7px; color:inherit; }
+.play-tabs a[aria-current=page] { background:#e7f3d6; color:#1b3827; font-weight:700; }
+.top .nav-links a[aria-current=location] { color:var(--lime); }
+@media(max-width:767px) { .play-options { grid-template-columns:1fr; } .play-option .card-body { padding:1rem; } }
+@media(max-width:575px) { .play-sport-actions .btn { white-space:normal; font-size:.85rem; } .play-tabs a { padding:.5rem; } }
