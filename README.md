@@ -6,10 +6,11 @@
 
 1. Download this branch (or main after merge) and extract its contents into `D:\app\laragon\www\arenaos`. The root should contain `index.php`. Include all hidden `.htaccess` files. For an existing Git checkout, switch branches or update after merge. Preserve your private `config/app.php`. When updating by ZIP, use a clean folder and copy your existing private configuration into it to avoid stale entry points.
 2. Start Apache and MySQL in Laragon. Use supported PHP 8.2+ with PDO MySQL and MySQL 8.x. The project targets MySQL 8.4.3, InnoDB and utf8mb4.
-3. For an **existing migrated database**, keep the database and both applied migrations as they are. For a **fresh installation**, create an empty database called `arenaos`, select it in phpMyAdmin and import these files once in order:
+3. For an **existing database**, read [Phase 4 upgrade](#phase-4-upgrade) first. For a **fresh installation**, create an empty database called `arenaos`, select it in phpMyAdmin and import these files once in order:
    1. `database/arenaos.sql`
    2. `database/migrations/001_booking_integrity.sql`
    3. `database/migrations/002_scheduler_timezone.sql`
+   4. `database/migrations/003_reviewed_terms.sql`
 
    Use a database owner for installation. Check routine/event definers and scheduled writes on the target host. If migration state is uncertain, inspect `SHOW CREATE PROCEDURE sp_create_booking`, `SHOW COLUMNS FROM bookings LIKE 'recovery_arrangement'`, and `SHOW EVENTS` before applying SQL.
 4. For a new configuration, copy `config/app.example.php` to `config/app.php`. Set MySQL host, port, database, username and password locally. An empty `base_url` discovers the install path automatically. A previous custom-domain value can be cleared. A fixed path such as `/arenaos` or an HTTPS application URL can also be configured.
@@ -17,6 +18,18 @@
    ```bat
    php bin/create-account.php admin operator@example.com "ArenaOS Operator"
    ```
+
+## Phase 4 upgrade
+
+Deploy the PHP changes and migration 003 together. Back up data, routines, views, grants and events privately, verify restore into a disposable database, stop scheduled writers and put the application into maintenance before DDL. Never import the seed export into an existing installation.
+
+1. Inspect the schema and routine definitions. A phase 3 installation has `bookings.recovery_arrangement`, 10 inputs to `sp_create_booking` and four to `sp_cancel_booking`. Do not repeat 001 on this installation.
+2. Check `information_schema.EVENTS` for the application schema. Some exports recreate events with UTC timing. For the stock post-001 definitions, apply 002 if the event zones are not +08:00 or the updated completion routine is missing. Record prior enablement and verify it afterwards. Review custom event bodies and definers separately.
+3. Apply `database/migrations/003_reviewed_terms.sql` as the installation owner. This replaces three procedures. No tables, rows, views or schedules change. MySQL DDL commits implicitly. Check definers and restore scoped EXECUTE grants that may have been removed. Refresh old tabs and request new quotes.
+4. Run `php bin/check-rules.php` and `php bin/check-integrity.php` with PHP PDO MySQL and a trusted CLI configuration. The second command reads records and metadata only. Exit 1 calls for review and exit 2 indicates an execution failure. Investigate overdue games before any recovery run, which can trigger cancellations and refunds across the entire backlog.
+5. Test a booking, join, cancellation and receipt on the disposable copy. Resume the previous expiry and completion mechanism only after review. **Leave evt_auto_recover disabled.** For rollback, keep maintenance enabled, restore the three previous procedure definitions and grants from backup and switch back to matching PHP. Preserve the transaction ledger. Restore schedule definitions separately if changed.
+
+See [Phase 4 audit and verification](docs/phase-4/README.md) for evidence and the database contract.
 
 ### Apache and hosting requirements
 
@@ -36,7 +49,7 @@ Use Asia/Kuala_Lumpur in PHP, +08:00 database sessions and MYR. Keep AutoRecover
 
 Customers return to the homepage after sign-in. The account menu provides settings, booking history, receipts and sign-out. The five local sport images are illustrative, including generated scenes. The carousel rotates every three seconds and starts paused when reduced motion is requested.
 
-Administrators can permanently delete an unused facility if the web database account has DELETE on facilities. Referenced courts can be deactivated.
+Administrators can permanently delete an unused facility if the web database account has DELETE on facilities. Referenced courts can be deactivated after ongoing and upcoming reservations end.
 
 ## Structure
 
@@ -48,11 +61,11 @@ Administrators can permanently delete an unused facility if the web database acc
 | `includes/` | Shared page handlers, authentication, PDO, booking, reporting and layout |
 | `assets/` | CSS, JavaScript, imagery and licensed libraries |
 | `config/`, `bin/` | Private settings and CLI operations |
-| `database/` | Original baseline and the two existing migrations |
+| `database/` | Original baseline and migrations 001–003 |
 
 ## Database and reporting
 
-The baseline export contains eight tables and 66 columns. The migrated schema adds nullable `bookings.recovery_arrangement` for 67 columns. The five views, twelve procedures and three event definitions are retained. Migration 001 makes booking and joining quote-aware, supports idempotent payment and cancellation, and freezes recovery terms. Migration 002 aligns event time zones and completion notifications. No Phase 2 migration is required.
+The baseline export contains eight tables and 66 columns. The migrated schema adds nullable `bookings.recovery_arrangement` for 67 columns. The five views, twelve procedures and three event definitions are retained. Migration 001 makes booking and joining quote-aware, supports idempotent payment and cancellation, and freezes recovery terms. Migration 002 aligns event time zones and completion notifications. Migration 003 checks reviewed booking and refund terms during settlement.
 
 Booking demand uses session start dates. Financial reports use transaction dates and count only successful movements in simulated collections. Utilization estimates confirmed/completed minutes against current opening hours. Participation counts active spots at query time. Recovery outcomes use recorded statuses. The active-customer KPI is a current snapshot. These historical records cannot establish attendance or a reliable recovery-entry denominator.
 

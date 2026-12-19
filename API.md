@@ -39,3 +39,10 @@ console.log(await result.json());
 ```
 
 Example response: `{"ok":true,"data":{"booking_id":123}}`. Quotes expire after five minutes and are bound to the session. Retry the same quote for an uncertain outcome. MySQL rechecks the terms and uses the quote reference to prevent duplicate settlement. After expiry check booking/payment history before starting again. HTTP statuses include 400 for invalid parameters or quote, 401 for missing login, 403 for role/CSRF denial, 405 for method, 409 for a business conflict and 415 for unsupported media type.
+
+## Phase 4 integration notes
+
+- Availability returns up to 30 sorted offers with format name, target and minimum. A preferred facility must be active and match the sport. The budget covers the whole rental. Review the exact share before posting. Community join quotes reject duplicate active or pending participation with 409.
+- A POST contains exactly one string field, `quote`, in a JSON body up to 4 KiB. Extra fields return 400 and oversized bodies return 413. Submit only after the customer confirms. The server checks session, operation and expiry. The session retains the most recent 90 quotes across operations.
+- Customer bookings omit the initiating customer's name. `status` describes the reservation. `participation_status` and `my_spots` describe the signed-in user's community record, including historical records. A cancelled spot count is historical.
+- A conflict returns 409. Recheck the ledger before retrying an uncertain payment. If the terms changed, retrieve and review a fresh quote. The browser cancellation and recovery actions remain POST forms.

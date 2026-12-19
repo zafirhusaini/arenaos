@@ -1,5 +1,9 @@
 # ArenaOS verification
 
+## Phase 4 verification
+
+See the [phase 4 test matrix, upgrade notes and screenshots](docs/phase-4/README.md). Run `php bin/check-rules.php` without a database and `php bin/check-integrity.php` against a configured MySQL instance. Older results below describe earlier versions.
+
 ## Phase 2 verification
 
 Executed on Linux with Apache 2.4.71, PHP 8.4/PDO, isolated MySQL 8.4 databases and Chromium. Apache served a normal web directory containing an `arenaos/` subfolder with project overrides enabled.

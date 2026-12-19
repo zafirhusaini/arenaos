@@ -15,7 +15,7 @@ Prioritize a working, understandable system over feature count. Demonstrate rela
 ## 2. Before making changes
 
 1. Read this file and `README.md`, inspect the repository and inspect the latest SQL export at `database/arenaos.sql` (or its actual location if different).
-2. Read the export followed by migrations 001 and 002 for the installed schema and signatures. These instructions define the intended business behavior. Do not assume that all existing SQL is correct; reconcile discrepancies explicitly.
+2. Read the export followed by migrations 001, 002 and 003 for the installed schema and signatures. These instructions define the intended business behavior. Do not assume that all existing SQL is correct; reconcile discrepancies explicitly.
 3. Preserve existing data and useful code. Never silently drop/recreate tables, overwrite a live database, or replace the export with fabricated data. If a database change is necessary, provide a separate, non-destructive migration and explain how to apply and test it.
 4. Keep exactly eight physical entities unless the project owner explicitly approves a change (eight is the strict maximum). Views and routines do not count as entities. Avoid unnecessary attributes.
 5. If the export is missing or outdated, report the gap and avoid inventing procedure signatures or claiming integration was tested. Continue with safe, independent work where possible.
@@ -82,18 +82,18 @@ Important semantics:
 
 Views expected: `vw_booking_details`, `vw_community_sessions`, `vw_payment_summary`, `vw_monthly_revenue`, `vw_facility_utilization`.
 
-Routines expected (parameter order shown from the current design; verify exact definitions in the export and both migrations):
+Routines expected (parameter order shown from the current design; verify exact definitions in the export and all three migrations):
 
 | Routine | Parameters |
 |---|---|
 | `sp_calculate_price` | facility ID, start, end, OUT total |
 | `sp_check_availability` | facility ID, start, end, OUT available |
 | `sp_allocate_facility` | sport ID, start, end, players, budget |
-| `sp_create_booking` | user ID, facility ID, format ID (nullable), type, start, end, players, accepted rental, accepted contribution, request key |
+| `sp_create_booking` | user ID, facility ID, format ID (nullable), type, start, end, players, accepted rental, accepted contribution, request key, quoted sport ID, target, minimum (nullable) |
 | `sp_join_session` | booking ID, user ID, players, accepted fee, request key |
 | `sp_process_payment` | booking ID, user ID, amount, type, request reference (internal helper) |
 | `sp_process_refund` | original payment ID, amount (internal helper) |
-| `sp_cancel_booking` | booking ID, user ID, cancelled spots, request key |
+| `sp_cancel_booking` | booking ID, user ID, cancelled spots, request key, latest successful payment ID, reviewed refund |
 | `sp_auto_recover` | none |
 | `sp_accept_recovery` | booking ID, user ID, decision |
 | `sp_expire_bookings` | none |
@@ -212,4 +212,4 @@ No real payment gateway, AI/ML matching, personalized player profiling, extra us
 
 ## Phase 2 entry points
 
-Use named root and portal pages, the shared handlers in includes/, and the JSON contracts in API.md. Keep API writes on the same session-bound quote settlement path as web forms. The existing migrated database needs no further SQL. Use the shared filtered report dataset for tables and CSV. Verify access restrictions under Apache at /arenaos/.
+Use named root and portal pages, the shared handlers in includes/, and the JSON contracts in API.md. Keep API writes on the same session-bound quote settlement path as web forms. Phase 4 requires migration 003 after 001 and 002. See README.md for the safe upgrade sequence. Use the shared filtered report dataset for tables and CSV. Verify access restrictions under Apache at /arenaos/.
