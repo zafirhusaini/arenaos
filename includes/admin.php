@@ -28,9 +28,12 @@ function chart(string $title,array $series,string $type='bar', array $options=[]
     if (!$series) { emptyState('No data for this period.'); echo '</section>'; return; }
     $data=['labels'=>array_keys($series),'values'=>array_values($series),'name'=>$title,'options'=>$options];
     echo '<div class="chart"><canvas role="img" aria-label="'.e($title).'" data-type="'.e($type).'" data-series="'.e(json_encode($data,JSON_THROW_ON_ERROR)).'"></canvas></div>';
-    echo '<details><summary>View values</summary><dl>';
+    static $chartNumber=0;
+    $dialogId='chart-values-'.(++$chartNumber);
+    echo '<button type="button" class="btn chart-values-trigger" data-dialog="'.e($dialogId).'">'.icon('list').' View values</button>';
+    echo '<dialog class="chart-values-dialog" id="'.e($dialogId).'" aria-labelledby="'.e($dialogId.'-title').'"><div class="chart-values-heading"><h2 id="'.e($dialogId.'-title').'">'.e($title).'</h2><form method="dialog"><button type="submit" class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><dl>';
     foreach ($series as $key=>$value) echo '<dt>'.e($key).'</dt><dd>'.e(($options['unit']??'')==='RM'?money($value):(($options['unit']??'')==='%'?number_format($value,2).'%':$value)).'</dd>';
-    echo '</dl></details></section>';
+    echo '</dl></div></dialog></section>';
 }
 function masterSpec(string $kind): array
 {

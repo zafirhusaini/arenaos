@@ -301,9 +301,7 @@ function overviewDashboard(array $data): void
         chart($title,$series,$type,$options);
     }
     echo '</div><p class="overview-note muted">Bookings use session dates; collections use transaction dates. Active customers are current accounts, independent of filters. Utilization uses current operating hours. All collections are simulated.</p><div class="overview-bottom"><div class="overview-summary"><span>Gross simulated <strong>'.e(money($m['Gross simulated RM'])).'</strong></span><span>Open recovery <strong>'.e($open).'</strong></span><span>Recovered / resolved <strong>'.e($won).' / '.e($resolved).'</strong></span></div>';
-    echo '<div class="overview-detail"><details><summary>System status &amp; additional insights</summary><div class="overview-detail-body">';
-    foreach (['Private and community','Community spots','Booked hours by rate period'] as $key) chart($key,$data['charts'][$key]);
-    systemStatus(); echo '</div></details>'; linkTo('admin-reports','Full reports','btn btn-ink'); echo '</div></div></section>';
+    linkTo('admin-reports','Full reports','btn btn-ink'); echo '</div></section>';
 }
 function exportReport(): never
 {
