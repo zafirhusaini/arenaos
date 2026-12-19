@@ -127,7 +127,12 @@ document.addEventListener('DOMContentLoaded', () => {
         motion.addEventListener('change', () => { playing = !motion.matches; update(); });
         document.addEventListener('visibilitychange',update); update();
     }
-    document.querySelectorAll('[data-dialog]').forEach(button => button.addEventListener('click', () => document.getElementById(button.dataset.dialog).showModal()));
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-dialog]');
+        if (!button) return;
+        const dialog = document.getElementById(button.dataset.dialog);
+        if (dialog && !dialog.open) dialog.showModal();
+    });
     document.querySelectorAll('dialog[data-open]').forEach(dialog => dialog.showModal());
     document.querySelectorAll('select[name="period"]').forEach(select => {
         const toggle = () => select.form.querySelectorAll('input[type=date]').forEach(input => {input.closest('label').hidden = select.value !== 'custom';});

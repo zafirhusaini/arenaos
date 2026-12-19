@@ -194,7 +194,6 @@ function masterData(string $kind): void
         $id=$r[$pk]; $args=['kind'=>$kind,'id'=>$id];
         $menu=queryLink('Edit',['id'=>$id]);
         if ($kind==='sports') $menu.=queryLink('Facilities',['sport_id'=>$id],'admin-facilities').queryLink('Game formats',['sport_id'=>$id],'admin-formats');
-        if ($kind==='facilities') $menu.=queryLink('Bookings',['facility'=>$id],'admin-bookings');
         $state=$r['status']==='active'?'inactive':'active';
         $menu.=actionForm('master-state',$args+['status'=>$state],$state==='active'?'Activate':'Deactivate');
         if ($kind==='facilities' && !$r['has_bookings']) $menu.=actionForm('facility-delete',$args,'Permanently delete facility');
@@ -204,7 +203,10 @@ function masterData(string $kind): void
             $cells[]=e(when($r['opening_time'],'g:i A').'–'.when($r['closing_time'],'g:i A')).'<small>Peak '.e(when($r['peak_start'],'g:i A').'–'.when($r['peak_end'],'g:i A')).'</small>';
         }
         if ($kind==='formats') $cells[]=e($r['target_players']).' target · '.e($r['min_players']).' minimum';
-        $data[]=[...$cells,badge($r['status']),adminViewLink('admin-'.$kind,['id'=>$id,'view'=>1],'View '.$r[$name]),rowActions($r[$name],$menu)];
+        $fields=[];
+        foreach ($spec as $key=>[$title,$type]) $fields[$title]=$type==='sport'?($sports[$r[$key]]??'—'):($type==='decimal'?money($r[$key]):($type==='time'?when($r[$key],'g:i A'):$r[$key]));
+        $fields['Status']=label($r['status']);
+        $data[]=[...$cells,badge($r['status']),adminViewRecord($r[$name],$fields),rowActions($r[$name],$menu)];
     }
     $titles=match($kind){'facilities'=>['Facility / sport','Capacity','Rates per hour','Hours'],'formats'=>['Format / sport','Players'],default=>['Sport']};
     table([...$titles,'Status','View','Actions'],$data,[0=>$name,count($titles)=>'status']);
@@ -316,7 +318,7 @@ function adminBookings(): void
     $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))],'sport_id'=>['Sport category',$sports],'facility_id'=>['Court',$courts]],'desc',$preserve);
     metrics($summary);
     table(['Booking / customer','Facility / sport','Session','Status','Rental','View'],array_map(static fn($b)=>[
-        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, g:i A')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount']),'<a class="btn booking-view-btn" aria-label="View booking #'.e($b['booking_id']).'" href="'.e(url('admin-bookings',['id'=>$b['booking_id']])).'">'.icon('eye').' View</a>'],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
+        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, g:i A')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount']),adminViewRecord('Booking #'.$b['booking_id'],['Customer'=>$b['customer_name'],'Booking type'=>label($b['booking_type']),'Sport'=>$b['sport_name'],'Facility'=>$b['facility_name'],'Start'=>when($b['start_datetime'],'j M Y, g:i A'),'End'=>when($b['end_datetime'],'j M Y, g:i A'),'Status'=>label($b['status']),'Rental'=>money($b['total_amount'])]+($b['booking_type']==='community'?['Recovery status'=>label($b['recovery_status'])]:[]))],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
     echo '</div>';
 }
 function adminCustomers(): void
@@ -366,7 +368,7 @@ function adminPayments(): void
     if ($tab==='reconciliation') {
         echo '<p class="muted">Booking start dates determine this list. Balances include all successful movements for each booking.</p>';
         $list=recordFilters($ledger,['booking_id','booking_status','review'],['booking_id'=>'Booking','net_payment'=>'Net amount'],['review'=>['Reconciliation',['Review'=>'Review','Within expected range'=>'Within expected range']]],'desc',['tab'=>$tab]+$period);
-        table(['Booking','Status','Charges','Refunds','Net','Review','View'],array_map(static fn($r)=>[queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),badge($r['booking_status']),money($r['total_paid']),money($r['total_refunded']),money($r['net_payment']),$r['review']==='Review'?'<strong class="text-danger">Review</strong>':e($r['review']),adminViewLink('admin-bookings',['id'=>$r['booking_id']],'View booking #'.$r['booking_id'])],pagination($list)),[0=>'booking_id',4=>'net_payment']);
+        table(['Booking','Status','Charges','Refunds','Net','Review','View'],array_map(static fn($r)=>[queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),badge($r['booking_status']),money($r['total_paid']),money($r['total_refunded']),money($r['net_payment']),$r['review']==='Review'?'<strong class="text-danger">Review</strong>':e($r['review']),adminViewRecord('Booking #'.$r['booking_id'].' reconciliation',['Booking status'=>label($r['booking_status']),'Charges'=>money($r['total_paid']),'Refunds'=>money($r['total_refunded']),'Net'=>money($r['net_payment']),'Review'=>$r['review']])],pagination($list)),[0=>'booking_id',4=>'net_payment']);
     } else {
         if ($tab==='refunds') $transactions=array_filter($transactions,static fn($p)=>$p['transaction_type']==='refund');
         $list=recordFilters($transactions,['transaction_reference','original_reference','booking_id','transaction_type'],['payment_date'=>'Date','amount'=>'Amount','booking_id'=>'Booking'],['payment_status'=>['Status',['successful'=>'Successful','failed'=>'Failed','pending'=>'Pending']]],'desc',['tab'=>$tab]+$period);

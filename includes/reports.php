@@ -235,10 +235,7 @@ function adminReport(): void
         if ($records) reportChart($type,$records);
         echo '<p class="report-print">Generated '.e(date('j M Y, g:i A')).'</p><div class="report-screen">';
         table([...$titles,'View'],array_map(static function($record) use ($titles,$type) {
-            $view=match($type) {
-                'booking','community'=>adminViewLink('admin-bookings',['id'=>$record[0]],'View booking #'.$record[0]),
-                default=>adminViewRecord(REPORT_TYPES[$type],array_combine($titles,$record)),
-            };
+            $view=adminViewRecord(REPORT_TYPES[$type],array_combine($titles,$record));
             return [...array_map('e',$record),$view];
         },pagination($records)),array_keys($titles)); echo '</div><div class="report-print">';
         table($titles,array_map(static fn($r)=>array_map('e',$r),$records)); echo '</div>'; return;
