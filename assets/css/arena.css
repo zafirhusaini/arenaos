@@ -449,3 +449,8 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .overview-period-fields label { display:grid; gap:.3rem; font-size:.8rem; font-weight:600; }
 .overview-period-fields input { min-height:40px; max-width:100%; border:1px solid #b7c7bc; border-radius:8px; padding:.45rem .65rem; background:white; color:#24352c; }
 .overview-period-fields input[name="overview_year"] { width:110px; }
+
+/* Center overview KPI icons, labels and values consistently. */
+.admin-page .overview-kpi { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:.4rem; min-height:116px; border-left:1px solid var(--admin-border); border-top:3px solid var(--tone,#36754B); }
+.admin-page .overview-kpi span { line-height:1.3; }
+.admin-page .overview-kpi strong { max-width:100%; overflow-wrap:anywhere; }
