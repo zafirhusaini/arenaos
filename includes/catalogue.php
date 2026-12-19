@@ -15,14 +15,14 @@ const SPORT_IMAGES=['Badminton','Futsal','Pickleball','Basketball','Tennis'];
 function sportImage(string $sport,string $class='sport-photo'): string
 {
     $key=in_array($sport,SPORT_IMAGES,true)?strtolower($sport):'badminton';
-    return '<img class="'.e($class).'" src="'.e(asset('images/'.$key.'.webp')).'" alt="'.e($sport).' sporting illustration" data-fallback="'.e(asset('images/badminton.webp')).'">';
+    return '<img class="'.e($class).'" src="'.e(asset('images/'.$key.'.webp')).'" alt="'.e($sport).' sport illustration" data-fallback="'.e(asset('images/badminton.webp')).'">';
 }
 function facilityCard(array $f): void
 {
     ?><article class="card facility-card"><?=sportImage($f['sport_name'])?><div class="card-body">
-    <h3><?=e($f['facility_name'])?></h3><p class="muted"><?=e($f['max_capacity'])?> players · <?=e(when($f['opening_time'],'g:i A'))?>–<?=e(when($f['closing_time'],'g:i A'))?></p>
-    <p><strong><?=money($f['off_peak_rate'])?></strong> / h off-peak · <?=money($f['peak_rate'])?> peak<br><small class="muted">Peak <?=e(when($f['peak_start'],'g:i A'))?>–<?=e(when($f['peak_end'],'g:i A'))?></small></p>
-    <?php linkTo('book','Book now','btn btn-ink',['sport'=>$f['sport_id'],'facility'=>$f['facility_id']]); ?></div></article><?php
+    <h3><?=e($f['facility_name'])?></h3><p class="muted"><?=e($f['max_capacity'])?> players max · <?=e(when($f['opening_time'],'g:i A'))?>–<?=e(when($f['closing_time'],'g:i A'))?></p>
+    <p><strong><?=money($f['off_peak_rate'])?></strong> / hr off-peak · <?=money($f['peak_rate'])?> peak<br><small class="muted">Peak hours <?=e(when($f['peak_start'],'g:i A'))?>–<?=e(when($f['peak_end'],'g:i A'))?></small></p>
+    <?php linkTo('book','Check availability','btn btn-ink',['sport'=>$f['sport_id'],'facility'=>$f['facility_id']]); ?></div></article><?php
 }
 function joinDeadline(array $session): string
 {
@@ -33,13 +33,13 @@ function sessionCard(array $s): void
     ?><article class="card session-card"><?=sportImage($s['sport_name'])?><div class="card-body"><div class="card-top"><span class="eyebrow"><?=e($s['sport_name'])?></span><?=badge($s['status'])?></div>
     <h3><?=e($s['format_name'])?></h3><p><?=e($s['facility_name'])?></p><p class="muted"><?=e(when($s['start_datetime']))?>–<?=e(when($s['end_datetime'],'g:i A'))?></p>
     <p class="deadline"><?=icon('clock')?> Join by <?=e(joinDeadline($s))?></p>
-    <progress max="<?=e($s['target_players'])?>" value="<?=e($s['joined_players'])?>" aria-label="Filled player spots"></progress>
+    <progress max="<?=e($s['target_players'])?>" value="<?=e($s['joined_players'])?>" aria-label="Reserved player spots"></progress>
     <p class="muted"><?=e($s['joined_players'])?> of <?=e($s['target_players'])?> spots filled · <?=e($s['remaining_spots'])?> open</p>
     <div class="card-top"><strong>Est. <?=money($s['estimated_price_per_player'])?> / spot</strong><?php linkTo('join','Join game','btn btn-lime',['id'=>$s['booking_id']]); ?></div></div></article><?php
 }
 function home(?array $user): void
 {
-    ?><section class="hero" data-carousel><div class="slides" aria-hidden="true"><?php foreach (SPORT_IMAGES as $i=>$sport) echo sportImage($sport,$i===0?'slide current':'slide'); ?></div><div class="container hero-content"><p class="eyebrow"><?= $user ? 'Welcome, '.e($user['full_name']) : 'Court bookings &amp; community play' ?></p><h1>Book smarter.<br><em>Play together.</em></h1><p>Reserve a court or join a community game and share the rental cost.</p><div class="actions"><?php linkTo('book','Book a Court','btn btn-lime'); linkTo('community','Find a Game','btn btn-line-light'); ?></div><div class="slide-controls"><?php foreach (SPORT_IMAGES as $i=>$sport) echo '<button type="button" class="dot" data-slide="'.$i.'" aria-label="'.e($sport).'" aria-pressed="'.($i===0?'true':'false').'"></button>'; ?></div></div></section>
+    ?><section class="hero" data-carousel><div class="slides" aria-hidden="true"><?php foreach (SPORT_IMAGES as $i=>$sport) echo sportImage($sport,$i===0?'slide current':'slide'); ?></div><div class="container hero-content"><p class="eyebrow"><?= $user ? 'Welcome, '.e($user['full_name']) : 'Court bookings &amp; shared games' ?></p><h1>Book your court.<br><em>Find your game.</em></h1><p>Book a private court or join a shared game. Compare rates, choose your time and split the rental cost with other players.</p><div class="actions"><?php linkTo('book','Book a Court','btn btn-lime'); linkTo('community','Find a Game','btn btn-line-light'); ?></div><div class="slide-controls"><?php foreach (SPORT_IMAGES as $i=>$sport) echo '<button type="button" class="dot" data-slide="'.$i.'" aria-label="'.e($sport).'" aria-pressed="'.($i===0?'true':'false').'"></button>'; ?></div></div></section>
     <div class="container home-sections">
     <?php if (($user['role']??'')==='customer') {
         $upcoming=myBookings((int)$user['user_id'],'upcoming');
@@ -51,19 +51,19 @@ function home(?array $user): void
         linkTo('book','Create a community game','btn btn-ink',['type'=>'community']);
         linkTo('notifications','Check notifications'); echo '</div></section>';
     } ?>
-    <section><div class="section-head"><div><p class="eyebrow">FIND YOUR COURT</p><h2>Explore by sport</h2></div><?php linkTo('facilities','All facilities →'); ?></div>
+    <section><div class="section-head"><div><p class="eyebrow">SPORTS DIRECTORY</p><h2>Explore by sport</h2></div><?php linkTo('facilities','All facilities →'); ?></div>
     <div class="sport-grid"><?php foreach (sports() as $sport): ?><a class="sport-tile" href="<?=e(url('facilities',['sport'=>$sport['sport_id']]))?>"><?=sportImage($sport['sport_name'])?><strong><?=e($sport['sport_name'])?></strong><?=icon('arrow-up-right')?></a><?php endforeach; ?></div></section>
-    <section><div class="section-head"><h2>Featured facilities</h2><?php linkTo('facilities','Browse courts →'); ?></div><div class="card-grid"><?php foreach (rows("SELECT f.*,s.sport_name FROM facilities f JOIN sports s USING(sport_id) WHERE f.status='active' AND s.status='active' AND f.facility_id=(SELECT MIN(f2.facility_id) FROM facilities f2 WHERE f2.sport_id=f.sport_id AND f2.status='active') ORDER BY f.sport_id LIMIT 3") as $f) facilityCard($f); ?></div></section>
-    <section><div class="section-head"><h2>Upcoming community games</h2><?php linkTo('community','Browse games →'); ?></div><?php $games=rows("SELECT * FROM vw_community_sessions WHERE ".JOINABLE." ORDER BY recovery_status='player_search' DESC,start_datetime LIMIT 3"); if (!$games) emptyState('No games are open right now. Create one and start recruiting players.'); ?><div class="card-grid"><?php foreach ($games as $s) sessionCard($s); ?></div></section>
-    <section class="how panel"><p class="eyebrow">HOW IT WORKS</p><h2>From search to first serve</h2><div class="card-grid"><div><?=icon('search')?><h3>Find a court or game</h3><p>Compare suitable courts, see peak pricing, or find a community session with open spots.</p></div><div><?=icon('calendar-check')?><h3>Confirm your spot</h3><p>Review the exact cost. ArenaOS checks capacity again and processes your simulated payment.</p></div><div><?=icon('users')?><h3>Play together</h3><p>Follow recruitment and see offers in your notifications if a supported recovery arrangement is available.</p></div></div></section>
-    <section><div class="section-head"><h2>What ArenaOS handles</h2></div><dl class="automation-list panel">
-    <div><dt>AutoBook</dt><dd>Checks the court and confirms eligible paid reservations.</dd></div>
-    <div><dt>AutoPrice</dt><dd>Prorates the rental when your booking crosses a rate boundary.</dd></div>
-    <div><dt>AutoFlex</dt><dd>Finds the lowest-priced eligible court for your time, group and budget.</dd></div>
-    <div><dt>AutoMatch</dt><dd>Tracks shared spots and confirms a fully funded game.</dd></div>
-    <div><dt>AutoRecover</dt><dd>When enabled, searches for players and offers a supported alternative for incomplete games.</dd></div>
+    <section><div class="section-head"><h2>Featured courts</h2><?php linkTo('facilities','Browse courts →'); ?></div><div class="card-grid"><?php foreach (rows("SELECT f.*,s.sport_name FROM facilities f JOIN sports s USING(sport_id) WHERE f.status='active' AND s.status='active' AND f.facility_id=(SELECT MIN(f2.facility_id) FROM facilities f2 WHERE f2.sport_id=f.sport_id AND f2.status='active') ORDER BY f.sport_id LIMIT 3") as $f) facilityCard($f); ?></div></section>
+    <section><div class="section-head"><h2>Upcoming community games</h2><?php linkTo('community','Browse games →'); ?></div><?php $games=rows("SELECT * FROM vw_community_sessions WHERE ".JOINABLE." ORDER BY recovery_status='player_search' DESC,start_datetime LIMIT 3"); if (!$games) emptyState('No games are open for joining. Create a community game to get started.'); ?><div class="card-grid"><?php foreach ($games as $s) sessionCard($s); ?></div></section>
+    <section class="how panel"><p class="eyebrow">HOW IT WORKS</p><h2>Plan your next game</h2><div class="card-grid"><div><?=icon('search')?><h3>Find a court or game</h3><p>Compare court rates and opening hours, or browse shared games with open spots.</p></div><div><?=icon('calendar-check')?><h3>Review and book</h3><p>Review your booking cost and confirm with a simulated payment. Availability is checked before confirmation.</p></div><div><?=icon('users')?><h3>Keep track</h3><p>Track your bookings and shared game progress. Check notifications for any available alternative arrangements.</p></div></div></section>
+    <section><div class="section-head"><h2>Tools for easier booking</h2></div><dl class="automation-list panel">
+    <div><dt>AutoBook</dt><dd>Checks court availability and confirms eligible reservations after simulated payment.</dd></div>
+    <div><dt>AutoPrice</dt><dd>Calculates your rental using the applicable peak and off-peak rates.</dd></div>
+    <div><dt>AutoFlex</dt><dd>Recommends the lowest-priced eligible court for your time, group and budget.</dd></div>
+    <div><dt>AutoMatch</dt><dd>Tracks reserved spots and confirms shared games when fully funded.</dd></div>
+    <div><dt>AutoRecover</dt><dd>When enabled, helps incomplete games find players or offers an eligible alternative.</dd></div>
     </dl></section>
-    <section class="faq"><h2>Frequently asked questions</h2><details><summary>What is a community game?</summary><p>Reserve your own spots in a shared session and split the court rental with other players.</p></details><details><summary>When can I book?</summary><p>Private courts can be booked 15 minutes to 14 days ahead. Community games can be created 3 hours to 3 days ahead.</p></details><details><summary>Will I be charged real money?</summary><p>All charges and refunds in ArenaOS are simulated. You do not need to enter card or banking details.</p></details><details><summary>What happens when a game is short of players?</summary><p>When recovery automation is enabled, ArenaOS alerts participants, searches for players and can offer a supported alternative before resolving the session.</p></details></section></div><?php
+    <section class="faq"><h2>Frequently asked questions</h2><details><summary>What is a community game?</summary><p>Reserve one or more spots in a shared game and split the court rental with other players.</p></details><details><summary>When can I book?</summary><p>Private courts can be booked 15 minutes to 14 days ahead. Community games can be created 3 hours to 3 days ahead.</p></details><details><summary>Will I be charged real money?</summary><p>All charges and refunds in ArenaOS are simulated. You do not need to enter card or banking details.</p></details><details><summary>What happens when a game is short of players?</summary><p>When recovery automation is enabled, ArenaOS notifies players and looks for additional participants. Eligible games may receive an alternative arrangement.</p></details></section></div><?php
 }
 function catalogue(bool $community): void
 {
@@ -80,16 +80,16 @@ function catalogue(bool $community): void
     if ($time!=='') bookingTime('2000-01-01',$time);
     $options = [0=>'All sports']+array_column(sports(),'sport_name','sport_id');
     echo '<div class="container content">';
-    heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find a Game':'Find a facility',$community?'Join an open session and share the court rental.':'Compare prices and operating hours, then check a time that works for you.');
+    heading($community?'COMMUNITY PLAY':'COURT DIRECTORY',$community?'Find a Game':'Browse courts',$community?'Find a shared game by sport, time and estimated cost per spot.':'Compare court rates and opening hours before checking availability.');
     echo '<form method="get" class="panel filter-grid">';
     hidden('page',$community?'community':'facilities'); selectField('Sport','sport',$options,$sport);
-    if ($community) { field('Date','date','date',$date,false); field('Starts at or after','time','time',$time,false); field('Maximum estimated RM per spot','budget','number',$budget,false); field('Minimum open spots','spots','number',$spots?:'',false); }
-    else field('Facility search','q','search',$search,false);
+    if ($community) { field('Date','date','date',$date,false); field('Starts at or after','time','time',$time,false); field('Max. cost per spot (RM)','budget','number',$budget,false); field('Minimum open spots','spots','number',$spots?:'',false); }
+    else field('Court name','q','search',$search,false);
     selectField('Sort','sort',['default'=>$community?'Soonest':'Name','price'=>'Lowest price'],$sort);
     cta('Apply filters','btn btn-ink'); echo '</form>';
     linkTo($community?'community':'facilities','Clear filters','back-link');
     if ($community) {
-        linkTo('book','Create a game','btn btn-ink mb-3',['type'=>'community']);
+        linkTo('book','Create a community game','btn btn-ink mb-3',['type'=>'community']);
         $sql="SELECT * FROM vw_community_sessions WHERE ".JOINABLE;
         $args=[];
         if ($sport) { $sql.=" AND booking_id IN (SELECT b.booking_id FROM bookings b JOIN facilities f USING(facility_id) WHERE f.sport_id=?)"; $args[]=$sport; }
@@ -103,7 +103,7 @@ function catalogue(bool $community): void
             WHERE f.status='active' AND s.status='active' AND (?=0 OR f.sport_id=?) AND f.facility_name LIKE ?
             ORDER BY ".($sort==='price'?'off_peak_rate, ':'')."facility_name LIMIT 100",[$sport,$sport,'%'.$search.'%']);
     }
-    if (!$data) emptyState($community?'No joinable games match your filters.':'No facilities match your filters.');
+    if (!$data) emptyState($community?'No open games match your filters. Try a different date or sport.':'No courts match your filters. Try another sport or court name.');
     echo '<div class="card-grid">';
     foreach ($data as $item) $community?sessionCard($item):facilityCard($item);
     echo '</div></div>';
