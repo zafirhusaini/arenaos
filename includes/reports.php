@@ -17,6 +17,7 @@ function dateRange(): array
             UNION ALL SELECT CURRENT_DATE,CURRENT_DATE) dates");
         return [$bounds['first_day'],$bounds['last_day']];
     }
+    if ($preset==='custom' && isset($_GET['period']) && (empty($_GET['from']) || empty($_GET['to']))) throw new DomainException('Choose both dates for a custom range.');
     $from=match($preset) {
         'today'=>$today,'week'=>date('Y-m-d',strtotime('-6 days')),'month30'=>date('Y-m-d',strtotime('-29 days')),
         'month'=>date('Y-m-01'),'year'=>date('Y-01-01'),'custom'=>$_GET['from']??date('Y-01-01'),
@@ -26,7 +27,7 @@ function dateRange(): array
         'month'=>date('Y-m-t'),'year'=>date('Y-12-31'),'custom'=>$_GET['to']??$today,default=>$today,
     };
     bookingTime($from,'00:00'); bookingTime($to,'00:00');
-    if ($from>$to) throw new DomainException('Choose an end date on or after the start date.');
+    if ($from<'1000-01-01' || $to>='9999-12-31' || $from>$to) throw new DomainException('Choose an end date on or after the start date.');
     return [$from,$to];
 }
 function dateFilter(array $range, array $reportColumns=[]): void
@@ -159,9 +160,10 @@ function filteredReport(array $data,string $type): array
         $records=array_filter($records,static fn($row)=>stripos(implode(' ', $row),$query)!==false);
     }
     $sort=$_GET['sort']??'default';
-    if (in_array($sort,['asc','desc'],true)) {
+    if (!in_array($sort,['default','asc','desc'],true)) throw new DomainException('Unknown sort direction.');
+    if ($sort!=='default') {
         $column=filter_var($_GET['column']??0,FILTER_VALIDATE_INT);
-        if ($column===false || !array_key_exists($column,$titles)) $column=0;
+        if ($column===false || !array_key_exists($column,$titles)) throw new DomainException('Choose a column in this report.');
         usort($records,static function($a,$b) use ($column,$sort) {
             $left=$a[$column]; $right=$b[$column];
             $order=is_numeric($left) && is_numeric($right)
@@ -203,13 +205,21 @@ function adminReport(): void
             default=>'Successful transactions: '.count(array_filter($records,static fn($r)=>$r[4]==='successful')),
         };
         echo '<p>'.e($summary).'</p>';
+        if ($records) reportChart($type,$records);
         echo '<p class="report-print">Generated '.e(date('j M Y, g:i A')).'</p><div class="report-screen">';
         table($titles,array_map(static fn($r)=>array_map('e',$r),pagination($records))); echo '</div><div class="report-print">';
         table($titles,array_map(static fn($r)=>array_map('e',$r),$records)); echo '</div>'; return;
     }
     $m=$data['metrics'];
+    $states=$data['charts']['Recorded community recovery status'];
+    $won=$states['recovered']??0;
+    $resolved=$won+($states['failed']??0);
+    $open=($states['financial_offer']??0)+($states['player_search']??0);
+    echo '<section class="operations"><div><p class="eyebrow">Session dates · MYT</p><strong>'.e(implode(' – ',$data['range'])).'</strong></div>';
+    echo '<div>Open recovery stages<strong>'.e($open).'</strong></div><div>Recovered / resolved<strong>'.e($won).' / '.e($resolved).' · '.($resolved?round(100*$won/$resolved,1).'%':'No outcomes').'</strong></div></section>';
     metrics(['Total bookings'=>$m['Total bookings'],'Active customers (current)'=>$m['Active customers (current)'],
         'Net collections'=>money($m['Net simulated RM']),'Community sessions'=>$m['Community sessions']]);
+    metrics(['Confirmed'=>$m['Confirmed'],'Scheduled completions'=>$m['Completed'],'Cancelled'=>$m['Cancelled']]);
     echo '<section class="panel"><h2>Financial overview</h2>';
     metrics(['Gross simulated'=>money($m['Gross simulated RM']),'Refunds'=>money($m['Refunds RM']),'Net simulated'=>money($m['Net simulated RM'])]); echo '</section>';
     echo '<div class="chart-grid">';
@@ -235,4 +245,27 @@ function exportReport(): never
         fputcsv($out,$safe,',','"','');
     }
     fclose($out); exit;
+}
+
+// The filtered export and chart share all matching records, before pagination.
+function reportChart(string $type,array $records): void
+{
+    [$title,$key,$measure]=match($type) {
+        'booking'=>['Bookings by status',5,null],
+        'payment'=>['Transactions by type (all results)',3,null],
+        'collection'=>['Net simulated RM by month',0,3],
+        'sport'=>['Bookings by sport',0,1],
+        'facility'=>['Booked hours by facility',0,1],
+        'community'=>['Community sessions by status',6,null],
+        'recovery'=>['Sessions by recovery status',0,1],
+    };
+    $values=[];
+    foreach ($records as $record) {
+        $label=$measure===null || $type==='recovery'?label((string)$record[$key]):(string)$record[$key];
+        $values[$label]=($values[$label]??0)+($measure===null?1:$record[$measure]);
+    }
+    if ($type==='collection') ksort($values);
+    echo '<div class="report-chart">';
+    chart($title,$values);
+    echo '</div>';
 }

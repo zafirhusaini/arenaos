@@ -130,11 +130,16 @@ function currentUser(): ?array
     if (empty($_SESSION['uid'])) {
         return null;
     }
-    return row("SELECT user_id,full_name,email,phone,role FROM users WHERE user_id=? AND status='active'", [$_SESSION['uid']]);
+    $user=row("SELECT user_id,full_name,email,phone,role FROM users WHERE user_id=? AND status='active'", [$_SESSION['uid']]);
+    if (!$user) {
+        $_SESSION=[];
+        session_regenerate_id(true);
+    }
+    return $user;
 }
 function positive(mixed $input): int
 {
-    $value = filter_var($input, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+    $value = filter_var($input, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>2147483647]]);
     if ($value === false) {
         throw new DomainException('Enter a valid positive number.');
     }
@@ -143,4 +148,20 @@ function positive(mixed $input): int
 function flash(string $message): void
 {
     $_SESSION['flash'] = $message;
+}
+
+function validateFields(array $fields): void
+{
+    foreach ($fields as $value) {
+        if (!is_string($value) || str_contains($value, "\0") || strlen($value)>1024 || !preg_match('//u',$value)) {
+            throw new DomainException('Use one valid value per field.');
+        }
+    }
+}
+
+function accountState(): string
+{
+    $state=$_POST['status']??'';
+    if (!in_array($state,['active','inactive'],true)) throw new DomainException('Invalid status.');
+    return $state;
 }

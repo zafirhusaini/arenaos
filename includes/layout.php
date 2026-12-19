@@ -1,7 +1,18 @@
 <?php
 function linkTo(string $page, string $label, string $class = '', array $args = []): void
 {
-    echo '<a class="'.e($class).'" href="'.e(url($page, $args)).'">'.e($label).'</a>';
+    global $user;
+    if (($user['role']??'')==='admin' && in_array($page,['book','join'],true)) {
+        if ($page==='join') {
+            $page='admin-bookings'; $args=['id'=>$args['id']]; $label='Inspect game';
+        } elseif (isset($args['facility'])) {
+            $page='admin-facilities'; $args=['id'=>$args['facility'],'view'=>1]; $label='Court details';
+        } else {
+            $page='admin'; $args=[]; $label='Dashboard';
+        }
+    }
+    $current=$page===($_GET['page']??'') && !$args?' aria-current="page"':'';
+    echo '<a'.$current.' class="'.e($class).'" href="'.e(url($page, $args)).'">'.e($label).'</a>';
 }
 function icon(string $name): string
 {
@@ -15,9 +26,20 @@ function hidden(string $name, mixed $value): void
 {
     echo '<input type="hidden" name="'.e($name).'" value="'.e($value).'">';
 }
-function field(string $label, string $name, string $type = 'text', mixed $value = '', bool $required = true): void
+function field(string $label, string $name, string $type = 'text', mixed $value = '', bool $required = true,array $attributes=[]): void
 {
-    echo '<label class="field"><span>'.e($label).'</span><input class="form-control" name="'.e($name).'" type="'.e($type).'" value="'.e($value).'"'.($required ? ' required' : '').'></label>';
+    if ($type==='number') $attributes+=['min'=>$name==='budget'?'0.01':1,'step'=>$name==='budget'?'0.01':1];
+    if (in_array($name,['peak_rate','off_peak_rate'],true)) $attributes+=['inputmode'=>'decimal','pattern'=>'[0-9]{1,8}([.][0-9]{1,2})?'];
+    $limits=['name'=>100,'email'=>150,'phone'=>20,'sport_name'=>80,'format_name'=>80,'facility_name'=>100];
+    if (isset($limits[$name])) $attributes+=['maxlength'=>$limits[$name]];
+    if ($type==='password') $attributes+=['autocomplete'=>$name==='password'?'current-password':'new-password'];
+    $extra='';
+    foreach ($attributes as $key=>$attr) $extra.=' '.e($key).'="'.e($attr).'"';
+    $issue=$GLOBALS['fieldErrors'][$name]??null;
+    if ($issue) $extra.=' aria-invalid="true" aria-describedby="error-'.e($name).'"';
+    echo '<label class="field"><span>'.e($label).($required?'<span class="required" aria-hidden="true"> *</span>':'').'</span><input'.$extra.' class="form-control" name="'.e($name).'" type="'.e($type).'" value="'.e($value).'"'.($required ? ' required' : '').'>';
+    if ($issue) echo '<small id="error-'.e($name).'" class="field-error">'.e($issue).'</small>';
+    echo '</label>';
 }
 function selectField(string $label, string $name, array $options, mixed $selected = ''): void
 {
@@ -48,7 +70,7 @@ function badge(string $status): string
 function table(array $titles, array $data): void
 {
     if (!$data) { emptyState('No records match this view.'); return; }
-    echo '<div class="table-responsive panel"><table class="table align-middle"><thead><tr>';
+    echo '<div class="table-responsive panel" tabindex="0" role="region" aria-label="'.e(implode(', ',$titles)).'"><table class="table align-middle"><thead><tr>';
     foreach ($titles as $title) echo '<th scope="col">'.e($title).'</th>';
     echo '</tr></thead><tbody>';
     foreach ($data as $values) {
@@ -65,13 +87,15 @@ function brand(string $page = ''): void
 function layoutStart(string $title, ?array $user, bool $admin = false): void
 {
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($title)?> · ArenaOS</title>
+    <link rel="icon" href="<?=e(asset('images/mark.svg'))?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(asset('css/arena.css'))?>">
-    <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><script defer src="<?=e(asset('js/arena.js'))?>"></script></head><body>
+    <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><?php if ($admin): ?><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><?php endif; ?><script defer src="<?=e(asset('js/arena.js'))?>"></script></head><body>
     <a href="#content" class="skip-link">Skip to content</a>
-    <header class="top"><nav class="container navbar navbar-expand-md" aria-label="Main navigation"><?php brand($admin ? 'admin' : ''); ?>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
+    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php brand($admin ? 'admin' : ''); ?>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administrator workspace</span>';
+    elseif (($user['role']??'')==='admin') { linkTo('admin','Dashboard'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
     else { linkTo('','Home'); linkTo('book','Book a Court'); linkTo('community','Find a Game'); linkTo('my-bookings','My Bookings'); }
     echo '</div><div class="nav-actions">';
     if ($user) {

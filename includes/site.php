@@ -20,6 +20,17 @@ $user=null;
 $error=null;
 try {
     $user=currentUser();
+    $method=$_SERVER['REQUEST_METHOD'];
+    if (!in_array($method,['GET','HEAD','POST'],true)) {
+        header('Allow: GET, HEAD, POST'); http_response_code(405); exit;
+    }
+    if ((int)($_SERVER['CONTENT_LENGTH']??0)>16384) { http_response_code(413); exit; }
+    try {
+        validateFields($_GET);
+        validateFields($_POST);
+    } catch (DomainException $ex) {
+        http_response_code(400); exit('Use one valid value per field.');
+    }
     if ($page!=='' && $file==='') {
         http_response_code(404);
         $page='missing';
@@ -36,7 +47,11 @@ try {
         $isAdmin=$isCustomer=false;
     }
     if ($_SERVER['REQUEST_METHOD']==='POST') {
-        verifyPost();
+        if (!in_array(strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0])),['application/x-www-form-urlencoded','multipart/form-data'],true)) {
+            http_response_code(415); exit('Submit the form using a supported encoding.');
+        }
+        try { verifyPost(); }
+        catch (DomainException $ex) { http_response_code(403); throw $ex; }
         $action=(string)($_POST['action']??'');
         if ($action==='logout') {
             $_SESSION=[];
@@ -61,15 +76,12 @@ try {
             if ($action==='master-state') {
                 $kind=(string)($_POST['kind']??'');
                 [$table,$pk]=masterSpec($kind);
-                $state=$_POST['status']??'';
-                if (!in_array($state,['active','inactive'],true)) throw new DomainException('Invalid status.');
-                rows("UPDATE $table SET status=? WHERE $pk=?",[$state,positive($_POST['id']??0)]);
+                changeStatus($kind,positive($_POST['id']??0),accountState());
                 flash('Status updated.'); go('admin-'.$kind);
             }
             if ($action==='master') saveMaster();
             if ($action==='customer-status') {
-                rows("UPDATE users SET status=? WHERE user_id=? AND role='customer'",
-                    [($_POST['status']??'')==='inactive'?'inactive':'active',positive($_POST['id']??null)]);
+                changeStatus('customers',positive($_POST['id']??null),accountState());
                 flash('Customer status updated.');
                 go('admin-customers');
             }
@@ -78,10 +90,13 @@ try {
     }
     if ($isAdmin && $page==='admin-reports' && isset($_GET['export'])) exportReport();
 } catch (DomainException $ex) {
-    http_response_code(400); $error=$ex->getMessage();
+    if (http_response_code()<400) http_response_code(400);
+    $error=$ex->getMessage();
 } catch (PDOException $ex) {
     if ($ex->getCode()==='45000') {
         http_response_code(409); $error=$ex->errorInfo[2]??'The operation was rejected.';
+    } elseif (in_array($ex->errorInfo[1]??0,[1205,1213],true)) {
+        http_response_code(409); $error='A simultaneous update interrupted the request. Check your records and review again.';
     } elseif (($ex->errorInfo[1]??0)===1062) {
         http_response_code(409); $error='This value or request already exists. Review your records.';
     } else {
@@ -119,6 +134,12 @@ layoutStart($page?label($page):'Book smarter. Play together.', $user,$isAdmin &&
 if ($error || isset($_SESSION['flash'])) {
     echo '<div class="'.(($isAdmin||$isCustomer)?'':'container').' message"><p role="alert" class="alert '.($error?'alert-warning':'alert-success').'">'.e($error??$_SESSION['flash']).'</p></div>';
     unset($_SESSION['flash']);
+}
+if ($error && $content==='' && http_response_code()===400) {
+    echo '<div class="container pb-4">';
+    if ($isCustomer) linkTo('my-bookings','Return to my bookings','btn btn-ink');
+    elseif (isset(PAGE_FILES[$page])) linkTo($page,'Reset and try again','btn btn-ink');
+    echo '</div>';
 }
 echo $content;
 layoutEnd($isAdmin && $user!==null);

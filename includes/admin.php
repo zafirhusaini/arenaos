@@ -47,7 +47,7 @@ function pagination(array $records): array
 {
     $total=count($records);
     $pages=max(1,(int)ceil($total/12));
-    $n=max(1,min($pages,(int)($_GET['p']??1)));
+    $n=min($pages,positive($_GET['p']??1));
     $args=$_GET; unset($args['page'],$args['p']);
     echo '<nav class="pager" aria-label="Results pages"><span>'.e($total).' records · Page '.$n.' of '.$pages.'</span>';
     if ($n>1) echo queryLink('Previous',$args+['p'=>$n-1]);
@@ -62,7 +62,7 @@ function recordFilters(array $records,array $search,array $sort,array $filters=[
     $q=trim((string)($_GET['q']??'')); field('Search','q','search',$q,false);
     foreach ($filters as $column=>[$title,$options]) selectField($title,$column,[''=>'All']+$options,$_GET[$column]??'');
     $order=$_GET['order']??array_key_first($sort);
-    if (!isset($sort[$order])) $order=array_key_first($sort);
+    if (!isset($sort[$order]) || !in_array($_GET['direction']??$defaultDirection,['asc','desc'],true)) throw new DomainException('Choose a valid sort order.');
     $dir=($_GET['direction']??$defaultDirection)==='desc'?'desc':'asc';
     selectField('Sort by','order',$sort,$order); selectField('Direction','direction',['asc'=>'Ascending','desc'=>'Descending'],$dir);
     cta('Apply','btn btn-ink'); echo queryLink('Reset',$preserve).'</form>';
@@ -88,7 +88,7 @@ function actionForm(string $action,array $args,string $text): string
 function masterData(string $kind): void
 {
     [$table,$pk,$spec]=masterSpec($kind);
-    $id=(int)($_GET['id']??0);
+    $id=isset($_GET['id'])?positive($_GET['id']):0;
     $item=$id?row("SELECT * FROM $table WHERE $pk=?",[$id]):[];
     if ($id && !$item) throw new DomainException('Record unavailable.');
     $sports=array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id');
@@ -105,7 +105,11 @@ function masterData(string $kind): void
     }
     echo '<button type="button" class="btn btn-lime" data-dialog="master-new">+ Add '.e($singular).'</button>';
     foreach (($item && !isset($_GET['view'])?['new'=>[],'edit'=>$item]:['new'=>[]]) as $mode=>$values) {
-        echo '<dialog id="master-'.$mode.'" aria-label="'.e($singular).' form"'.($mode==='edit'?' data-open':'').'><form method="dialog"><button class="btn float-end" aria-label="Close">×</button></form><h2>'.($mode==='edit'?'Edit':'Add').' '.e($singular).'</h2>';
+        $retry=($_POST['action']??'')==='master' && ($_POST['kind']??'')===$kind
+            && ($_POST['id']??'')===(string)($values[$pk]??0);
+        if ($retry) $values=array_replace($values,array_intersect_key($_POST,$spec+['status'=>true]));
+        echo '<dialog id="master-'.$mode.'" aria-label="'.e($singular).' form"'.($retry || ($mode==='edit' && ($_POST['action']??'')!=='master')?' data-open':'').'><form method="dialog"><button class="btn float-end" aria-label="Close">×</button></form><h2>'.($mode==='edit'?'Edit':'Add').' '.e($singular).'</h2>';
+        if ($retry && isset($GLOBALS['error'])) echo '<p role="alert" class="alert alert-warning">'.e($GLOBALS['error']).'</p>';
         formOpen('master','stack'); hidden('kind',$kind); hidden('id',$values[$pk]??0);
         foreach ($spec as $column=>[$label,$type]) {
             $section=match($column){'sport_id','sport_name'=>'Basic information','peak_rate'=>'Rental pricing','peak_start'=>'Operating hours','target_players'=>'Player requirements',default=>null};
@@ -147,7 +151,7 @@ function saveMaster(): never
 {
     $kind=(string)($_POST['kind']??'');
     [$table,$pk,$spec]=masterSpec($kind);
-    $id=(int)($_POST['id']??0);
+    $id=($_POST['id']??null)==='0'?0:positive($_POST['id']??null);
     $values=[];
     foreach ($spec as $column=>[$label,$type]) {
         $value=trim((string)($_POST[$column]??''));
@@ -158,21 +162,28 @@ function saveMaster(): never
         if ($type==='time') $value=bookingTime('2000-01-01',$value)->format('H:i:s');
         $values[$column]=$value;
     }
-    $values['status']=($_POST['status']??'')==='inactive'?'inactive':'active';
+    $values['status']=accountState();
     if ($kind==='formats' && $values['min_players']>$values['target_players']) throw new DomainException('Minimum players cannot exceed the target.');
     if ($kind==='facilities' && ($values['opening_time']>$values['peak_start'] || $values['peak_start']>=$values['peak_end'] || $values['peak_end']>$values['closing_time'])) throw new DomainException('The peak interval must be within opening hours.');
     db()->beginTransaction();
     try {
+        if (isset($values['sport_id'])) {
+            $sport=row('SELECT status FROM sports WHERE sport_id=? FOR SHARE',[$values['sport_id']]);
+            if (!$sport || ($values['status']==='active' && $sport['status']!=='active')) throw new DomainException('Choose an active sport before enabling this record.');
+        }
         if ($id) {
             $before=row("SELECT * FROM $table WHERE $pk=? FOR UPDATE",[$id]);
             if (!$before) throw new DomainException('Record unavailable.');
+            if ($values['status']==='inactive' && $before['status']==='active') checkDeactivation($kind,$id);
             if ($kind==='facilities' || $kind==='formats') {
+                if ($kind==='formats' && $before['format_name']!==$values['format_name']) checkDeactivation($kind,$id);
                 $reference=$kind==='formats'?'format_id':'facility_id';
                 if ($before['sport_id']!=$values['sport_id'] && row("SELECT booking_id FROM bookings WHERE $reference=? LIMIT 1",[$id])) throw new DomainException('The sport cannot be reassigned after bookings reference this record.');
                 if ($kind==='facilities' && row("SELECT booking_id FROM bookings WHERE facility_id=? AND status IN ('confirmed','forming','at_risk','pending_payment')
                     AND end_datetime>NOW() AND (player_count>? OR TIME(start_datetime)<? OR TIME(end_datetime)>?) LIMIT 1",
                     [$id,$values['max_capacity'],$values['opening_time'],$values['closing_time']])) throw new DomainException('The new hours or capacity conflict with an existing reservation.');
             }
+            if ($kind==='sports' && $before['sport_name']!==$values['sport_name']) checkDeactivation($kind,$id);
             $assignments=implode(',',array_map(static fn($key)=>"$key=?",array_keys($values)));
             rows("UPDATE $table SET $assignments WHERE $pk=?",[...array_values($values),$id]);
         } else {
@@ -180,12 +191,12 @@ function saveMaster(): never
             rows("INSERT INTO $table ($fields) VALUES ($markers)",array_values($values));
         }
         db()->commit();
-    } catch (Throwable $ex) { db()->rollBack(); throw $ex; }
+    } catch (Throwable $ex) { if (db()->inTransaction()) db()->rollBack(); throw $ex; }
     flash('Record saved.'); go('admin-'.$kind);
 }
 function adminBookings(): void
 {
-    $id=(int)($_GET['id']??0);
+    $id=isset($_GET['id'])?positive($_GET['id']):0;
     if ($id) {
         $b=row('SELECT d.*,b.recovery_arrangement FROM vw_booking_details d JOIN bookings b USING(booking_id) WHERE d.booking_id=?',[$id]);
         if (!$b) throw new DomainException('Booking unavailable.');
@@ -209,6 +220,7 @@ function adminBookings(): void
 }
 function adminCustomers(): void
 {
+    echo '<p class="muted">Deactivation blocks sign-in. Customers with ongoing or upcoming reservations must remain active.</p>';
     $records=rows("SELECT user_id,full_name,email,phone,status,(SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id) bookings FROM users u WHERE role='customer'");
     stateMetrics($records);
     $records=recordFilters($records,['full_name','email'],['full_name'=>'Name','bookings'=>'Bookings','status'=>'Status'],['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]]);
@@ -233,7 +245,7 @@ function adminPayments(): void
         if ($r['transaction_type']==='refund') $refund+=$amount; else $gross+=$amount;
     }
     foreach ($ledger as &$r) {
-        $net=(float)$r['net_payment']; $total=(float)$r['total_amount'];
+        $net=(int)str_replace('.','',$r['net_payment']); $total=(int)str_replace('.','',$r['total_amount']);
         $flag=match($r['booking_status']) {
             'cancelled','expired'=>$net!=0,
             'confirmed','completed'=>$net!=$total,
@@ -264,13 +276,60 @@ function systemStatus(): void
     try {
         $variable=row("SHOW VARIABLES LIKE 'event_scheduler'");
         echo e($variable['Value']??'Unavailable').'</p>';
-        $events=array_column(rows("SELECT EVENT_NAME,STATUS,LAST_EXECUTED FROM information_schema.EVENTS WHERE EVENT_SCHEMA=DATABASE()"),null,'EVENT_NAME');
+        $events=array_column(rows("SELECT EVENT_NAME,STATUS,TIME_ZONE,LAST_EXECUTED FROM information_schema.EVENTS WHERE EVENT_SCHEMA=DATABASE()"),null,'EVENT_NAME');
     } catch (PDOException $error) { $events=[]; echo 'Metadata unavailable</p>'; }
     $records=[];
     foreach (['evt_expire_bookings'=>'Booking expiry','evt_complete_bookings'=>'Booking completion','evt_auto_recover'=>'Session recovery'] as $key=>$title) {
         $event=$events[$key]??[]; $status=$event['STATUS']??'Unavailable';
-        $records[]=[$title,$status==='ENABLED'?e($status):'<strong class="text-warning-emphasis">'.e($status).'</strong>',e($event['LAST_EXECUTED']??'No visible start')];
+        $records[]=[$title,$status==='ENABLED'?e($status):'<strong class="text-warning-emphasis">'.e($status).'</strong>',e($event['TIME_ZONE']??'Unknown'),e($event['LAST_EXECUTED']??'No visible start')];
     }
-    table(['Scheduled operation','Configuration','Last recorded start'],$records);
-    echo '<small>A recorded start alone cannot verify successful completion.</small></section>';
+    table(['Scheduled operation','Configuration','Event zone','Last recorded start (MYT)'],$records);
+    echo '<small>A recorded start alone cannot verify successful completion. Expect +08:00 for Malaysian schedules.</small>';
+    $due=rows("SELECT booking_id,start_datetime,recovery_status FROM bookings
+        WHERE booking_type='community' AND status IN ('forming','at_risk')
+        AND start_datetime<=NOW()+INTERVAL 2 HOUR ORDER BY start_datetime DESC LIMIT 10");
+    echo '<h3 class="mt-4">Recovery watch · current, across all dates</h3>';
+    if (!$due) echo '<p>No unresolved sessions within the recovery window.</p>';
+    else table(['Booking (latest 10)','Start (MYT)','Recorded stage'],array_map(static fn($b)=>[
+        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),
+        e(when($b['start_datetime'],'j M Y, g:i A')),badge($b['recovery_status'])],$due));
+    echo '</section>';
+}
+
+function checkDeactivation(string $kind,int $id): void
+{
+    $predicate=match($kind) {
+        "customers"=>"(b.user_id=:id OR EXISTS (SELECT 1 FROM participants p WHERE p.booking_id=b.booking_id AND p.user_id=:participant AND p.status IN ('active','pending_payment')))",
+        'sports'=>'f.sport_id=:id',
+        'facilities'=>'b.facility_id=:id',
+        'formats'=>'b.format_id=:id',
+    };
+    $args=['id'=>$id];
+    if ($kind==='customers') $args['participant']=$id;
+    $conflict=row("SELECT booking_id FROM bookings b JOIN facilities f USING(facility_id)
+        WHERE $predicate AND b.end_datetime>NOW() AND b.status IN ('pending_payment','forming','at_risk','confirmed')
+        LIMIT 1",$args);
+    if ($conflict) throw new DomainException('Active booking #'.$conflict['booking_id'].' depends on this record. Wait until it ends before renaming or deactivating.');
+}
+
+function changeStatus(string $kind,int $id,string $status): void
+{
+    $customer=$kind==='customers';
+    [$table,$pk]=$customer?['users','user_id']:masterSpec($kind);
+    $scope=$customer?" AND role='customer'":'';
+    db()->beginTransaction();
+    try {
+        $record=row("SELECT * FROM $table WHERE $pk=? $scope FOR UPDATE",[$id]);
+        if (!$record) throw new DomainException('Record unavailable.');
+        if ($status==='inactive') checkDeactivation($kind,$id);
+        if ($status==='active' && in_array($kind,['formats','facilities'],true)
+            && !row("SELECT 1 FROM sports WHERE sport_id=? AND status='active' FOR SHARE",[$record['sport_id']])) {
+            throw new DomainException('Activate the parent sport first.');
+        }
+        rows("UPDATE $table SET status=? WHERE $pk=? $scope",[$status,$id]);
+        db()->commit();
+    } catch (Throwable $ex) {
+        if (db()->inTransaction()) db()->rollBack();
+        throw $ex;
+    }
 }

@@ -7,14 +7,15 @@ function quotes(): array
 function saveQuote(string $type, array $data): string
 {
     $key='Q-'.bin2hex(random_bytes(16));
-    $_SESSION['quotes']=array_slice(quotes(),-30,null,true)+[$key=>['type'=>$type,'expires'=>time()+300]+$data];
+    $_SESSION['quotes']=array_slice(quotes(),-89,null,true)+[$key=>['type'=>$type,'expires'=>time()+300]+$data];
     return $key;
 }
 function bookingQuote(array $input): array
 {
     $sport=positive($input['sport']??null);
     $spots=positive($input['spots']??null);
-    $type=($input['type']??'')==='community'?'community':'private';
+    $type=$input['type']??'private';
+    if (!in_array($type,['private','community'],true)) throw new DomainException('Invalid booking type.');
     $date=(string)($input['date']??'');
     $start=bookingTime($date,(string)($input['start']??''));
     $end=bookingTime($date,(string)($input['end']??''));
@@ -24,23 +25,28 @@ function bookingQuote(array $input): array
     if ($start<$now->modify($minimum) || $start>$now->modify($maximum) || $end<=$start) {
         throw new DomainException('Choose a valid same-day interval within the booking window.');
     }
+    if (!row("SELECT 1 FROM sports WHERE sport_id=? AND status='active'",[$sport])) throw new DomainException('Choose an active sport.');
     $format=null;
     $target=$spots;
     if ($type==='community') {
-        $format=row("SELECT * FROM game_formats WHERE format_id=? AND sport_id=? AND status='active'",[(int)($input['format']??0),$sport]);
+        $format=row("SELECT * FROM game_formats WHERE format_id=? AND sport_id=? AND status='active'",[positive($input['format']??null),$sport]);
         if (!$format || $spots>$format['target_players']) throw new DomainException('Select a valid format for this sport and spot count.');
         $target=(int)$format['target_players'];
     }
     $startSql=$start->format('Y-m-d H:i:s');
     $endSql=$end->format('Y-m-d H:i:s');
     $budget=(string)($input['budget']??'');
-    if ($budget!=='' && !preg_match('/^\d{1,8}(\.\d{1,2})?$/D',$budget)) throw new DomainException('Enter a valid RM budget.');
+    if ($budget!=='' && (!preg_match('/^\d{1,8}(\.\d{1,2})?$/D',$budget) || $budget<=0)) throw new DomainException('Enter a valid RM budget.');
     $budget=$budget===''?'99999999.99':$budget;
     $auto=callRoutine('sp_allocate_facility',[$sport,$startSql,$endSql,$target,$budget]);
     $facilities=rows("SELECT f.*,s.sport_name FROM facilities f JOIN sports s USING(sport_id)
         WHERE f.sport_id=? AND f.status='active' AND s.status='active' AND f.max_capacity>=?
         AND f.opening_time<=TIME(?) AND f.closing_time>=TIME(?) ORDER BY f.facility_id",[$sport,$target,$startSql,$endSql]);
     $results=[];
+    $preferred=($input['facility']??'')===''?0:positive($input['facility']);
+    if ($preferred && !row("SELECT 1 FROM facilities WHERE facility_id=? AND sport_id=? AND status='active'",[$preferred,$sport])) {
+        throw new DomainException('Choose an active preferred court for the selected sport.');
+    }
     foreach ($facilities as $f) {
         rows('CALL sp_check_availability(?,?,?,@available)',[$f['facility_id'],$startSql,$endSql]);
         if (!row('SELECT @available AS ok')['ok']) continue;
@@ -50,70 +56,97 @@ function bookingQuote(array $input): array
         $peak=max(0,min($end->getTimestamp(),bookingTime($date,substr($f['peak_end'],0,5))->getTimestamp())
             -max($start->getTimestamp(),bookingTime($date,substr($f['peak_start'],0,5))->getTimestamp()))/60;
         $results[]=$f+$cost+[
-            'format'=>$format['format_id']??null,'booking_type'=>$type,'start'=>$startSql,'end'=>$endSql,
+            'format'=>$format['format_id']??null,'format_name'=>$format['format_name']??null,
+            'target'=>$target,'minimum'=>$format['min_players']??null,'booking_type'=>$type,'start'=>$startSql,'end'=>$endSql,
             'spots'=>$spots,'peak_minutes'=>$peak,'off_minutes'=>($end->getTimestamp()-$start->getTimestamp())/60-$peak,
             'recommended'=>$auto && $f['facility_id']===$auto['facility_id'],
         ];
     }
-    $preferred=(int)($input['facility']??0);
     usort($results,static fn($a,$b)=>[$a['facility_id']!=$preferred,$a['amount'],$a['facility_id']]
         <=>[$b['facility_id']!=$preferred,$b['amount'],$b['facility_id']]);
-    return $results;
+    // Keep every offer in a single response within the session quote limit.
+    return array_slice($results,0,30);
 }
 function bookingTime(string $date,string $time): DateTimeImmutable
 {
     $value=$date.' '.$time;
     $parsed=DateTimeImmutable::createFromFormat('!Y-m-d H:i',$value);
-    if (!$parsed || $parsed->format('Y-m-d H:i')!==$value) throw new DomainException('Enter a valid date and time.');
+    if (!$parsed || $date<'1000-01-01' || $parsed->format('Y-m-d H:i')!==$value) throw new DomainException('Enter a valid date and time.');
     return $parsed;
 }
 function bookPage(): void
 {
     heading('RESERVATIONS','Book a Court','Choose a time, compare available facilities and review your simulated payment.');
     $sportOptions=array_column(sports(),'sport_name','sport_id');
-    $formats=rows("SELECT g.format_id, CONCAT(s.sport_name,' · ',g.format_name,' (',g.target_players,' players)') AS name
+    $formats=rows("SELECT g.format_id,g.sport_id, CONCAT(s.sport_name,' · ',g.format_name,' (',g.target_players,' players, min ',g.min_players,')') AS name
         FROM game_formats g JOIN sports s USING(sport_id) WHERE g.status='active' AND s.status='active' ORDER BY s.sport_name,g.format_name");
-    echo '<form method="get" class="panel filter-grid">'; hidden('page','book'); hidden('search','1');
+    echo '<ol class="steps"><li>Choose a time</li><li>Review courts</li><li>Simulate payment</li><li>View receipt</li></ol>';
+    echo '<form method="get" class="panel filter-grid" data-booking data-formats="'.e(json_encode(array_column($formats,'sport_id','format_id'))).'">';
+    echo '<p class="guide">Private courts · 15 minutes to 14 days ahead. Community games · 3 hours to 3 days ahead. Times are Malaysian (MYT).</p>';
+    hidden('page','book'); hidden('search','1');
 
     selectField('Booking type','type',['private'=>'Private booking','community'=>'Community session'],$_GET['type']??'private');
     selectField('Sport','sport',$sportOptions,$_GET['sport']??'');
     echo '<label class="field"><span>Preferred facility</span><select class="form-select" name="facility" data-court-list="'.e(url().'api/facilities.php').'" data-selected="'.e((int)($_GET['facility']??0)).'"><option value="">Any eligible facility</option></select><small data-court-feedback role="status"></small></label>';
     selectField('Format (community only)','format',[''=>'Select a format']+array_column($formats,'name','format_id'),$_GET['format']??'');
-    field('Date','date','date',$_GET['date']??date('Y-m-d',strtotime('+1 day')));
+    field('Date','date','date',$_GET['date']??date('Y-m-d',strtotime('+1 day')),true,
+        ['min'=>date('Y-m-d'),'max'=>date('Y-m-d',strtotime('+14 days'))]);
     field('Start time','start','time',$_GET['start']??'18:00');
     field('End time','end','time',$_GET['end']??'19:00');
     field('Your player and guest spots','spots','number',$_GET['spots']??1);
-    field('Rental budget (RM)','budget','text',$_GET['budget']??'',false);
+    field('Rental budget (RM, optional)','budget','number',$_GET['budget']??'',false);
+    echo '<p class="guide">Include yourself and any guests. AutoFlex recommends the lowest eligible rental. <span data-shared-help>Community games recruit until filled or 90 minutes before play. You pay only your share.</span></p>';
     cta('Find available courts','btn btn-ink'); echo '</form>';
     if (!isset($_GET['search'])) return;
-    try { $results=bookingQuote($_GET); } catch (DomainException $ex) { echo '<p role="alert" class="alert alert-warning">'.e($ex->getMessage()).'</p>'; return; }
+    try { $results=bookingQuote($_GET); } catch (DomainException $ex) { http_response_code(400); echo '<p role="alert" class="alert alert-warning">'.e($ex->getMessage()).'</p>'; return; }
     if (!$results) { emptyState('No eligible court is available for these details. Try a different time or budget.'); return; }
-    echo '<div class="card-grid">';
+    echo '<section id="offers"><h2>Review available courts</h2><p>Up to 30 offers · review by '.e(date('g:i:s A',time()+300)).' MYT. Courts are reserved only after payment.</p><div class="card-grid">';
     foreach ($results as $f) {
         $quote=saveQuote('create',$f);
-        echo '<article class="panel">'.sportImage($f['sport_name']);
-        if ($f['recommended']) echo '<p class="eyebrow">AUTOFLEX RECOMMENDATION</p>';
-        echo '<h3>'.e($f['facility_name']).'</h3><p>'.e(when($f['start'])).'–'.e(when($f['end'],'g:i A')).'</p><p class="muted">'.e($f['off_minutes']).' min × '.money($f['off_peak_rate']).'/h · '.e($f['peak_minutes']).' min × '.money($f['peak_rate']).'/h</p><p>Rental <strong>'.money($f['amount']).'</strong><br>Your simulated payment <strong>'.money($f['share']).'</strong></p>';
-        formOpen('confirm'); hidden('quote',$quote); cta('Confirm and simulate payment'); echo '</form></article>';
+        echo '<article class="card offer">'.sportImage($f['sport_name']).'<div class="card-body">';
+        if ($f['recommended']) echo '<p class="recommendation">'.icon('badge-check').' AutoFlex pick</p>';
+        echo '<h3>'.e($f['facility_name']).'</h3>';
+        echo '<p>'.e($f['sport_name']).' · '.e($f['format_name']??'Private').' · '.e($f['spots']).' of '.e($f['target']).' spots</p>';
+        if ($f['minimum']) echo '<p class="muted">Recovery requires at least '.e($f['minimum']).' spots and an eligible format.</p>';
+        echo '<p>'.e(when($f['start'])).'–'.e(when($f['end'],'g:i A')).'</p><p class="muted">'.e($f['off_minutes']).' min × '.money($f['off_peak_rate']).'/h · '.e($f['peak_minutes']).' min × '.money($f['peak_rate']).'/h</p><p>Rental <strong>'.money($f['amount']).'</strong><br>Your simulated payment <strong>'.money($f['share']).'</strong></p>';
+        paymentForm($quote,$f['start'],$f['share']);
+        echo '</div></article>';
     }
-    echo '</div>';
+    echo '</div></section>';
+}
+function paymentForm(string $key,string $start,string $fee): void
+{
+    $cutoff=(new DateTimeImmutable($start))->modify('-2 hours');
+    echo '<p class="muted">'.($cutoff>new DateTimeImmutable()?'Cancel before '.e($cutoff->format('j M, g:i A')).' MYT for a refund.':'The cancellation window has closed. This payment is final.').'</p>';
+    formOpen('confirm','stack'); hidden('quote',$key);
+    echo '<label class="consent"><input type="checkbox" name="consent" value="yes" required> I agree to the timing, cancellation policy and simulated charge.</label>';
+    cta('Simulate payment · '.money($fee)); echo '</form>';
+}
+function alreadyJoined(int $id): bool
+{
+    return (bool)row("SELECT 1 FROM participants WHERE booking_id=? AND user_id=? AND status IN ('active','pending_payment')",[$id,$_SESSION['uid']]);
 }
 function joinPage(int $id): void
 {
+    if (alreadyJoined($id)) {
+        heading('COMMUNITY','You already have spots in this game');
+        linkTo('booking','View booking','btn btn-ink',['id'=>$id]); return;
+    }
     $session=row('SELECT * FROM vw_community_sessions WHERE booking_id=? AND '.JOINABLE,[$id]);
     if (!$session) { heading('COMMUNITY','Game unavailable'); emptyState('This game is no longer open for joining.'); linkTo('community','Find another game'); return; }
     heading($session['sport_name'],$session['format_name'].' at '.$session['facility_name'],when($session['start_datetime']));
     sessionCardSummary($session);
+    echo '<p>Joining closes '.e(joinDeadline($session)).'. Your spot count includes guests.</p>';
     echo '<form method="get" class="panel filter-grid">'; hidden('page','join'); hidden('id',$id);
-    field('Your player and guest spots','spots','number',$_GET['spots']??1); cta('Review joining fee','btn btn-ink'); echo '</form>';
+    field('Your player and guest spots','spots','number',$_GET['spots']??1,true,['max'=>$session['remaining_spots']]); cta('Review joining fee','btn btn-ink'); echo '</form>';
     if (!isset($_GET['spots'])) return;
     $spots=filter_var($_GET['spots'],FILTER_VALIDATE_INT);
     if (!$spots || $spots<1 || $spots>$session['remaining_spots']) { emptyState('Enter a spot count within the available spaces.'); return; }
     $fee=joinFee($session,$spots);
     if ($fee<=0) { emptyState('A valid joining fee is unavailable.'); return; }
     $quote=saveQuote('join',['id'=>$id,'spots'=>$spots,'fee'=>$fee]);
-    echo '<div class="panel"><h2>'.money($fee).'</h2><p>Simulated payment for '.e($spots).' spot(s).</p>';
-    formOpen('confirm'); hidden('quote',$quote); cta('Join and simulate payment'); echo '</form></div>';
+    echo '<div class="panel"><h2>'.money($fee).'</h2><p>Simulated payment for '.e($spots).' spot(s). Quote valid for five minutes.</p>';
+    paymentForm($quote,$session['start_datetime'],$fee); echo '</div>';
 }
 function joinFee(array $session,int $spots): string
 {
@@ -134,10 +167,10 @@ function confirmQuote(int $uid): never
 function settleQuote(int $uid,string $key,?string $requiredType=null): array
 {
     $quote=quotes()[$key]??null;
-    if (!$quote || !in_array($quote['type'],['create','join'],true) || ($requiredType && $requiredType!==$quote['type'])) throw new DomainException('This quote expired. Request a new quote.');
+    if (!$quote || ($quote['type']==='create' && !isset($quote['target'])) || !in_array($quote['type'],['create','join'],true) || ($requiredType && $requiredType!==$quote['type'])) throw new DomainException('This quote expired. Request a new quote.');
     if ($quote['type']==='create') {
         $result=callRoutine('sp_create_booking',[$uid,$quote['facility_id'],$quote['format'],$quote['booking_type'],
-            $quote['start'],$quote['end'],$quote['spots'],$quote['amount'],$quote['share'],$key]);
+            $quote['start'],$quote['end'],$quote['spots'],$quote['amount'],$quote['share'],$key,$quote['sport_id'],$quote['target'],$quote['minimum']]);
     } else {
         $result=callRoutine('sp_join_session',[$quote['id'],$uid,$quote['spots'],$quote['fee'],$key]);
     }

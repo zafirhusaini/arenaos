@@ -22,6 +22,7 @@ function apiError(int $status,string $message): never
 function sessionQuotes(int $id,int $spots): array
 {
     $session=row('SELECT * FROM vw_community_sessions WHERE booking_id=? AND '.JOINABLE,[$id]);
+    if (alreadyJoined($id)) apiError(409,'You already have spots in this game.');
     if (!$session || $spots>$session['remaining_spots']) apiError(409,'Requested spots are unavailable.');
     $fee=joinFee($session,$spots);
     if ($fee<=0) apiError(409,'A joining fee is unavailable.');
@@ -35,7 +36,7 @@ function runApi(string $resource): never
         if (!in_array($method,$methods,true)) {
             header('Allow: '.implode(', ',$methods)); apiError(405,'Unsupported method.');
         }
-        foreach ($_GET as $v) if (!is_string($v)) apiError(400,'Expected scalar query parameters.');
+        validateFields($_GET);
         $user=currentUser();
         $protected=in_array($resource,['bookings','join-session','notifications','reports'],true);
         if ($protected && !$user) apiError(401,'Sign in to continue.');
@@ -44,8 +45,10 @@ function runApi(string $resource): never
         if ($method==='POST') {
             if (!hash_equals(token(),$_SERVER['HTTP_X_CSRF_TOKEN']??'')) apiError(403,'Invalid CSRF token.');
             if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') apiError(415,'Send application/json.');
-            $input=json_decode(file_get_contents('php://input'),true,16,JSON_THROW_ON_ERROR);
-            if (!is_array($input) || !is_string($input['quote']??null)) apiError(400,'Supply a server-issued quote.');
+            $body=file_get_contents('php://input',false,null,0,4097);
+            if (strlen($body)>4096) apiError(413,'Request too large.');
+            $input=json_decode($body,true,16,JSON_THROW_ON_ERROR);
+            if (!is_array($input) || count($input)!==1 || !is_string($input['quote']??null)) apiError(400,'Supply a server-issued quote.');
             $data=settleQuote((int)$user['user_id'],$input['quote'],$resource==='bookings'?'create':'join');
             jsonReply(['ok'=>true,'data'=>['booking_id'=>(int)$data['booking_id']]],200);
         }
@@ -82,6 +85,7 @@ function runApi(string $resource): never
         apiError(400,$ex->getMessage());
     } catch (PDOException $ex) {
         if ($ex->getCode()==='45000') apiError(409,$ex->errorInfo[2]??'Reservation conflict.');
+        if (in_array($ex->errorInfo[1]??0,[1205,1213],true)) apiError(409,'Concurrent update. Check your records and retry the same quote.');
         error_log('ArenaOS API database error '.$ex->getCode());
         apiError(503,'Database service unavailable.');
     } catch (Throwable $ex) {

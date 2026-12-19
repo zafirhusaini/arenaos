@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 backgroundColor: canvas.dataset.type === 'doughnut'
                     ? ['#244c36', '#a7d84b', '#578d89', '#e4b54e', '#bd7166', '#839682', '#6984a8']
                     : '#83b846', borderRadius: 5, tension: 0.25 }] },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: canvas.dataset.type === 'doughnut', position: 'bottom' },
+            options: { animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : {}, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: canvas.dataset.type === 'doughnut', position: 'bottom' },
                 tooltip: { callbacks: { label: item => name.includes('RM')
                     ? 'RM ' + Number(item.raw).toFixed(2) : item.label + ' · ' + item.formattedValue } } } }
         });
@@ -111,5 +111,92 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('select[name="period"]').forEach(select => {
         const toggle = () => select.form.querySelectorAll('input[type=date]').forEach(input => {input.closest('label').hidden = select.value !== 'custom';});
         select.addEventListener('change',toggle); toggle();
+    });
+});
+
+// Keep the server review separate from any changed search criteria.
+document.addEventListener('DOMContentLoaded', () => {
+    const booking = document.querySelector('[data-booking]');
+    if (booking) {
+        const {sport, type, format, start, end, spots} = booking.elements;
+        const sports = JSON.parse(booking.dataset.formats);
+        const sync = () => {
+            const shared = type.value === 'community';
+            booking.querySelector('[data-shared-help]').hidden = !shared;
+            format.closest('label').hidden = !shared;
+            format.required = shared;
+            format.disabled = !shared;
+            for (const option of format.options) {
+                option.hidden = option.disabled = !!option.value && String(sports[option.value]) !== sport.value;
+            }
+            if (format.selectedOptions[0]?.disabled) format.value = '';
+            end.setCustomValidity(end.value && start.value && end.value <= start.value
+                ? 'End time must be later on the same day.' : '');
+            spots.setAttribute('aria-label', shared ? 'Your player and guest spots' : 'Players in your private group');
+        };
+        booking.addEventListener('input', sync);
+        sync();
+    }
+    document.querySelectorAll('form[method=get]').forEach(form => {
+        form.addEventListener('input', () => {
+            const review = document.querySelector('#offers, form:has([name="action"][value="confirm"]), form:has([name="action"][value="cancel"])');
+            if (review && !review.hidden) {
+                review.hidden = true;
+                const note = document.createElement('p');
+                note.setAttribute('role', 'status');
+                note.textContent = 'Your selection changed. Submit the form again to review the updated terms.';
+                form.after(note);
+            }
+        });
+    });
+    document.querySelectorAll('input[name=report]').forEach(choice => choice.addEventListener('change', () => {
+        const {column, sort} = choice.form.elements;
+        column.disabled = sort.disabled = true;
+        column.closest('label').hidden = sort.closest('label').hidden = true;
+    }));
+    document.querySelectorAll('form').forEach((form, index) => {
+        const match = form.elements.confirm_password;
+        if (match) {
+            form.addEventListener('input', () => {
+                match.setCustomValidity(match.value && match.value !== form.elements.password.value ? 'Passwords must match.' : '');
+            });
+        }
+        const validate = field => {
+            if (!field.closest('.field')) return;
+            const id = 'feedback-' + index + '-' + field.name;
+            let note = document.getElementById(field.getAttribute('aria-describedby') || id);
+            if (field.validity.valid) {
+                field.removeAttribute('aria-invalid');
+                field.removeAttribute('aria-describedby');
+                note?.remove();
+                return;
+            }
+            if (!note) {
+                note = document.createElement('small');
+                note.id = id;
+                note.className = 'field-error';
+                field.parentElement.append(note);
+            }
+            note.id = id;
+            note.textContent = field.validationMessage;
+            field.setAttribute('aria-invalid','true');
+            field.setAttribute('aria-describedby', id);
+        };
+        form.addEventListener('invalid', event => validate(event.target), true);
+        form.addEventListener('input', () => form.querySelectorAll('[aria-invalid]').forEach(validate));
+        form.addEventListener('submit', () => {
+            if (form.getAttribute('aria-busy') === 'true') {
+                const feedback = document.createElement('span');
+                feedback.className = 'busy-note';
+                feedback.setAttribute('role','status');
+                feedback.textContent = 'Processing…';
+                form.append(feedback);
+            }
+        });
+    });
+    window.addEventListener('pageshow', () => document.querySelectorAll('.busy-note').forEach(note => note.remove()));
+    document.querySelectorAll('.message [role=alert]').forEach(message => {
+        message.tabIndex = -1;
+        message.focus();
     });
 });
