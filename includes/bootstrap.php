@@ -64,6 +64,7 @@ const PAGE_FILES=[
     'help'=>'help.php',
     'logout'=>'logout.php',
     'book'=>'customer/book.php',
+    'checkout'=>'customer/checkout.php',
     'join'=>'customer/join.php',
     'my-bookings'=>'customer/my-bookings.php',
     'booking'=>'customer/booking.php',
