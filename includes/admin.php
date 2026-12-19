@@ -105,7 +105,7 @@ function recordFilters(array $records,array $search,array $sort,array $filters=[
     $order=$_GET['order']??array_key_first($sort);
     if (!isset($sort[$order]) || !in_array($_GET['direction']??$defaultDirection,['asc','desc'],true)) throw new DomainException('Choose a valid sort order.');
     $dir=($_GET['direction']??$defaultDirection)==='desc'?'desc':'asc';
-    if ($booking) { hidden('order',$order); hidden('direction',$dir); }
+    if ($booking || in_array($_GET['page']??'', ['admin-facilities','admin-sports','admin-formats'],true)) { hidden('order',$order); hidden('direction',$dir); }
     else { selectField('Sort by','order',$sort,$order); selectField('Direction','direction',['asc'=>'Ascending','desc'=>'Descending'],$dir); }
     adminFilterActions($_GET['page']??'admin',$preserve); echo '</form>';
     $result=array_filter($records,static function($r) use($filters,$search,$q){
