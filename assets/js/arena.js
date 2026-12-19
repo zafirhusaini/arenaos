@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusColors = {confirmed:'#36754B',completed:'#148579',cancelled:'#B94A48',expired:'#64748B',pending_payment:'#B7791F',forming:'#3569A8',at_risk:'#C46A25',recovered:'#36754B',failed:'#B94A48',financial_offer:'#B7791F',player_search:'#3569A8'};
     document.querySelectorAll('canvas[data-series]').forEach(canvas => {
         const {labels, values, name, options: config = {}} = JSON.parse(canvas.dataset.series);
-        const type = canvas.dataset.type || 'bar', donut = type === 'doughnut', horizontal = !!config.horizontal;
+        const type = canvas.dataset.type || 'bar', donut = type === 'doughnut' || type === 'pie', horizontal = !!config.horizontal;
         const unit = config.unit || (name.includes('RM') ? 'RM' : name.includes('%') ? '%' : '');
         const format = value => unit === 'RM' ? currency.format(value) : numbers.format(value) + (unit === '%' ? '%' : '');
         const displayLabels = config.month ? labels.map(value => {

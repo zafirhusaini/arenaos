@@ -263,16 +263,17 @@ function overviewDashboard(array $data): void
     foreach ($cards as $i=>[$symbol,$name,$value,$route]) echo '<a class="overview-kpi tone-'.['blue','purple','teal','purple','green','green','red','amber'][$i].'" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
     echo '</div>';
     echo '<div class="overview-charts">';
-    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Estimated facility utilization (%)','Recorded community recovery status'=>'Recovery outcomes'];
+    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Estimated facility utilization (%)','Recorded community recovery status'=>'Community session recovery'];
     foreach ($charts as $key=>$title) {
         $series=$data['charts'][$key];
-        $type=str_contains($key,'by month')?'line':($key==='Booking status'?'doughnut':'bar');
+        if ($key==='Recorded community recovery status') $series=array_filter(array_intersect_key($series,array_flip(['player_search','financial_offer','recovered','failed'])),static fn($value)=>$value>0);
+        $type=str_contains($key,'by month')?'line':($key==='Booking status'?'doughnut':($key==='Recorded community recovery status'?'pie':'bar'));
         $options=match($key) {
             'Bookings by month'=>['color'=>'#3569A8','unit'=>'count','month'=>true],
             'Net simulated RM by month'=>['color'=>'#148579','unit'=>'RM','month'=>true],
             'Booking status'=>['semantic'=>true,'unit'=>'count'],
             'Booked utilization % (estimate)'=>['color'=>'#148579','unit'=>'%','horizontal'=>true],
-            'Recorded community recovery status'=>['semantic'=>true,'unit'=>'count','horizontal'=>true],
+            'Recorded community recovery status'=>['semantic'=>true,'unit'=>'count'],
             default=>['color'=>'#7862A3','unit'=>'count','horizontal'=>true],
         };
         if (!empty($options['month'])) {
