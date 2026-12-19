@@ -726,3 +726,20 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
     body:not(.admin-page) > .top .navbar { position: relative; }
     body:not(.admin-page) > .top .nav-links { position: absolute; left: 50%; transform: translateX(-50%); flex-wrap: nowrap; white-space: nowrap; }
 }
+
+/* Sport-first booking experience; scoped to the booking page. */
+.booking-discovery { margin-bottom: 1.5rem; }
+.booking-sports { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:1rem; }
+.booking-sport { padding:0; text-align:left; color:var(--forest); cursor:pointer; transition:border-color .15s,box-shadow .15s; }
+.booking-sport .sport-photo { width:100%; height:125px; }
+.booking-sport-copy { display:grid; gap:.3rem; padding:.8rem; }
+.booking-sport-copy small { color:#52665a; }
+.booking-sport:hover,.booking-sport[aria-pressed=true] { border-color:#779e36; box-shadow:0 0 0 2px #a6d34a; }
+.booking-search { margin-bottom:1.5rem; }
+.booking-search .booking-wide { grid-column:1/-1; }
+.booking-search [hidden] { display:none!important; }
+.booking-preferences { border-top:1px solid var(--line); padding-top:1rem; }
+.booking-preferences summary { font-weight:700; cursor:pointer; }
+.booking-preferences p { margin:.75rem 0; }
+.booking-preference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:1rem; }
+@media(max-width:575px) { .booking-sports { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; } .booking-sport .sport-photo { height:100px; } }
