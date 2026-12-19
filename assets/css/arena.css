@@ -616,3 +616,9 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .admin-time-wheel option { text-align:center; padding:.35rem; }
 .admin-page .admin-time-wheel option:checked { background:#e3f1d8 linear-gradient(#e3f1d8,#e3f1d8); color:#193326; font-weight:700; }
 .admin-page .admin-time-wheel select:focus-visible { outline:2px solid #527639; outline-offset:2px; }
+
+.admin-page dialog .admin-time-range { grid-column:1/-1; min-width:0; margin:0; padding:.65rem .75rem .8rem; border:1px solid #dce4dd; border-radius:8px; }
+.admin-page dialog .admin-time-range legend { padding:0 .35rem; font-weight:600; font-size:.9rem; }
+.admin-page dialog .admin-time-range-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.admin-page dialog .admin-time-range-fields .admin-time-field { min-width:0; margin:0; }
+@media(max-width:480px) { .admin-page dialog .admin-time-range-fields { grid-template-columns:1fr; } }
