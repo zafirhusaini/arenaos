@@ -523,3 +523,8 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .metric-grid .metric.overview-kpi span { font-size:.8rem; font-weight:600; }
 .admin-page .metric-grid .metric.overview-kpi svg { width:18px; height:18px; }
 @media(max-width:600px) { .admin-page .metric-grid .metric.overview-kpi { min-height:96px; padding:.55rem .65rem; } }
+
+/* All admin KPI surfaces are neutral; semantic color belongs to the icon and accent. */
+.admin-page .metric-grid > .panel.metric.overview-kpi,
+.admin-page .overview-kpis > .overview-kpi { background:#fff; border-top-color:var(--tone,#36754B); }
+.admin-page .metric-grid > .panel.metric.overview-kpi:first-child { background:#fff; border-top-color:var(--tone,#36754B); }
