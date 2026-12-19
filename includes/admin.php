@@ -253,7 +253,7 @@ function adminCustomers(): void
 }
 function adminPayments(): void
 {
-    $range=dateRange(); dateFilter($range);
+    $range=dateRange();
     $transactions=rows("SELECT p.*,original.transaction_reference original_reference FROM payments p
         LEFT JOIN payments original ON p.original_payment_id=original.payment_id
         WHERE p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY p.payment_id DESC",$range);
@@ -275,6 +275,7 @@ function adminPayments(): void
     }
     unset($r);
     metrics(['Gross simulated'=>money($gross/100),'Refunds'=>money($refund/100),'Net simulated'=>money(($gross-$refund)/100),'Bookings to review'=>$review]);
+    dateFilter($range);
     $tabs=['reconciliation'=>'Booking reconciliation','transactions'=>'Transaction history','refunds'=>'Refund history'];
     $tab=$_GET['tab']??'reconciliation';
     if (!isset($tabs[$tab])) throw new DomainException('Invalid payment section.');
