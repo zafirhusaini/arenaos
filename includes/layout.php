@@ -122,7 +122,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
     elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
-    else { linkTo('','Home'); linkTo('book','Book a Court'); linkTo('community','Find a Game'); linkTo('my-bookings','My Bookings'); }
+    else { linkTo('','Home'); echo '<a href="'.e(url('play')).'"'.(in_array($_GET['page']??'',['play','book','community','join'],true)?' aria-current="'.(($_GET['page']??'')==='play'?'page':'location').'"':'').'>Play</a>'; linkTo('my-bookings','My Bookings'); }
     echo '</div><div class="nav-actions">';
     if ($user) {
         if ($user['role']==='customer') echo '<a class="notification-link" aria-label="Notifications" data-notifications="'.e(url().'api/notifications.php').'" href="'.e(url('notifications')).'">'.icon('bell').'<span data-unread></span></a>';
@@ -152,4 +152,16 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
 function layoutEnd(bool $portal): void
 {
     ?></main><?= $portal ? '</div>' : '' ?><?php if (!$portal): ?><footer class="footer"><div class="container footer-inner"><?php brand(); ?><span>Court bookings and shared games.</span><div><?php linkTo('facilities','Browse courts'); linkTo('community','Find a Game'); ?></div></div></footer><?php endif; ?></body></html><?php
+}
+
+function playTabs(string $active): void
+{
+    if (($GLOBALS['user']['role']??'')==='admin') return;
+    $sport=(int)($_GET['sport']??0);
+    $args=$sport>0?['sport'=>$sport]:[];
+    echo '<nav class="play-tabs" aria-label="Ways to play"><a class="play-back" href="'.e(url('play')).'">'.icon('arrow-left').' Play</a>';
+    foreach (['book'=>'Book a Court','community'=>'Find a Game'] as $route=>$title) {
+        echo '<a href="'.e(url($route,$args)).'"'.($active===$route?' aria-current="page"':'').'>'.e($title).'</a>';
+    }
+    echo '</nav>';
 }
