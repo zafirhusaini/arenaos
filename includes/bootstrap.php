@@ -98,6 +98,13 @@ function asset(string $path): string
 {
     return url().'assets/'.$path;
 }
+// Use a new URL whenever the deployed stylesheet or script changes.
+function versionedAsset(string $path): string
+{
+    $file = __DIR__.'/../assets/'.$path;
+    $url = asset($path);
+    return is_file($file) ? $url.'?v='.substr(hash_file('sha256', $file), 0, 16) : $url;
+}
 function go(string $page = '', array $args = []): never
 {
     header('Location: '.url($page, $args), true, 303);
