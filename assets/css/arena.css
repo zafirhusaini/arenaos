@@ -559,3 +559,27 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .metric-grid > .panel.metric { margin-bottom:0; }
 .admin-page .metric-grid + .admin-tabs { margin-top:0; }
 .admin-page .metric-grid + .actions { margin-top:0; margin-bottom:.875rem; }
+
+/* Administrator booking detail: compact, responsive, read-only information. */
+.admin-page .booking-detail { display:grid; gap:.875rem; min-width:0; }
+.admin-page .booking-detail-header,.admin-page .booking-detail-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+.admin-page .booking-detail-header>div { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; }
+.admin-page .booking-detail-header h2,.admin-page .booking-detail-heading h2 { margin:0; }
+.admin-page .booking-detail-header .btn { border:1px solid var(--admin-border); background:#fff; }
+.admin-page .booking-detail-panel { margin:0; padding:1rem 1.15rem; }
+.admin-page .booking-detail-panel h2,.admin-page .booking-detail-history h2 { font-size:1.1rem; margin:0 0 .65rem; }
+.admin-page .booking-detail-heading h2 { margin:0; }
+.admin-page .booking-detail-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.85rem 1.2rem; margin:.75rem 0 0; }
+.admin-page .booking-detail-grid dt { font-size:.8rem; color:var(--muted); font-weight:600; }
+.admin-page .booking-detail-grid dd { margin:.2rem 0 0; font-weight:650; overflow-wrap:anywhere; }
+.admin-page .booking-payment-grid dd { font-size:1.3rem; font-variant-numeric:tabular-nums; }
+.admin-page .booking-detail-note { font-size:.78rem; margin:.75rem 0 0; }
+.admin-page .booking-detail .table-responsive { margin:0; }
+.admin-page .booking-detail .table :is(td,th) { padding:.65rem .8rem; }
+.admin-page .booking-reference summary { cursor:pointer; color:#315b42; text-decoration:underline; }
+.admin-page .booking-reference span { display:block; max-width:24rem; white-space:normal; overflow-wrap:anywhere; font-size:.8rem; margin-top:.35rem; user-select:all; }
+.admin-page .booking-recovery { margin:0 0 .75rem; padding:.6rem .75rem; background:#f3f6f2; border-radius:8px; }
+.admin-page .booking-recovery p { margin:.5rem 0 0; }
+.admin-page .booking-detail :is(a,summary):focus-visible { outline:2px solid #36754B; outline-offset:3px; }
+@media(max-width:900px) { .admin-page .booking-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:420px) { .admin-page .booking-detail-panel { padding:.8rem; } .admin-page .booking-detail-grid { gap:.75rem; } .admin-page .booking-payment-grid dd { font-size:1.05rem; } }

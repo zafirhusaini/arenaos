@@ -242,18 +242,51 @@ function saveMaster(): never
     } catch (Throwable $ex) { if (db()->inTransaction()) db()->rollBack(); throw $ex; }
     flash('Record saved.'); go('admin-'.$kind);
 }
+function adminBookingDetail(array $b,array $payments,array $participants): void
+{
+    $community=$b['booking_type']==='community';
+    $gross=$refund=0;
+    foreach ($payments as $p) {
+        if ($p['payment_status']!=='successful') continue;
+        $amount=(int)str_replace('.','',(string)$p['amount']);
+        if ($p['transaction_type']==='refund') $refund+=$amount; else $gross+=$amount;
+    }
+    $total=(int)str_replace('.','',(string)$b['total_amount']);
+    $net=$gross-$refund;
+    $closed=in_array($b['status'],['cancelled','expired'],true);
+    $balance=$closed?0:max(0,$total-$net);
+    $paymentStatus=$closed?($net===0?'Settled':'Review refund'):($net>$total||$net<0?'Review balance':($net===$total?'Paid':($net>0?'Partially paid':'Unpaid')));
+    $minutes=(int)((strtotime($b['end_datetime'])-strtotime($b['start_datetime']))/60);
+    echo '<section class="booking-detail"><header class="booking-detail-header"><div><h2>Booking #'.e($b['booking_id']).'</h2>'.badge($b['status']).'</div><a class="btn" href="'.e(url('admin-bookings')).'">'.icon('arrow-left').' Back to Bookings</a></header>';
+    echo '<section class="panel booking-detail-panel"><h2>Booking overview</h2><dl class="booking-detail-grid">';
+    foreach (['Customer'=>$b['customer_name'],'Booking type'=>label($b['booking_type']),'Sport'=>$b['sport_name'],'Facility'=>$b['facility_name'],'Session date'=>when($b['start_datetime'],'j M Y'),'Start time'=>when($b['start_datetime'],'g:i A'),'End time'=>when($b['end_datetime'],'j M Y, g:i A'),'Duration'=>intdiv($minutes,60).'h '.($minutes%60).'m'] as $name=>$value) echo '<div><dt>'.e($name).'</dt><dd>'.e($value).'</dd></div>';
+    echo '</dl></section><section class="panel booking-detail-panel"><div class="booking-detail-heading"><h2>Payment summary</h2><span class="status '.($paymentStatus==='Paid'||$paymentStatus==='Settled'?'status-successful':'status-pending').'">'.e($paymentStatus).'</span></div><dl class="booking-detail-grid booking-payment-grid">';
+    foreach (['Booking amount'=>$total,'Amount paid'=>$gross,'Refunds'=>$refund,'Outstanding balance'=>$balance] as $name=>$value) echo '<div><dt>'.e($name).'</dt><dd>'.e(money($value/100)).'</dd></div>';
+    echo '</dl><p class="muted booking-detail-note">Simulated payments. Outstanding balance is the remaining rental amount, not an individual player charge.'.($closed?' Cancelled or expired bookings have no rental balance due.':'').'</p></section>';
+    if ($community) {
+        echo '<section class="panel booking-detail-panel"><h2>Community participants</h2>';
+        if ($b['recovery_status']!=='not_applicable' && $b['recovery_status']!=='not_started') echo '<details class="booking-recovery"><summary>Recovery information '.badge($b['recovery_status']).'</summary><p>'.e($b['recovery_arrangement']??'').'</p></details>';
+        table(['Customer','Spots','Status','Recovery'],array_map(static fn($p)=>[e($p['full_name']),e($p['player_count']),badge($p['status']),badge($p['recovery_decision'])],$participants));
+        echo '</section>';
+    }
+    echo '<section class="booking-detail-history"><h2>Transaction history</h2>';
+    table(['Reference','Date','Type','Amount','Status'],array_map(static function($p) {
+        $ref=$p['transaction_reference'];
+        $short=strlen($ref)>22?substr($ref,0,10).'…'.substr($ref,-8):$ref;
+        return ['<details class="booking-reference"><summary>'.e($short).'</summary><span>'.e($ref).'</span></details>',e(when($p['payment_date'],'j M Y, g:i A')),e(label($p['transaction_type'])),money($p['amount']),badge($p['payment_status'])];
+    },$payments));
+    echo '</section></section>';
+}
 function adminBookings(): void
 {
     $id=isset($_GET['id'])?positive($_GET['id']):0;
     if ($id) {
-        echo '<a class="back-link" href="'.e(url('admin-bookings')).'">'.icon('arrow-left').' All bookings</a>';
         $b=row('SELECT d.*,b.recovery_arrangement FROM vw_booking_details d JOIN bookings b USING(booking_id) WHERE d.booking_id=?',[$id]);
         if (!$b) throw new DomainException('Booking unavailable.');
-        echo '<div class="panel"><h2>Booking #'.e($id).'</h2><p>'.e($b['customer_name']).' · '.e($b['facility_name']).' · '.e(when($b['start_datetime'])).'</p><p>'.badge($b['status']).' '.badge($b['recovery_status']).' '.e($b['recovery_arrangement']).'</p></div>';
-        echo '<h2>Participants</h2>';
-        table(['Customer','Spots','Status','Recovery'],array_map(static fn($p)=>[e($p['full_name']),e($p['player_count']),badge($p['status']),badge($p['recovery_decision'])],
-            rows('SELECT p.*,u.full_name FROM participants p JOIN users u USING(user_id) WHERE booking_id=?',[$id])));
-        echo '<h2>Transactions</h2>'; paymentsTable(rows('SELECT * FROM payments WHERE booking_id=? ORDER BY payment_id',[$id]),false); return;
+        $payments=rows('SELECT * FROM payments WHERE booking_id=? ORDER BY payment_id',[$id]);
+        $participants=$b['booking_type']==='community'?rows('SELECT p.*,u.full_name FROM participants p JOIN users u USING(user_id) WHERE booking_id=?',[$id]):[];
+        adminBookingDetail($b,$payments,$participants);
+        return;
     }
     $data=rows("SELECT d.*,b.facility_id,b.user_id,f.sport_id FROM vw_booking_details d JOIN bookings b USING(booking_id) JOIN facilities f ON f.facility_id=b.facility_id");
     $counts=array_count_values(array_column($data,'status'));
