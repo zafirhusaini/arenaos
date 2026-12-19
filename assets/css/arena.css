@@ -167,7 +167,7 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 }
 
 /* Administration workspace */
-.admin-page { --admin-header-height:64px; background:#f4f6f3; }
+.admin-page { --admin-header-height:65px; background:#f4f6f3; }
 .admin-page .top .navbar,.admin-page .portal { max-width:1720px; }
 .admin-page .top { border-bottom:1px solid #32463c; }
 .admin-page .navbar { min-height:64px; gap:1rem; }
@@ -206,7 +206,7 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page dialog { border-top:4px solid #7aa24f; }
 @media screen and (max-width:991px) {
     .admin-page .portal { display:block; }
-    .admin-page .side:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); }
+    .admin-page .side:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); }
     .admin-page .side small { display:none; }
     .admin-page .navbar-toggler { margin-left:auto; }
     .admin-page .portal > main { padding-top:1rem; }
@@ -241,8 +241,23 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 @media screen and (max-width:991px) {
     .admin-page:has(.shell-toggle:not([hidden])) .side:not([hidden]) {
         position:fixed; z-index:1015; top:var(--admin-header-height);
-        left:.65rem; right:.65rem; margin:.35rem 0;
-        max-height:calc(100dvh - var(--admin-header-height) - 1rem);
+        left:0; height:calc(100dvh - var(--admin-header-height)); width:min(17rem,85vw); margin:0; border-radius:0;
+        max-height:none;
         overflow-y:auto; box-shadow:0 .65rem 2rem #142a2033;
     }
 }
+
+@media screen {
+    .admin-page .portal > .side { align-content:start; }
+}
+@media screen and (min-width:992px) {
+    .admin-page .portal > .side {
+        top:var(--admin-header-height);
+        height:calc(100dvh - var(--admin-header-height));
+        max-height:none;
+        margin:0;
+        border-radius:0;
+    }
+}
+.admin-page .top .nav-actions { padding:0; }
+.admin-page .top .navbar { flex-wrap:nowrap; }
