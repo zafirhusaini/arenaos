@@ -782,3 +782,21 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 /* Enlarge only the three customer-facing primary navigation labels. */
 body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-size:1.15rem; font-weight:600; letter-spacing:.015em; }
 @media(min-width:992px) { body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) { gap:2.25rem; } }
+
+/* Five-item public navigation and accessible support topics. */
+@media(min-width:992px) {
+ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) { gap:clamp(.8rem,1.7vw,2rem); }
+ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-size:clamp(1rem,1.25vw,1.15rem); }
+}
+@media(min-width:992px) and (max-width:1199px) {
+ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) { position:static; transform:none; gap:.75rem; margin-inline:auto; }
+ body:not(.admin-page) > .top .navbar { gap:1rem; }
+}
+.help-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; }
+.help-topic { padding:1.5rem; }
+.help-topic h2 { display:flex; align-items:center; gap:.6rem; font-size:1.3rem; margin-bottom:1rem; }
+.help-topic details { border-top:1px solid var(--line); padding:.85rem 0; }
+.help-topic summary { cursor:pointer; font-weight:600; }
+.help-topic details p { margin:.7rem 0 0; }
+.help-topic .btn { margin-top:1rem; }
+@media(max-width:767px) { .help-grid { grid-template-columns:1fr; } }
