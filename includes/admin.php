@@ -142,8 +142,13 @@ function adminViewRecord(string $title,array $fields): string
 {
     static $number=0;
     $id='admin-record-view-'.(++$number);
-    $html='<button type="button" class="btn booking-view-btn" data-dialog="'.e($id).'" aria-label="'.e('View '.$title).'">'.icon('eye').' View</button><dialog class="chart-values-dialog" id="'.e($id).'" aria-labelledby="'.e($id.'-title').'"><div class="chart-values-heading"><h2 id="'.e($id.'-title').'">'.e($title).'</h2><form method="dialog"><button class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><dl>';
-    foreach ($fields as $label=>$value) $html.='<dt>'.e($label).'</dt><dd style="white-space:normal;overflow-wrap:anywhere">'.e($value).'</dd>';
+    $html='<button type="button" class="btn booking-view-btn" data-dialog="'.e($id).'" aria-label="'.e('View '.$title).'">'.icon('eye').' View</button><dialog class="chart-values-dialog admin-record-dialog" id="'.e($id).'" aria-labelledby="'.e($id.'-title').'"><div class="chart-values-heading"><h2 id="'.e($id.'-title').'">'.e($title).'</h2><form method="dialog"><button class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><dl>';
+    foreach ($fields as $label=>$value) {
+        $status=in_array(strtolower($label),['status','booking status','payment status','recovery status'],true);
+        $key=str_replace(' ','_',strtolower((string)$value));
+        $display=$status && in_array($key,['active','inactive','confirmed','completed','cancelled','expired','forming','at_risk','pending_payment','successful','failed','pending','recovered','financial_offer','player_search','not_started','not_applicable'],true)?badge($key):e($value);
+        $html.='<div class="admin-record-field"><dt>'.e($label).'</dt><dd>'.$display.'</dd></div>';
+    }
     return $html.'</dl></div></dialog>';
 }
 function masterData(string $kind): void
