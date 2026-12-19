@@ -9,6 +9,7 @@ require __DIR__.'/booking.php';
 require __DIR__.'/customer.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/reports.php';
+require __DIR__.'/danger.php';
 
 // Root index accepts legacy bookmarked query URLs. Named pages select their own route.
 if (isset($entryPage)) $_GET['page']=$entryPage;
@@ -20,6 +21,7 @@ $user=null;
 $error=null;
 try {
     $user=currentUser();
+    if ($page==='admin-danger') header('Cache-Control: no-store');
     $method=$_SERVER['REQUEST_METHOD'];
     if (!in_array($method,['GET','HEAD','POST'],true)) {
         header('Allow: GET, HEAD, POST'); http_response_code(405); exit;
@@ -51,7 +53,7 @@ try {
             http_response_code(415); exit('Submit the form using a supported encoding.');
         }
         try { verifyPost(); }
-        catch (DomainException $ex) { http_response_code(403); throw $ex; }
+        catch (DomainException $ex) { if ($page==='admin-danger') dangerAudit('csrf_denied',(int)($user['user_id']??0)); http_response_code(403); throw $ex; }
         $action=(string)($_POST['action']??'');
         if ($action==='logout') {
             $_SESSION=[];
@@ -66,10 +68,11 @@ try {
                 flash('Profile updated.');
                 go('admin',['account'=>1]);
             }
-            if ($action==='master-delete' || $action==='facility-delete') {
-                $kind=$action==='facility-delete'?'facilities':(string)($_POST['kind']??'');
-                deleteMaster($kind,positive($_POST['id']??0));
-                flash('Record permanently deleted.'); go('admin-'.$kind);
+            if ($page==='admin-danger') {
+                if ($action==='danger-unlock') dangerUnlock();
+                if ($action==='danger-delete') dangerDelete();
+                if ($action==='danger-lock') { unset($_SESSION['danger_verified']); go('admin-danger'); }
+                throw new DomainException('This action is unavailable.');
             }
             if ($action==='master-state') {
                 $kind=(string)($_POST['kind']??'');

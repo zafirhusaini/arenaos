@@ -2,7 +2,7 @@
 function adminPage(string $page): void
 {
     $title=label(str_replace('admin-','',$page));
-    $titles=['admin'=>'Overview','admin-bookings'=>'Booking','admin-facilities'=>'Facility','admin-customers'=>'Customer','admin-payments'=>'Payment','admin-formats'=>'Game Formats'];
+    $titles=['admin'=>'Overview','admin-danger'=>'Danger Zone','admin-bookings'=>'Booking','admin-facilities'=>'Facility','admin-customers'=>'Customer','admin-payments'=>'Payment','admin-formats'=>'Game Formats'];
     $descriptions=['admin'=>'Bookings, collections and system status.','admin-facilities'=>'Manage court availability, rates and operating hours.','admin-sports'=>'Manage sports offered at the centre.','admin-formats'=>'Configure player requirements by sport.','admin-bookings'=>'Review reservations and their participants.','admin-customers'=>'Manage customer accounts and booking history.','admin-payments'=>'Review simulated transactions and settlement.','admin-reports'=>'Generate, print and export operational reports.'];
     heading('ADMINISTRATOR',$titles[$page]??$title,$descriptions[$page]??'');
     if (in_array($page,['admin-facilities','admin-sports','admin-formats'],true)) {
@@ -15,6 +15,7 @@ function adminPage(string $page): void
     switch ($page) {
         case 'admin': adminReport(); break;
         case 'admin-reports': adminReport(); break;
+        case 'admin-danger': dangerPage(); break;
         case 'admin-facilities': case 'admin-sports': case 'admin-formats': masterData(substr($page,6)); break;
         case 'admin-bookings': adminBookings(); break;
         case 'admin-customers': adminCustomers(); break;
@@ -207,7 +208,7 @@ function masterData(string $kind): void
         if ($kind==='sports') $menu.=queryLink('Facilities',['sport_id'=>$id],'admin-facilities').queryLink('Game formats',['sport_id'=>$id],'admin-formats');
         $state=$r['status']==='active'?'inactive':'active';
         $menu.=actionForm('master-state',$args+['status'=>$state],$state==='active'?'Activate':'Deactivate');
-        if ($r['status']==='inactive' && !masterReferenced($kind,$id)) $menu.=actionForm('master-delete',$args,'Permanently delete '.$singular);
+
         $cells=[e($r[$name]).($kind==='sports'?'':'<small>'.e($r['sport_name']).'</small>')];
         if ($kind==='facilities') {
             $cells[]=e($r['max_capacity']); $cells[]=money($r['peak_rate']).' peak<small>'.money($r['off_peak_rate']).' off-peak</small>';
@@ -221,30 +222,6 @@ function masterData(string $kind): void
     }
     $titles=match($kind){'facilities'=>['Facility / sport','Capacity','Rates per hour','Hours'],'formats'=>['Format / sport','Players'],default=>['Sport']};
     table([...$titles,'Status','Actions'],$data,[0=>$name,count($titles)=>'status']);
-}
-function masterReferenced(string $kind,int $id): bool
-{
-    return match($kind) {
-        'sports'=> (bool)row('SELECT sport_id FROM facilities WHERE sport_id=? LIMIT 1',[$id]) || (bool)row('SELECT sport_id FROM game_formats WHERE sport_id=? LIMIT 1',[$id]),
-        'formats'=> (bool)row('SELECT booking_id FROM bookings WHERE format_id=? LIMIT 1',[$id]),
-        'facilities'=> (bool)row('SELECT booking_id FROM bookings WHERE facility_id=? LIMIT 1',[$id]),
-        default=>throw new DomainException('Unknown record type.'),
-    };
-}
-function deleteMaster(string $kind,int $id): void
-{
-    [$table,$pk]=masterSpec($kind);
-    db()->beginTransaction();
-    try {
-        $record=row("SELECT status FROM $table WHERE $pk=? FOR UPDATE",[$id]);
-        if (!$record || $record['status']!=='inactive' || masterReferenced($kind,$id)) throw new DomainException('Deactivate the record first. Referenced or unavailable records cannot be deleted.');
-        rows("DELETE FROM $table WHERE $pk=?",[$id]);
-        db()->commit();
-    } catch (Throwable $ex) {
-        if (db()->inTransaction()) db()->rollBack();
-        if ($ex instanceof PDOException && (int)($ex->errorInfo[1]??0)===1451) throw new DomainException('This record is referenced and cannot be deleted.');
-        throw $ex;
-    }
 }
 function saveMaster(): never
 {

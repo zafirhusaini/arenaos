@@ -77,6 +77,7 @@ const PAGE_FILES=[
     'admin-customers'=>'admin/customers.php',
     'admin-payments'=>'admin/payments.php',
     'admin-reports'=>'admin/reports.php',
+    'admin-danger'=>'admin/danger.php',
 ];
 function appBase(): string
 {
