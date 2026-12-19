@@ -583,3 +583,8 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .booking-detail :is(a,summary):focus-visible { outline:2px solid #36754B; outline-offset:3px; }
 @media(max-width:900px) { .admin-page .booking-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:420px) { .admin-page .booking-detail-panel { padding:.8rem; } .admin-page .booking-detail-grid { gap:.75rem; } .admin-page .booking-payment-grid dd { font-size:1.05rem; } }
+
+.admin-page .booking-view-btn { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; min-height:34px; padding:.3rem .65rem; font-size:.82rem; font-weight:600; border:1px solid var(--admin-border); border-radius:7px; background:#fff; color:#243d30; white-space:nowrap; }
+.admin-page .booking-view-btn svg { width:16px; height:16px; }
+.admin-page .booking-view-btn:hover { background:#edf5e6; color:#193b25; }
+.admin-page .booking-view-btn:focus-visible { outline:2px solid #36754B; outline-offset:2px; }

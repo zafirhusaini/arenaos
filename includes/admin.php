@@ -301,8 +301,8 @@ function adminBookings(): void
     echo '<div id="booking-results">';
     $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))],'sport_id'=>['Sport category',$sports],'facility_id'=>['Court',$courts]],'desc',$preserve);
     metrics($summary);
-    table(['Booking / customer','Facility / sport','Session','Status','Rental'],array_map(static fn($b)=>[
-        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, g:i A')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount'])],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
+    table(['Booking / customer','Facility / sport','Session','Status','Rental','View'],array_map(static fn($b)=>[
+        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, g:i A')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount']),'<a class="btn booking-view-btn" aria-label="View booking #'.e($b['booking_id']).'" href="'.e(url('admin-bookings',['id'=>$b['booking_id']])).'">'.icon('eye').' View</a>'],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
     echo '</div>';
 }
 function adminCustomers(): void
