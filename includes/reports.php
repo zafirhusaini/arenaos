@@ -53,8 +53,9 @@ function overviewDateRange(): array
 }
 function dateFilter(array $range, array $reportColumns=[]): void
 {
-    echo '<form method="get" class="panel filter-grid">';
+    echo '<form method="get" class="panel filter-grid admin-filter-toolbar">';
     $page=$_GET['page']??'admin';
+    adminFilterHeading($page==='admin-reports'?'Report filters':'Reporting period',date('d M Y',strtotime($range[0])).' – '.date('d M Y',strtotime($range[1])).' · MYT');
     hidden('page',$page);
     if ($page==='admin-reports') {
         echo '<fieldset class="report-types"><legend>Report selection</legend>';

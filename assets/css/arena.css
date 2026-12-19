@@ -483,3 +483,24 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
     .overview-period .field { flex-basis:125px; }
     .admin-page .overview-period .admin-filter-actions { flex-basis:100%; }
 }
+
+/* Shared admin filter design; record and report fields retain their original semantics. */
+.admin-page .admin-filter-toolbar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); align-items:end; gap:.75rem; padding:0 1rem .85rem; border-radius:12px; margin-block:1rem; }
+.admin-page .admin-filter-toolbar>.admin-filter-heading { grid-column:1/-1; margin-inline:-1rem; }
+.admin-page .admin-filter-heading .overview-filter-range { margin:0; font-size:.78rem; color:#34483d; }
+.admin-page .admin-filter-toolbar .field { display:flex; flex-direction:column; gap:.3rem; min-width:0; margin:0; }
+.admin-page .admin-filter-toolbar .field>span { font-size:.75rem; font-weight:650; color:#34483d; }
+.admin-page .admin-filter-toolbar .field :is(input,select) { box-sizing:border-box; width:100%; min-width:0; min-height:40px; height:40px; border:1px solid #c5d1c8; border-radius:7px; background-color:#fff; color:#24352c; font-size:.85rem; margin:0; }
+.admin-page .admin-filter-toolbar .field :is(input,select):focus-visible { outline:2px solid #527639; outline-offset:2px; }
+.admin-page .admin-filter-toolbar>.admin-filter-actions { padding-top:.65rem; gap:.45rem; }
+.admin-page .admin-filter-toolbar .admin-filter-actions .btn { min-height:40px; min-width:80px; border-radius:7px; font-size:.8rem; padding:.4rem .7rem; }
+.admin-page .admin-filter-toolbar>.report-types,.admin-page .admin-filter-toolbar>.advanced { grid-column:1/-1; min-width:0; }
+.admin-page .admin-filter-toolbar>.report-types { display:flex; flex-wrap:wrap; gap:.5rem 1rem; border:1px solid var(--admin-border); border-radius:8px; padding:.65rem; }
+.admin-page .admin-filter-toolbar>.report-types label { display:flex; align-items:center; gap:.35rem; font-size:.85rem; }
+.admin-page .admin-filter-toolbar>.advanced { border:1px solid var(--admin-border); border-radius:8px; padding:.65rem; }
+.admin-page .admin-filter-toolbar>.advanced summary { cursor:pointer; font-size:.85rem; font-weight:650; color:var(--forest); }
+.admin-page .admin-filter-toolbar>.advanced .filter-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr)); gap:.65rem; margin:.75rem 0 0; }
+.admin-page .metric-grid .metric { text-align:left; display:flex; flex-direction:column; gap:.5rem; min-height:92px; padding:.8rem 1rem; }
+.admin-page .metric-grid .metric strong { text-align:center; margin:auto 0; font-variant-numeric:tabular-nums; }
+.admin-page .metric-grid .metric span { font-size:.8rem; font-weight:600; }
+@media(max-width:600px) { .admin-page .admin-filter-toolbar { padding:0 .75rem .75rem; } .admin-page .admin-filter-toolbar>.admin-filter-heading { margin-inline:-.75rem; } }

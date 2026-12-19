@@ -53,6 +53,12 @@ function cta(string $label, string $class = 'btn btn-lime'): void
 {
     echo '<button class="'.e($class).'" type="submit">'.e($label).'</button>';
 }
+function adminFilterHeading(string $title, string $context=''): void
+{
+    echo '<div class="overview-filter-heading admin-filter-heading"><div class="overview-filter-title">'.icon('calendar').'<strong>'.e($title).'</strong></div>';
+    if ($context!=='') echo '<p class="overview-filter-range">'.e($context).'</p>';
+    echo '</div>';
+}
 function adminFilterActions(string $page, array $resetArgs = [], string $submitLabel = 'Apply'): void
 {
     echo '<div class="admin-filter-actions"><a class="btn admin-filter-reset" href="'.e(url($page,$resetArgs)).'">'.icon('rotate-ccw').' Reset</a><button type="submit" class="btn btn-ink admin-filter-apply">'.icon('check').' '.e($submitLabel).'</button></div>';

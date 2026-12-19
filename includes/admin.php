@@ -65,7 +65,13 @@ function pagination(array $records): array
 }
 function recordFilters(array $records,array $search,array $sort,array $filters=[],string $defaultDirection='asc',array $preserve=[]): array
 {
-    echo '<form method="get" class="panel filter-grid">';
+    echo '<form method="get" class="panel filter-grid admin-filter-toolbar">';
+    $filterTitle=match($_GET['page']??'admin') {
+        'admin-bookings'=>'Booking filters','admin-facilities'=>'Facility filters','admin-sports'=>'Sport filters',
+        'admin-formats'=>'Game format filters','admin-customers'=>'Customer filters','admin-payments'=>'Payment record filters',
+        default=>'Record filters',
+    };
+    adminFilterHeading($filterTitle);
     foreach ($preserve as $key=>$v) hidden($key,$v);
     $q=trim((string)($_GET['q']??'')); field('Search','q','search',$q,false);
     foreach ($filters as $column=>[$title,$options]) selectField($title,$column,[''=>'All']+$options,$_GET[$column]??'');
