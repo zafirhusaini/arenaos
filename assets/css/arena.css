@@ -771,7 +771,8 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .play-sport { overflow:hidden; }
 .play-sport .sport-photo { height:125px; }
 .play-sport h3 { font-size:1.15rem; }
-.play-sport-actions { display:grid; gap:.5rem; }
+.play-sport-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; align-items:stretch; }
+.play-sport-actions .btn { min-width:0; white-space:normal; font-size:.85rem; padding:.55rem .35rem; display:flex; align-items:center; justify-content:center; text-align:center; }
 .play-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-bottom:1.5rem; border-bottom:1px solid var(--line); padding-bottom:.65rem; }
 .play-tabs a { text-decoration:none; padding:.65rem .9rem; border-radius:7px; color:inherit; }
 .play-tabs a[aria-current=page] { background:#e7f3d6; color:#1b3827; font-weight:700; }
