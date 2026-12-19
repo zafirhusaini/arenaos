@@ -118,6 +118,7 @@ try {
             ''=>home($user),
             'facilities'=>catalogue(false),
             'community'=>catalogue(true),
+            'play'=>playHub(),
             'login'=>authPage(false),
             'register'=>authPage(true),
             'forbidden'=>heading('ACCESS RESTRICTED','This page is unavailable to your account'),
