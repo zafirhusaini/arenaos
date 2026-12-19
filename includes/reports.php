@@ -243,19 +243,6 @@ function overviewDashboard(array $data): void
     $resolved=$won+($states['failed']??0);
     $open=($states['financial_offer']??0)+($states['player_search']??0);
     echo '<section class="overview-dashboard" aria-label="Overview dashboard">';
-    echo '<div class="overview-kpis">';
-    $cards=[
-        ['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],
-        ['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],
-        ['wallet','Net simulated collections',money($m['Net simulated RM']),'admin-payments'],
-        ['activity','Community sessions',$m['Community sessions'],'admin-reports'],
-        ['check-circle','Confirmed',$m['Confirmed'],'admin-bookings'],
-        ['calendar-check','Completed',$m['Completed'],'admin-bookings'],
-        ['x-circle','Cancelled',$m['Cancelled'],'admin-bookings'],
-        ['rotate-ccw','Refunds',money($m['Refunds RM']),'admin-payments'],
-    ];
-    foreach ($cards as $i=>[$symbol,$name,$value,$route]) echo '<a class="overview-kpi tone-'.['blue','purple','teal','purple','green','green','red','amber'][$i].'" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
-    echo '</div>';
     echo '<header class="overview-header"><div class="overview-filter-heading"><div class="overview-filter-title">'.icon('calendar').'<strong>Dashboard filters</strong></div><p class="overview-filter-range"><span>Reporting period</span> '.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div>';
     echo '<form method="get" class="overview-period">'; hidden('page','admin');
     echo '<div class="overview-filter-group overview-filter-dimensions">';
@@ -270,6 +257,19 @@ function overviewDashboard(array $data): void
     echo '<div class="overview-period-fields" data-overview-period="monthly"><label>Month and year<input type="month" name="overview_month" min="1000-01" max="9999-11" value="'.e($_GET['overview_month']??date('Y-m')).'"></label></div>';
     echo '<div class="overview-period-fields" data-overview-period="custom"><label>From month<input type="month" name="overview_from" min="1000-01" max="9999-11" value="'.e($_GET['overview_from']??date('Y-01')).'"></label><label>To month<input type="month" name="overview_to" min="1000-01" max="9999-11" value="'.e($_GET['overview_to']??date('Y-m')).'"></label></div>';
     echo '</div>'; adminFilterActions('admin'); echo '</form></header>';
+    echo '<div class="overview-kpis">';
+    $cards=[
+        ['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],
+        ['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],
+        ['wallet','Net simulated collections',money($m['Net simulated RM']),'admin-payments'],
+        ['activity','Community sessions',$m['Community sessions'],'admin-reports'],
+        ['check-circle','Confirmed',$m['Confirmed'],'admin-bookings'],
+        ['calendar-check','Completed',$m['Completed'],'admin-bookings'],
+        ['x-circle','Cancelled',$m['Cancelled'],'admin-bookings'],
+        ['rotate-ccw','Refunds',money($m['Refunds RM']),'admin-payments'],
+    ];
+    foreach ($cards as $i=>[$symbol,$name,$value,$route]) echo '<a class="overview-kpi tone-'.['blue','purple','teal','purple','green','green','red','amber'][$i].'" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
+    echo '</div>';
     echo '<div class="overview-charts">';
     $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Estimated facility utilization (%)','Recorded community recovery status'=>'Recovery outcomes'];
     foreach ($charts as $key=>$title) {
