@@ -546,3 +546,10 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .overview-summary span { line-height:1.35; }
 .admin-page .overview-summary strong { font-size:clamp(1rem,1.4vw,1.25rem); font-weight:700; font-variant-numeric:tabular-nums; }
 
+
+/* Compact overview footer, with readable inline metrics and a smaller report action. */
+.admin-page .overview-bottom { padding:.45rem .8rem; gap:.6rem 1rem; align-items:center; }
+.admin-page .overview-bottom > .btn { min-height:36px; padding:.4rem .8rem; font-size:.85rem; line-height:1.25; border-radius:7px; margin-left:auto; }
+.admin-page .overview-summary { gap:.35rem clamp(.75rem,2vw,2rem); }
+.admin-page .overview-summary span { line-height:1.25; }
+@media(max-width:600px) { .admin-page .overview-bottom { padding:.6rem .75rem; } }
