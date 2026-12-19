@@ -214,7 +214,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    const toggle = document.querySelector('.shell-toggle');
+    const toggle = document.querySelector('.shell-toggle-open');
+    const closeToggle = document.querySelector('.shell-toggle-close');
     if (!toggle) return;
     const nav = document.getElementById('admin-navigation');
     const desktop = matchMedia('(min-width: 992px)');
@@ -224,18 +225,24 @@ document.addEventListener('DOMContentLoaded', () => {
         nav.hidden = !expanded;
         document.body.classList.toggle('sidebar-closed', !expanded);
         toggle.setAttribute('aria-expanded', String(expanded));
-        toggle.setAttribute('aria-label', expanded ? 'Hide navigation' : 'Show navigation');
+        toggle.hidden = expanded;
+        if (closeToggle) {
+            closeToggle.hidden = !expanded;
+            closeToggle.setAttribute('aria-expanded', String(expanded));
+        }
     };
     const reset = () => display(desktop.matches && !compact);
     reset();
-    toggle.hidden = false;
-    toggle.addEventListener('click', () => {
+    const changeSidebar = () => {
         display(nav.hidden);
         if (desktop.matches) {
             compact = nav.hidden;
             try { localStorage.setItem('arena-admin-sidebar', compact ? 'closed' : 'open'); } catch {}
         }
-    });
+        (nav.hidden ? toggle : closeToggle)?.focus();
+    };
+    toggle.addEventListener('click', changeSidebar);
+    closeToggle?.addEventListener('click', changeSidebar);
     desktop.addEventListener('change', reset);
     document.addEventListener('click', event => {
         if (!desktop.matches && !nav.hidden && !nav.contains(event.target) && !toggle.contains(event.target)) display(false);

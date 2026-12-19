@@ -111,7 +111,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(versionedAsset('css/arena.css'))?>">
     <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><?php if ($admin): ?><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><?php endif; ?><script defer src="<?=e(versionedAsset('js/arena.js'))?>"></script></head><body<?= $admin ? ' class="admin-page"' : '' ?>>
     <a href="#content" class="skip-link">Skip to content</a>
-    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php if ($admin): ?><button type="button" hidden class="shell-toggle" aria-controls="admin-navigation" aria-expanded="true" aria-label="Toggle sidebar"><?=icon('panel-left')?></button><?php endif; brand($admin ? 'admin' : ''); ?>
+    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php if ($admin): ?><button type="button" hidden class="shell-toggle shell-toggle-open" aria-controls="admin-navigation" aria-expanded="true" aria-label="Show navigation"><?=icon('panel-left-open')?></button><?php endif; brand($admin ? 'admin' : ''); ?>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
@@ -131,7 +131,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[is_string($_GET['page']??null)?$_GET['page']:'']??'', 'customer/')?' class="container content"':'').'>';
         return;
     }
-    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title">Navigation</div>';
+    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title"><span>Navigation</span><button type="button" hidden class="shell-toggle shell-toggle-close" aria-controls="admin-navigation" aria-expanded="true" aria-label="Hide navigation">'.icon('panel-left-close').'</button></div>';
     $items=['admin'=>['layout-dashboard','Overview'],'admin-bookings'=>['calendar','Booking'],'admin-facilities'=>['map-pin','Facility'],'admin-customers'=>['users','Customer'],'admin-payments'=>['wallet','Payment'],'admin-reports'=>['chart-column','Reports']];
     $page=$_GET['page']??'admin';
     $section=in_array($page,['admin-sports','admin-formats'],true)?'admin-facilities':$page;
