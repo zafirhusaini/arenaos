@@ -664,3 +664,12 @@ input:is([type=checkbox],[type=radio]) { flex: none; width: 1.15rem; height: 1.1
 .admin-page .danger-confirm .chart-values-body > form { margin-top:.75rem; }
 .admin-page .danger-confirm .chart-values-heading h2 { color:#922d34; }
 @media(max-width:600px) { .admin-page .danger-security form { margin-left:0; } .admin-page .danger-filters .field { flex-basis:100%; } .admin-page .danger-tabs { flex-wrap:wrap; } }
+
+.admin-page .danger-eligibility-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem; }
+.admin-page .danger-eligibility-summary > div { background:#fff; border:1px solid #dce4dd; border-radius:8px; padding:.65rem .85rem; display:grid; gap:.2rem; }
+.admin-page .danger-eligibility-summary span { font-size:.8rem; color:#52645a; }
+.admin-page .danger-eligibility-summary strong { font-size:1.4rem; }
+.admin-page .danger-status.is-resolvable { background:#fff3d9; color:#805300; }
+.admin-page .danger-policy { font-size:.875rem; color:#425b4b; }
+.admin-page .danger-policy summary { cursor:pointer; }
+@media(max-width:600px) { .admin-page .danger-eligibility-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } }
