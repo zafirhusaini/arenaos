@@ -1,0 +1,135 @@
+<?php
+function availableTimes(array $courts,string $date,int $duration,bool $shared): array
+{
+    $now=new DateTimeImmutable();
+    $earliest=$now->modify($shared?'+3 hours':'+15 minutes');
+    $latest=$now->modify($shared?'+3 days':'+14 days');
+    $busy=[];
+    foreach (rows("SELECT facility_id,TIME(start_datetime) begins,TIME(end_datetime) ends FROM bookings
+        WHERE start_datetime>=? AND start_datetime<DATE_ADD(?,INTERVAL 1 DAY)
+        AND (status IN ('confirmed','forming','at_risk') OR (status='pending_payment' AND payment_expiry_at>NOW()))",[$date,$date]) as $period) {
+        $busy[$period['facility_id']][]=$period;
+    }
+    $times=[];
+    foreach ($courts as $court) {
+        $open=bookingTime($date,substr($court['opening_time'],0,5));
+        $close=bookingTime($date,substr($court['closing_time'],0,5));
+        for ($time=$open;$time<$close;$time=$time->modify('+30 minutes')) {
+            $end=$time->modify("+$duration minutes");
+            if ($time<$earliest || $time>$latest || $end>$close) continue;
+            foreach ($busy[$court['facility_id']]??[] as $period) {
+                if ($time->format('H:i:s')<$period['ends'] && $end->format('H:i:s')>$period['begins']) continue 2;
+            }
+            $times[$time->format('H:i')]=$end->format('H:i');
+        }
+    }
+    ksort($times);
+    return $times;
+}
+
+function bookPage(): void
+{
+    $type=$_GET['type']??'private';
+    if (!in_array($type,['private','community'],true)) throw new DomainException('Choose how to play.');
+    $shared=$type==='community';
+    $title=$shared?'Create a game':'Book a court';
+    $args=['type'=>$type];
+    $sport=isset($_GET['sport'])?positive($_GET['sport']):0;
+    if (!$sport) {
+        linkTo('play','Back to Play','back-link');
+        heading($title,'Choose a sport','Step 1 of 4 · Rates shown are for the whole court.');
+        sportTiles('book',$args);
+        return;
+    }
+    $args['sport']=$sport;
+    $name=array_column(sports(),'sport_name','sport_id')[$sport]??null;
+    if (!$name) throw new DomainException('This sport is no longer available.');
+    $preferred=($_GET['facility']??'')!==''?positive($_GET['facility']):0;
+    if ($preferred) $args['facility']=$preferred;
+    $courts=rows("SELECT * FROM facilities WHERE sport_id=? AND status='active' AND booking_mode IN ('both',?) AND (?=0 OR facility_id=?)",[$sport,$type,$preferred,$preferred]);
+    echo '<div class="wizard">';
+    linkTo('book','Change sport','back-link',['type'=>$type]);
+    $step=$_GET['step']??'date';
+    $date=$_GET['date']??date('Y-m-d',strtotime('+1 day'));
+    bookingTime($date,'00:00');
+    $duration=positive($_GET['duration']??60);
+    $durations=[30=>'30 minutes',60=>'1 hour',90=>'1 hour 30 minutes',120=>'2 hours',150=>'2 hours 30 minutes',180=>'3 hours'];
+    if (!isset($durations[$duration])) throw new DomainException('Choose a listed duration.');
+    $ceiling=$courts?max(array_column($courts,'max_capacity')):0;
+    $formats=$shared?rows("SELECT * FROM game_formats WHERE sport_id=? AND status='active' AND min_players<=LEAST(target_players,?) ORDER BY min_players",[$sport,$ceiling]):[];
+    if (!$courts || ($shared && !$formats)) {
+        heading($title,'No eligible courts','This selection cannot accommodate a game. Try another court or sport.');
+        linkTo('play','Back to Play','btn btn-ink');echo '</div>';return;
+    }
+    if ($shared) {
+        $formatId=positive($_GET['format']??$formats[0]['format_id']);
+        $format=array_column($formats,null,'format_id')[$formatId]??null;
+        if (!$format) throw new DomainException('This format needs a larger court. Choose another format.');
+        [$min,$low,$max]=gameLimits($courts,$format);
+    }
+    if ($step==='date') {
+        heading($title.' · Step 2 of 4',$name,$shared?'Start a game 3 hours to 3 days ahead.':'Reserve the entire court 15 minutes to 14 days ahead.');
+        if ($preferred) { echo '<p>'.e($courts[0]['facility_name']).' · ';linkTo('book','Compare all courts','',array_diff_key($args,['facility'=>1]));echo '</p>'; }
+        echo '<form method="get" class="panel stack">';
+        foreach ($args as $key=>$value) hidden($key,$value);
+        hidden('step','time');
+        if (isset($_GET['start'])) hidden('start',$_GET['start']);
+        if ($shared) foreach (['limit','spots'] as $key) if (isset($_GET[$key])) hidden($key,positive($_GET[$key]));
+        if ($shared) {
+            $choices=[];
+            foreach ($formats as $g) $choices[$g['format_id']]=$g['format_name'].' · minimum '.$g['min_players'].' spots';
+            selectField('Game format','format',$choices,$formatId);
+            echo '<small>The minimum is the number of paid spots needed for the game to go ahead.</small>';
+        }
+        echo '<div class="inputs">';
+        field('Date','date','date',$date,true,['min'=>date('Y-m-d'),'max'=>date('Y-m-d',strtotime($shared?'+3 days':'+14 days'))]);
+        selectField('Duration','duration',$durations,$duration); echo '</div>';
+        cta('Show available times','btn btn-ink');echo '</form></div>';return;
+    }
+    $args+=['date'=>$date,'duration'=>$duration];
+    if ($shared) $args['format']=$formatId;
+    $limit=$shared?positive($_GET['limit']??$max):1;
+    $spots=$shared?positive($_GET['spots']??1):1;
+    $start=$_GET['start']??'';
+    if ($step==='time') {
+        heading($title.' · Step 3 of 4','Choose a start time',$name.' · '.when($date,'D, j M Y').' · '.$durations[$duration].' · MYT');
+        linkTo('book','Change date or duration','back-link',$args+array_intersect_key($_GET,['start'=>1,'limit'=>1,'spots'=>1]));
+        $available=array_filter($courts,fn($c)=>!$shared || $c['max_capacity']>=$min);
+        $times=availableTimes($available,$date,$duration,$shared);
+        if (!$times) { emptyState('No available times for this day. Change the date or try a shorter session.'); echo '</div>';return; }
+        echo '<form method="get" class="panel stack">';
+        foreach ($args as $key=>$value) hidden($key,$value);
+        hidden('step','courts');
+        echo '<fieldset><legend>Available times</legend><div class="pick">';
+        foreach ($times as $time=>$end) echo '<label><input type="radio" name="start" value="'.e($time).'" required'.($start===$time?' checked':'').'><span>'.e($time).'</span></label>';
+        echo '</div></fieldset>';
+        if ($shared) gameInputs($format,$min,$low,$max,$spots,$limit);
+        cta('Compare courts','btn btn-ink');echo '</form></div>';return;
+    }
+    if ($step!=='courts') throw new DomainException('Choose a booking step.');
+    $end=bookingTime($date,$start)->modify("+$duration minutes")->format('H:i');
+    $args+=['start'=>$start,'end'=>$end];
+    if ($shared) $args+=['spots'=>$spots,'limit'=>$limit];
+    heading($title.' · Step 4 of 4','Choose a court',$name.' · '.when($date,'D, j M').' · '.$start.'–'.$end.' MYT');
+    linkTo('book',$shared?'Change time or spots':'Change time','back-link',$args+['step'=>'time']);
+    try { $offers=bookingQuote($args); }
+    catch (DomainException $ex) { echo '<p class="notice" role="alert">'.e($ex->getMessage()).'</p></div>';return; }
+    if ($preferred) $offers=array_filter($offers,fn($f)=>$f['facility_id']==$preferred);
+    if (!$offers) {
+        emptyState($shared?'No court fits this time and game size. Choose another time or limit.':'No court is available. Choose another time.');
+        if ($preferred) linkTo('book','Compare all courts','btn btn-ink',array_diff_key($args,['facility'=>1])+['step'=>'courts']);
+    }
+    echo '<div class="flow-list">';
+    foreach ($offers as $offer) {
+        $key=saveQuote('create',$offer+['back'=>$args+['step'=>'courts']]);
+        echo '<article class="panel"><div class="spread"><h2>'.e($offer['facility_name']).'</h2>';
+        if ($offer['recommended']) echo '<span class="tag">Lowest price</span>';
+        echo '</div><p>Capacity '.e($offer['max_capacity']).' · Whole court '.money($offer['amount']).'</p>';
+        if ($shared) {
+            echo '<p>'.e($format['format_name']).' · '.$min.' minimum · '.$limit.' maximum · '.$spots.' for you</p>';
+            priceRange($offer);
+        }
+        echo '<div class="spread"><strong>Due now '.money($offer['share']).'</strong>';linkTo('checkout','Review booking','btn btn-ink',['quote'=>$key]);echo '</div></article>';
+    }
+    echo '</div></div>';
+}
