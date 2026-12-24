@@ -63,7 +63,7 @@ These are source implementation decisions, not proof of WCAG 2.2 AA or a perfect
 - Compared changed files against baseline: no admin/, api/, database/ or administrator stylesheet edits.
 - Committed and pushed directly to the specified branch, without merge or force-push.
 
-**Not yet verified:** PHP lint execution on all modified files, live database transactions, GitHub Actions execution, actual browser renders and screenshots, screen-reader output, first-time-user usability or post-change automated accessibility scans. At review time, the GitHub Actions API reported zero workflow runs. The previous Phase 05 verification record predates these UI changes.
+**Completed in GitHub Actions:** [run 51638119745](https://github.com/zafirhusaini/arenaos/actions/runs/51638119745) succeeded at commit a3add59c65ea35cd74c6a0ddbd7ec1c4d3931c56. PHP and JavaScript syntax, route smoke checks, isolated MySQL 8.4 schema import and migration, Chromium browser regression tests, API and role boundaries, admin regression checks, layout and automated accessibility scans all passed. The browser suite reported all ten Phase 05 workflows, including fixed-size tennis doubles, settlement and refunds. [Screenshot artifact](https://github.com/zafirhusaini/arenaos/actions/runs/51638119745/artifacts/17789940658) was uploaded successfully; images were not manually inspected. Manual screen-reader and first-time-user testing remain outstanding.
 
 ## Release acceptance gates
 
@@ -80,10 +80,10 @@ Run the following on an **isolated disposable installation**, never a production
 
 ## Open issues
 
-- No live Laragon or equivalent PHP/MySQL browser environment was available during this work, so desktop/mobile screenshots and transactional regression tests could not be performed.
-- Browser-level WCAG validation and actual human usability remain release gates.
+- The isolated CI PHP/MySQL browser environment passed transactional regression tests and generated screenshots. The user's local Laragon installation was not tested; manual visual inspection of screenshots remains outstanding.
+- Automated accessibility scans passed; full manual WCAG 2.2 AA validation and actual human usability remain release gates.
 - Facility-specific photographs are not stored in the current schema; sport imagery is illustrative.
-- The customer CI workflow was added but has not produced a GitHub Actions run; its result is unknown.
+- The customer CI workflow passed after pinning Ubuntu 24.04 for Playwright compatibility.
 - Numeric design quality scores require observed user tests and completed visual review.
 
 No new database entity, dependency, framework, payment gateway, admin module or unsupported business policy was introduced.
