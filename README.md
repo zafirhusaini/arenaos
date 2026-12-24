@@ -6,22 +6,20 @@
 
 1. Download this branch (or main after merge) and extract its contents into `D:\app\laragon\www\arenaos`. The root should contain `index.php`. Include all hidden `.htaccess` files. For an existing Git checkout, switch branches or update after merge. Preserve your private `config/app.php`. When updating by ZIP, use a clean folder and copy your existing private configuration into it to avoid stale entry points.
 2. Start Apache and MySQL in Laragon. Use supported PHP 8.2+ with PDO MySQL and MySQL 8.x. The project targets MySQL 8.4.3, InnoDB and utf8mb4.
-3. For an **existing database**, read [Phase 4 upgrade](#phase-4-upgrade) first. For a **fresh installation**, create an empty database called `arenaos`, select it in phpMyAdmin and import these files once in order:
-   1. `database/arenaos.sql`
-   2. `database/migrations/001_booking_integrity.sql`
-   3. `database/migrations/002_scheduler_timezone.sql`
-   4. `database/migrations/003_reviewed_terms.sql`
-
-   Use a database owner for installation. Check routine/event definers and scheduled writes on the target host. If migration state is uncertain, inspect `SHOW CREATE PROCEDURE sp_create_booking`, `SHOW COLUMNS FROM bookings LIKE 'recovery_arrangement'`, and `SHOW EVENTS` before applying SQL.
+3. For a **fresh installation**, create an empty database called `arenaos`, select it in phpMyAdmin and import `database/arenaos.sql` once. This sanitized 24 December 2026 snapshot already contains the newer schema and routines. **Do not apply migrations 001–003 to it.** Use a database owner for installation; routine, view and event definers default to the importing account. Verify event time zones and enablement before enabling scheduled execution. For an existing database, see [Existing installations and legacy upgrades](#existing-installations-and-legacy-upgrades). Never import the fresh-install snapshot over an existing database.
 4. For a new configuration, copy `config/app.example.php` to `config/app.php`. Set MySQL host, port, database, username and password locally. An empty `base_url` discovers the install path automatically. A previous custom-domain value can be cleared. A fixed path such as `/arenaos` or an HTTPS application URL can also be configured.
-5. Open **http://localhost/arenaos/**. Existing account passwords work. Public registration creates a customer. To provision a new administrator from Laragon Terminal, use an unused email and enter a password at the prompt:
+5. Open **http://localhost/arenaos/**. The fresh-install snapshot seeds sports, game formats and facilities only; there are no default user accounts or passwords. Public registration creates a customer. To provision a new administrator from Laragon Terminal, use an unused email and enter a password at the prompt:
    ```bat
    php bin/create-account.php admin operator@example.com "ArenaOS Operator"
    ```
 
-## Phase 4 upgrade
+## Existing installations and legacy upgrades
 
-Deploy the PHP changes and migration 003 together. Back up data, routines, views, grants and events privately, verify restore into a disposable database, stop scheduled writers and put the application into maintenance before DDL. Never import the seed export into an existing installation.
+The current snapshot is for clean installations. It includes additional settlement columns and routines beyond legacy migration 003. There is no incremental migration from every older schema to this snapshot in the repository; compare schema and routine definitions on a private restored copy and prepare a non-destructive migration before upgrading an existing database. Do not run 001–003 against the current snapshot.
+
+### Historical Phase 4 upgrade (legacy schema only)
+
+The following instructions apply only to the older Phase 3 baseline and matching historical PHP revision, not the December 24 snapshot. Deploy those PHP changes and migration 003 together. Back up data, routines, views, grants and events privately, verify restore into a disposable database, stop scheduled writers and put the application into maintenance before DDL. Never import the seed export into an existing installation.
 
 1. Inspect the schema and routine definitions. A phase 3 installation has `bookings.recovery_arrangement`, 10 inputs to `sp_create_booking` and four to `sp_cancel_booking`. Do not repeat 001 on this installation.
 2. Check `information_schema.EVENTS` for the application schema. Some exports recreate events with UTC timing. For the stock post-001 definitions, apply 002 if the event zones are not +08:00 or the updated completion routine is missing. Record prior enablement and verify it afterwards. Review custom event bodies and definers separately.
@@ -61,11 +59,11 @@ Administrators can permanently delete an unused facility if the web database acc
 | `includes/` | Shared page handlers, authentication, PDO, booking, reporting and layout |
 | `assets/` | CSS, JavaScript, imagery and licensed libraries |
 | `config/`, `bin/` | Private settings and CLI operations |
-| `database/` | Original baseline and migrations 001–003 |
+| `database/` | Sanitized current fresh-install snapshot and historical migrations 001–003 |
 
 ## Database and reporting
 
-The baseline export contains eight tables and 66 columns. The migrated schema adds nullable `bookings.recovery_arrangement` for 67 columns. The five views, twelve procedures and three event definitions are retained. Migration 001 makes booking and joining quote-aware, supports idempotent payment and cancellation, and freezes recovery terms. Migration 002 aligns event time zones and completion notifications. Migration 003 checks reviewed booking and refund terms during settlement.
+The current export contains eight physical tables, 73 columns, seven views, 13 stored procedures and three event definitions. It includes the facilities' booking mode, booking recovery and settlement fields, and settlement reporting views. The seed data preserves five sports, nine game formats and 13 facilities; customer, administrator, booking, participant, payment and notification records are not included. Legacy migrations 001–003 remain in source control for the historical baseline only. A clean MySQL 8.4 import and application workflow test are required to verify the supplied snapshot.
 
 Booking demand uses session start dates. Financial reports use transaction dates and count only successful movements in simulated collections. Utilization estimates confirmed/completed minutes against current opening hours. Participation counts active spots at query time. Recovery outcomes use recorded statuses. The active-customer KPI is a current snapshot. These historical records cannot establish attendance or a reliable recovery-entry denominator.
 
