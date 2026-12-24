@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  customer-interface:
+  source-checks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout target branch
@@ -21,3 +21,73 @@ jobs:
         run: node --check assets/js/arena.js
       - name: Check customer routes and navigation
         run: php tests/customer-ui/check-pages.php
+
+  browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: arenaos_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+      - name: Confirm PHP MySQL driver
+        run: php -m | grep -i pdo_mysql
+      - name: Import isolated schema and Phase 05 migration
+        run: |
+          mysql -h 127.0.0.1 -u root arenaos_ci < database/arenaos.sql
+          mysql -h 127.0.0.1 -u root arenaos_ci < database/migrations/004_shared_games.sql
+      - name: Create disposable CI-only application config
+        run: |
+          cat > config/app.php <<'PHP'
+          <?php
+          return [
+              'base_url' => '',
+              'host' => '127.0.0.1',
+              'port' => 3306,
+              'database' => 'arenaos_ci',
+              'username' => 'root',
+              'password' => '',
+          ];
+          PHP
+      - name: Install pinned browser test dependencies
+        run: |
+          python3 -m pip install --user playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+          npm pack axe-core@4.10.3 --silent
+          tar -xf axe-core-4.10.3.tgz package/axe.min.js
+      - name: Start disposable PHP web server
+        run: |
+          php -S 127.0.0.1:8090 -t . > /tmp/arenaos-ci-server.log 2>&1 &
+          echo $! > /tmp/arenaos-ci-server.pid
+          sleep 2
+          curl -fsS http://127.0.0.1:8090/ > /dev/null
+      - name: Test bookings, settlement, accessibility and responsiveness
+        env:
+          ARENA_TEST_URL: http://127.0.0.1:8090
+          ARENA_TEST_AXE: package/axe.min.js
+          ARENA_TEST_SHOTS: /tmp/arenaos-ci-screenshots
+        run: |
+          mkdir -p "$ARENA_TEST_SHOTS"
+          python3 tests/phase05/browser.py
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arenaos-customer-screenshots
+          path: /tmp/arenaos-ci-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Output server errors if tests fail
+        if: failure()
+        run: tail -n 100 /tmp/arenaos-ci-server.log || true

@@ -67,6 +67,11 @@ def run():
     assert page.locator('#connection').is_visible()
     get('help.php');check('help')
     get('facilities.php');check('courts')
+    page.get_by_role('link',name='View details').first.click()
+    check('facilityDetails')
+    assert 'Hourly rates' in body()
+    get('about.php');check('about')
+    get('policies.php');check('policies')
     get('')
     page.keyboard.press('Tab')
     assert page.locator(':focus').inner_text()=='Skip to content'
@@ -138,7 +143,7 @@ def run():
     page.get_by_role('button',name='Create account').click()
     assert field('email').get_attribute('aria-invalid')=='true'
     get('community.php')
-    field('sport').select_option('1');fill(date=day);click('Apply')
+    field('sport').select_option('1');fill(date=day);click('Show results')
     check('find');click('View game');check('join')
     fill(spots=3);click('Review booking');click('New to ArenaOS');auth('guest',True)
     assert pay()==game
