@@ -2,11 +2,15 @@
 
 **Book smarter. Play together.** ArenaOS is an IMS560 sports facility booking and player matching application for a single sports centre. Customers initiate reservations, MySQL processes them, and administrators oversee operations.
 
+## Phase 05
+
+**Run [migration 004](database/migrations/004_shared_games.sql) before serving this version.** Review the [upgrade, rollback and scheduler guide](docs/phase-5/README.md) and [customer interface](docs/phase-5/design.md). The new shared-price model supersedes the earlier recovery rules in historical project notes.
+
 ## Getting started locally
 
-1. Download this branch (or main after merge) and extract its contents into `D:\app\laragon\www\arenaos`. The root should contain `index.php`. Include all hidden `.htaccess` files. For an existing Git checkout, switch branches or update after merge. Preserve your private `config/app.php`. When updating by ZIP, use a clean folder and copy your existing private configuration into it to avoid stale entry points.
+1. Download the development branch and extract its contents into `D:\app\laragon\www\arenaos`. The root should contain `index.php`. Include all hidden `.htaccess` files. Preserve your private `config/app.php`. When updating by ZIP, use a clean folder and copy your existing private configuration into it to avoid stale entry points.
 2. Start Apache and MySQL in Laragon. Use supported PHP 8.2+ with PDO MySQL and MySQL 8.x. The project targets MySQL 8.4.3, InnoDB and utf8mb4.
-3. For a **fresh installation**, create an empty database called `arenaos`, select it in phpMyAdmin and import `database/arenaos.sql` once. This sanitized 24 December 2026 snapshot already contains the newer schema and routines. **Do not apply migrations 001–003 to it.** Use a database owner for installation; routine, view and event definers default to the importing account. Verify event time zones and enablement before enabling scheduled execution. For an existing database, see [Existing installations and legacy upgrades](#existing-installations-and-legacy-upgrades). Never import the fresh-install snapshot over an existing database.
+3. For a **fresh installation**, create an empty database called `arenaos`, select it in phpMyAdmin and import `database/arenaos.sql` once. Then import `database/migrations/004_shared_games.sql` exactly once in the same database. The sanitized 24 December 2026 snapshot is the starting schema. **Do not apply migrations 001–003 to it.** Use a database owner for installation; routine, view and event definers default to the importing account. Verify event time zones and enablement before enabling scheduled execution. For an existing database, see [Existing installations and legacy upgrades](#existing-installations-and-legacy-upgrades). Never import the fresh-install snapshot over an existing database.
 4. For a new configuration, copy `config/app.example.php` to `config/app.php`. Set MySQL host, port, database, username and password locally. An empty `base_url` discovers the install path automatically. A previous custom-domain value can be cleared. A fixed path such as `/arenaos` or an HTTPS application URL can also be configured.
 5. Open **http://localhost/arenaos/**. The fresh-install snapshot seeds sports, game formats and facilities only; there are no default user accounts or passwords. Public registration creates a customer. To provision a new administrator from Laragon Terminal, use an unused email and enter a password at the prompt:
    ```bat
@@ -15,7 +19,7 @@
 
 ## Existing installations and legacy upgrades
 
-The current snapshot is for clean installations. It includes additional settlement columns and routines beyond legacy migration 003. There is no incremental migration from every older schema to this snapshot in the repository; compare schema and routine definitions on a private restored copy and prepare a non-destructive migration before upgrading an existing database. Do not run 001–003 against the current snapshot.
+For a matching December installation, back up first, pause all writers and apply only 004 after a successful rehearsal on a private restore. Finish open legacy community games before switching. The current snapshot is for clean installations. It includes additional settlement columns and routines beyond legacy migration 003. There is no incremental migration from every older schema to this snapshot in the repository; compare schema and routine definitions on a private restored copy and prepare a non-destructive migration before upgrading an existing database. Do not run 001–003 against the current snapshot.
 
 ### Historical Phase 4 upgrade (legacy schema only)
 
@@ -35,17 +39,17 @@ The supported root layout requires Apache 2.4 with PHP, mod_dir, mod_rewrite, mo
 
 For online hosting, verify HTTPS, session cookies, PDO MySQL, REST GET/POST with JSON and headers, transactions, row locks, foreign keys, views, stored procedures and migration privileges. Confirm database event support or private CLI cron capabilities with the provider, including InfinityFree. The web account needs scoped reads and account/master-data writes, notification read updates and EXECUTE on customer-facing routines. Reserve DDL, event management, internal payment helpers and scheduler privileges for trusted accounts.
 
-Use Asia/Kuala_Lumpur in PHP, +08:00 database sessions and MYR. Keep AutoRecover's event disabled pending scheduled lifecycle verification. Expiry and completion can run through database events or the private `bin/run-scheduler.php` runner. The existing runner requires both event definitions visible and disabled, takes a database lock and runs expiry and completion only. A host that cannot store event definitions needs a compatible database service. `ARENAOS_CLI_CONFIG` selects a private configuration for CLI commands.
+Use Asia/Kuala_Lumpur in PHP, +08:00 database sessions and MYR. Choose MySQL events or the protected CLI once per minute for expiry, completion and shared game pricing. Leave `evt_auto_recover` disabled. See the [runbook](docs/phase-5/README.md) before enabling either method. `ARENAOS_CLI_CONFIG` selects a private configuration for CLI commands.
 
 ## Application
 
 - **AutoBook, AutoPrice and AutoFlex** validate private or community bookings, calculate prorated rates and recommend the cheapest eligible court. Customers confirm server-issued quotes and pay through the simulator.
-- **AutoMatch and AutoRecover** handle shared spots, exact settlement, cancellations, refunds and eligible recovery offers. The supported reduced arrangement is two paid badminton doubles spots converted to recreational singles. Customer pages include receipts, profile and notifications.
-- **Administration** supports master data, customer status, booking and payment oversight, read-only scheduler status on the dashboard, nine charts, and seven printable/exportable reports. All time is the default. It spans the earliest to latest booking, transaction or current date. Filters include date presets, custom dates, sport, facility and booking status. Reports support row search and sorting by a selected column. The preview, print view and CSV use the same ordering. Administrators can open Account Settings from the header and confirm changes with their current password. Print supports the browser's Save as PDF option.
-- **REST API** uses the same customer sessions, quotes and procedures. The booking form fetches facilities when the sport changes. Customer navigation fetches the live unread notification count. See [API.md](API.md).
+- **Community games** count paid spots. Pay the maximum per spot at checkout. At 90 minutes before play the game is confirmed with an exact split, or cancelled with a full refund below minimum. No additional payment is requested.
+- **Administration** supports master data, customer status, booking and payment oversight, participant balances, charts and seven printable/exportable reports. All time is the default. It spans the earliest to latest booking, transaction or current date. Filters include date presets, custom dates, sport, facility and booking status. Reports support row search and sorting by a selected column. The preview, print view and CSV use the same ordering. Administrators can open Account Settings from the header and confirm changes with their current password. Print supports the browser's Save as PDF option.
+- **REST API** uses the same customer sessions, quotes and procedures. The booking screens offer the available times and eligible courts for a sport. Customer navigation fetches the live unread notification count. See [API.md](API.md).
 - **Stack** uses HTML5, custom CSS3, vanilla JavaScript, native PHP, PDO and MySQL. Bootstrap 5, Chart.js and Lucide Icons are bundled locally with their licenses. No application build or package installation is required.
 
-Customers return to the homepage after sign-in. The account menu provides settings, booking history, receipts and sign-out. The five local sport images are illustrative, including generated scenes. The carousel rotates every three seconds and starts paused when reduced motion is requested.
+Visitors can browse and choose a session before signing in. Sign-in returns customers to the selected action. The account menu provides settings, booking history, receipts and sign-out. The home page uses a static sports photograph and a single Play action.
 
 Administrators can permanently delete an unused facility if the web database account has DELETE on facilities. Referenced courts can be deactivated after ongoing and upcoming reservations end.
 
@@ -55,16 +59,16 @@ Administrators can permanently delete an unused facility if the web database acc
 |---|---|
 | Root PHP pages | Homepage, facilities, community, register, login and POST logout |
 | `customer/`, `admin/` | Named portal pages |
-| `api/` | Eight JSON endpoints |
+| `api/` | Ten JSON endpoints |
 | `includes/` | Shared page handlers, authentication, PDO, booking, reporting and layout |
 | `assets/` | CSS, JavaScript, imagery and licensed libraries |
 | `config/`, `bin/` | Private settings and CLI operations |
-| `database/` | Sanitized current fresh-install snapshot and historical migrations 001–003 |
+| `database/` | Sanitized current fresh-install snapshot and versioned migrations |
 
 ## Database and reporting
 
-The current export contains eight physical tables, 73 columns, seven views, 13 stored procedures and three event definitions. It includes the facilities' booking mode, booking recovery and settlement fields, and settlement reporting views. The seed data preserves five sports, nine game formats and 13 facilities; customer, administrator, booking, participant, payment and notification records are not included. Legacy migrations 001–003 remain in source control for the historical baseline only. A clean MySQL 8.4 import and application workflow test are required to verify the supplied snapshot.
+The current export contains eight physical tables, 73 columns, seven views, 13 stored procedures and three event definitions. It includes the facilities' booking mode, booking recovery and settlement fields, and settlement reporting views. The seed data preserves five sports, nine game formats and 13 facilities; customer, administrator, booking, participant, payment and notification records are not included. Legacy migrations 001–003 remain in source control for the historical baseline only. After 004 the database has eight physical tables, eight views, 14 procedures and four events, including one retired event.
 
-Booking demand uses session start dates. Financial reports use transaction dates and count only successful movements in simulated collections. Utilization estimates confirmed/completed minutes against current opening hours. Participation counts active spots at query time. Recovery outcomes use recorded statuses. The active-customer KPI is a current snapshot. These historical records cannot establish attendance or a reliable recovery-entry denominator.
+Booking demand uses session start dates. Financial reports use transaction dates and count only successful movements in simulated collections. Utilization estimates confirmed/completed minutes against current opening hours. Participation counts funded active spots at query time. The settlement report distinguishes pending, settled, refunded and legacy outcomes. The active-customer KPI is a current snapshot. These historical records cannot establish attendance.
 
 For an IMS560 demo, compare a mixed-rate quote, join a community game from a second account, cancel one guest spot and inspect the linked refund. Use the same filters in an admin report and its CSV. Compare `EXPLAIN` for availability and reporting queries against the facility/status/time and payment-status/date indexes. See [TESTING.md](TESTING.md) for verification and environment limitations.

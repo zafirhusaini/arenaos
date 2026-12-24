@@ -1,5 +1,9 @@
 # ArenaOS verification
 
+## Phase 05 verification
+
+Use the [current test record and reproduction steps](docs/phase-5/verification.md). The sections below record earlier versions. Their recovery, event and database instructions apply only to those revisions.
+
 ## Phase 4 verification
 
 See the [phase 4 test matrix, upgrade notes and screenshots](docs/phase-4/README.md). Run `php bin/check-rules.php` without a database and `php bin/check-integrity.php` against a configured MySQL instance. Older results below describe earlier versions.
