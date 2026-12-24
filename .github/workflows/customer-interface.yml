@@ -23,7 +23,7 @@ jobs:
         run: php tests/customer-ui/check-pages.php
 
   browser-acceptance:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       mysql:
