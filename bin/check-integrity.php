@@ -21,6 +21,10 @@ $checks = [
                (a.status='pending_payment' AND a.payment_expiry_at>NOW()))
            AND (b.status IN ('forming','at_risk','confirmed','completed') OR
                (b.status='pending_payment' AND b.payment_expiry_at>NOW()))",
+    'Pending payments needing review' =>
+        "SELECT COUNT(*) FROM payments WHERE payment_status='pending'",
+    'Overdue game decisions' =>
+        "SELECT COUNT(*) FROM vw_pending_settlements WHERE settlement_deadline<NOW()-INTERVAL 2 MINUTE",
     'Overfilled games' =>
         'SELECT COUNT(*) FROM vw_community_sessions WHERE remaining_spots<0',
     'Invalid active contributions' =>
@@ -60,18 +64,18 @@ try {
     db()->commit();
     $signatures=rows("SELECT SPECIFIC_NAME AS routine_name, COUNT(*) AS parameters_count
         FROM information_schema.PARAMETERS WHERE SPECIFIC_SCHEMA=DATABASE()
-        AND SPECIFIC_NAME IN ('sp_create_booking','sp_join_session','sp_cancel_booking')
+        AND SPECIFIC_NAME IN ('sp_create_booking','sp_join_session','sp_cancel_booking','sp_settle_game','sp_return_share')
         GROUP BY SPECIFIC_NAME");
     $actual=array_column($signatures,'parameters_count','routine_name');
-    foreach (['sp_create_booking'=>13,'sp_join_session'=>5,'sp_cancel_booking'=>6] as $name=>$required) {
+    foreach (['sp_create_booking'=>13,'sp_join_session'=>5,'sp_cancel_booking'=>6,'sp_settle_game'=>1,'sp_return_share'=>3] as $name=>$required) {
         if ((int)($actual[$name]??0)!==$required) {
             echo "REVIEW $name signature or visibility\n";
             $failed=true;
         }
     }
     $events=rows("SELECT EVENT_NAME, STATUS, TIME_ZONE FROM information_schema.EVENTS
-        WHERE EVENT_SCHEMA=DATABASE() AND EVENT_NAME IN ('evt_auto_recover','evt_complete_bookings','evt_expire_bookings')");
-    if (count($events)!==3) {
+        WHERE EVENT_SCHEMA=DATABASE() AND EVENT_NAME IN ('evt_auto_recover','evt_complete_bookings','evt_expire_bookings','evt_settle_games')");
+    if (count($events)!==4) {
         echo "REVIEW missing or inaccessible events\n";
         $failed=true;
     }
