@@ -11,7 +11,7 @@ function checkoutPage(int $uid): void
     echo '<div class="wizard">';
     if ($paid) {
         heading('Simulated payment','Payment successful','Booking #'.$paid['booking_id'].' · Paid '.money($paid['amount']));
-        echo '<div class="panel stack">';
+        echo '<div class="panel stack payment-success"><p class="notice">Your payment is recorded. Find your booking, transaction details and any future community game updates below.</p>';
         bookingOutcome(customerBooking((int)$paid['booking_id'],$uid));
         linkTo('booking','View booking','btn btn-ink',['id'=>$paid['booking_id']]);
         linkTo('receipt','View receipt','back-link',['id'=>$paid['payment_id']]);
@@ -46,7 +46,7 @@ function checkoutPage(int $uid): void
     $shared=$joining || $q['booking_type']==='community';
     $due=$joining?$q['fee']:$q['share'];
     heading($shared?'Community game':'Private court','Review and pay',$s['sport_name'].' · '.$s['facility_name']);
-    echo '<div class="panel stack"><dl><dt>When</dt><dd>'.e(when($s['start_datetime'])).'–'.e(when($s['end_datetime'],'H:i')).' MYT</dd><dt>Whole court</dt><dd>'.money($s['total_amount']).'</dd>';
+    echo '<div class="panel stack checkout-review"><h2 class="checkout-section-title">Booking summary</h2><dl><dt>When</dt><dd>'.e(when($s['start_datetime'])).'–'.e(when($s['end_datetime'],'H:i')).' MYT</dd><dt>Whole court</dt><dd>'.money($s['total_amount']).'</dd>';
     if ($shared) {
         echo '<dt>Game</dt><dd>'.e($s['format_name']).' · '.e($s['min_players']).' minimum · '.e($s['target_players']).' limit</dd><dt>Your spots</dt><dd>'.e($q['spots']).' × '.money($s['upfront_price_per_player']).'</dd></dl>';
         if ($joining) gameProgress($s);
@@ -56,9 +56,9 @@ function checkoutPage(int $uid): void
     echo '<p>'.(strtotime($s['start_datetime'])>time()+7200
         ?($shared?'Withdraw your own spots':'Cancel the whole booking').' before '.e(cutoff($s['start_datetime'])).' for a refund. No cancellations after that.'
         :'The cancellation deadline has passed. You cannot cancel after payment.').'</p>';
-    echo '<div><span>Due now</span><div class="price">'.money($due).'</div></div>';
+    echo '<div class="checkout-total" role="group" aria-label="Payment amount"><strong>Amount due now</strong><div class="price">'.money($due).'</div><small>'.($shared?'This covers your reserved spots. You will never pay extra for this game.':'This covers the full court rental.').'</small></div>';
     formOpen('confirm','stack'); hidden('quote',$key);
-    echo '<label class="consent"><input type="checkbox" name="consent" value="yes" required> I agree to the terms and simulated payment. No real money will be taken.</label>';
+    echo '<label class="consent"><input type="checkbox" name="consent" value="yes" required> I have reviewed the booking, price and cancellation terms. I understand this is a simulated payment and no real money will be taken.</label>';
     cta('Pay '.money($due),'btn btn-ink');
     echo '</form><small>Price valid until '.e(date('H:i:s',$q['expires'])).' MYT, subject to availability. If interrupted, check My Bookings before retrying.</small></div></div>';
 }

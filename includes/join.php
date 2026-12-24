@@ -12,7 +12,7 @@ function joinPage(int $id): void
         linkTo('community','Find another game','btn btn-ink');
     } else {
         heading('Join a game',$s['sport_name'].' · '.$s['format_name'],$s['facility_name'].' · '.when($s['start_datetime']).'–'.when($s['end_datetime'],'H:i').' MYT');
-        echo '<div class="panel stack">';
+        echo '<div class="panel stack join-panel"><p class="muted">One spot is for one person. Include yourself and any guests when choosing your spots.</p>';
         gameProgress($s);
         echo '<p>Join before '.e(joinDeadline($s)).'. If too few players join, everyone gets a full refund.</p>';
         priceRange($s);
@@ -22,9 +22,10 @@ function joinPage(int $id): void
             go('checkout',['quote'=>$key]);
         }
         if ($spots>$s['remaining_spots']) echo '<p role="alert">Choose fewer spots. Only '.e($s['remaining_spots']).' left.</p>';
-        echo '<form method="get" class="stack">';
+        echo '<form method="get" class="stack join-form">';
         hidden('id',$id); hidden('review',1);
         field('Spots, including you','spots','number',min($spots,$s['remaining_spots']),true,['max'=>$s['remaining_spots']]);
+        echo '<small>Next, check the price and payment terms before you confirm.</small>';
         cta('Review booking','btn btn-ink');
         echo '</form></div>';
     }

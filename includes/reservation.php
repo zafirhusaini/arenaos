@@ -27,6 +27,18 @@ function availableTimes(array $courts,string $date,int $duration,bool $shared): 
     return $times;
 }
 
+function bookingProgress(int $step,bool $community): void
+{
+    $labels=['Sport','Date','Time','Court'];
+    echo '<nav class="booking-progress" aria-label="'.($community?'Create a game':'Book a court').' progress"><ol>';
+    foreach ($labels as $number=>$label) {
+        $index=$number+1;
+        $state=$index===$step?'current':($index<$step?'complete':'upcoming');
+        echo '<li class="step-'.e($state).'"'.($index===$step?' aria-current="step"':'').'><span class="step-count">'.($index<$step?icon('check'):e($index)).'</span><span>'.e($label).'</span></li>';
+    }
+    echo '</ol></nav>';
+}
+
 function bookPage(): void
 {
     $type=$_GET['type']??'private';
@@ -37,6 +49,7 @@ function bookPage(): void
     $sport=isset($_GET['sport'])?positive($_GET['sport']):0;
     if (!$sport) {
         linkTo('play','Back to Play','back-link');
+        bookingProgress(1,$shared);
         heading($title,'Choose a sport','Step 1 of 4 · Rates shown are for the whole court.');
         sportTiles('book',$args);
         return;
@@ -68,6 +81,7 @@ function bookPage(): void
         [$min,$low,$max]=gameLimits($courts,$format);
     }
     if ($step==='date') {
+        bookingProgress(2,$shared);
         heading($title.' · Step 2 of 4',$name,$shared?'Start a game 3 hours to 3 days ahead.':'Reserve the entire court 15 minutes to 14 days ahead.');
         if ($preferred) { echo '<p>'.e($courts[0]['facility_name']).' · ';linkTo('book','Compare all courts','',array_diff_key($args,['facility'=>1]));echo '</p>'; }
         echo '<form method="get" class="panel stack">';
@@ -92,6 +106,7 @@ function bookPage(): void
     $spots=$shared?positive($_GET['spots']??1):1;
     $start=$_GET['start']??'';
     if ($step==='time') {
+        bookingProgress(3,$shared);
         heading($title.' · Step 3 of 4','Choose a start time',$name.' · '.when($date,'D, j M Y').' · '.$durations[$duration].' · MYT');
         linkTo('book','Change date or duration','back-link',$args+array_intersect_key($_GET,['start'=>1,'limit'=>1,'spots'=>1]));
         $available=array_filter($courts,fn($c)=>!$shared || $c['max_capacity']>=$min);
@@ -110,6 +125,7 @@ function bookPage(): void
     $end=bookingTime($date,$start)->modify("+$duration minutes")->format('H:i');
     $args+=['start'=>$start,'end'=>$end];
     if ($shared) $args+=['spots'=>$spots,'limit'=>$limit];
+    bookingProgress(4,$shared);
     heading($title.' · Step 4 of 4','Choose a court',$name.' · '.when($date,'D, j M').' · '.$start.'–'.$end.' MYT');
     linkTo('book',$shared?'Change time or spots':'Change time','back-link',$args+['step'=>'time']);
     try { $offers=bookingQuote($args); }
@@ -122,14 +138,14 @@ function bookPage(): void
     echo '<div class="flow-list">';
     foreach ($offers as $offer) {
         $key=saveQuote('create',$offer+['back'=>$args+['step'=>'courts']]);
-        echo '<article class="panel"><div class="spread"><h2>'.e($offer['facility_name']).'</h2>';
+        echo '<article class="panel court-offer"><div class="spread"><h2>'.e($offer['facility_name']).'</h2>';
         if ($offer['recommended']) echo '<span class="tag">Lowest price</span>';
         echo '</div><p>Capacity '.e($offer['max_capacity']).' · Whole court '.money($offer['amount']).'</p>';
         if ($shared) {
             echo '<p>'.e($format['format_name']).' · '.$min.' minimum · '.$limit.' maximum · '.$spots.' for you</p>';
             priceRange($offer);
         }
-        echo '<div class="spread"><strong>Due now '.money($offer['share']).'</strong>';linkTo('checkout','Review booking','btn btn-ink',['quote'=>$key]);echo '</div></article>';
+        echo '<div class="spread offer-bottom"><strong>Due now '.money($offer['share']).'</strong>';linkTo('checkout','Review booking','btn btn-ink',['quote'=>$key]);echo '</div></article>';
     }
     echo '</div></div>';
 }

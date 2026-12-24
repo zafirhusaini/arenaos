@@ -139,10 +139,15 @@ function gameList(array $games): void
     }
     echo '<div class="tiles">';
     foreach ($games as $s) {
-        echo '<article class="panel">'.sportImage($s['sport_name']).'<h3>'.e($s['sport_name'].' · '.$s['format_name']).'</h3><p>'.e($s['facility_name']).'<br>'.e(when($s['start_datetime'])).'–'.e(when($s['end_datetime'],'H:i')).' MYT</p>';
-        gameProgress($s); priceRange($s);
-        echo '<p class="muted">Join before '.e(joinDeadline($s)).'</p>';
-        linkTo('join','View game','btn btn-ink',['id'=>$s['booking_id']]+array_intersect_key($_GET,['sport'=>1,'date'=>1])); echo '</article>';
+        echo '<article class="panel game-card">'.sportImage($s['sport_name']).'<div class="game-card-body">'
+            .'<p class="eyebrow">'.e($s['sport_name']).'</p><h3>'.e($s['format_name']).'</h3>'
+            .'<p class="game-card-when">'.icon('map-pin').' '.e($s['facility_name']).'</p>'
+            .'<p class="game-card-when">'.icon('calendar-days').' '.e(when($s['start_datetime'])).'–'.e(when($s['end_datetime'],'H:i')).' MYT</p>';
+        echo '<div class="game-card-progress">';gameProgress($s);echo '</div>';
+        echo '<div class="game-card-price">';priceRange($s);echo '</div>';
+        echo '<p class="game-card-deadline">'.icon('clock').' Join before '.e(joinDeadline($s)).'</p>';
+        linkTo('join','View game and join','btn btn-ink',['id'=>$s['booking_id']]+array_intersect_key($_GET,['sport'=>1,'date'=>1]));
+        echo '</div></article>';
     }
     echo '</div>';
 }
