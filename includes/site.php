@@ -126,6 +126,9 @@ try {
         else match($page) {
             ''=>home($user),
             'facilities'=>catalogue(false),
+            'facility'=>facilityDetails(positive($_GET['id']??null)),
+            'about'=>aboutArena(),
+            'policies'=>bookingPolicies(),
             'community'=>catalogue(true),
             'play'=>playHub(),
             'help'=>helpCentre(),

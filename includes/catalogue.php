@@ -34,43 +34,69 @@ function sportTiles(string $route,array $args=[]): void
 function home(?array $user): void
 {
     ?><section class="court-hero">
-    <img src="<?=e(asset('images/court.jpg'))?>" alt="" fetchpriority="high">
-    <h1>Book your court.<br><span>Find your game.</span></h1>
-    <p>Reserve a court for your group or share the cost with players in your community.</p>
-    <a class="btn btn-lime" href="<?=e(url('play'))?>">Play <?=icon('arrow-right')?></a>
+        <img src="<?=e(asset('images/court.jpg'))?>" alt="" fetchpriority="high">
+        <div class="hero-content">
+            <p class="eyebrow">Your next game starts here</p>
+            <h1>More time playing.<br><span>Less time planning.</span></h1>
+            <p>Book a court for your group, join an open game or bring players together in one place.</p>
+            <div class="hero-actions">
+                <a class="btn btn-lime" href="<?=e(url('play'))?>">Find your game <?=icon('arrow-right')?></a>
+                <a class="btn btn-hero-outline" href="<?=e(url('facilities'))?>">Explore facilities</a>
+            </div>
+        </div>
     </section><?php
     if (($user['role']??'')==='customer' && ($next=myBookings((int)$user['user_id'],'upcoming')[0]??null)) {
-        echo '<section class="block panel spread"><div><p class="eyebrow">Next booking</p><h2>'.e($next['facility_name']).'</h2><p>'.e(when($next['start_datetime'])).' MYT</p></div>';
+        echo '<section class="block panel next-booking spread"><div><p class="eyebrow">Your next booking</p><h2>'.e($next['facility_name']).'</h2><p>'.e(when($next['start_datetime'])).' MYT</p></div>';
         linkTo('booking','View booking','btn btn-ink',['id'=>$next['booking_id']]); echo '</section>';
     }
-    echo '<section class="block"><div class="section-head"><h2>Explore sports</h2>';
-    linkTo('facilities','All facilities'); echo '</div>'; sportTiles('play'); echo '</section>';
-    echo '<section class="block"><div class="section-head"><h2>Games looking for players</h2>';
-    linkTo('community','Find a game'); echo '</div>';
-    gameList(openGames([],3)); echo '</section>';
-    ?><section class="block how"><h2>How it works</h2><div class="tiles">
-    <div><?=icon('calendar-days')?><h3>Choose when to play</h3><p>Pick your own court or join an open game.</p></div>
-    <div><?=icon('wallet')?><h3>Review your price</h3><p>Check your time, costs and cancellation terms before paying. Payments are simulated.</p></div>
-    <div><?=icon('bell')?><h3>Check your booking</h3><p>Private courts are confirmed at payment. For shared games, check your notifications 90 minutes before play.</p></div>
-    </div></section><?php
+    echo '<section class="block"><div class="section-head"><div><p class="eyebrow">Choose your sport</p><h2>Start with what you love</h2></div>';
+    linkTo('facilities','See all facilities'); echo '</div>'; sportTiles('play'); echo '</section>';
+    echo '<section class="block"><div class="section-head"><div><p class="eyebrow">Available courts</p><h2>Explore places to play</h2></div>';
+    linkTo('facilities','Browse all facilities'); echo '</div>';
+    $featured=rows("SELECT f.facility_id,f.facility_name,f.sport_id,f.max_capacity,f.off_peak_rate,f.peak_rate,s.sport_name
+        FROM facilities f JOIN sports s USING(sport_id)
+        WHERE f.status='active' AND s.status='active'
+        ORDER BY f.facility_id LIMIT 3");
+    if (!$featured) emptyState('No facilities are available to browse right now.');
+    else {
+        echo '<div class="tiles">';
+        foreach ($featured as $f) {
+            echo '<article class="panel feature-facility">'.sportImage($f['sport_name']).'<div class="feature-facility-body"><p class="eyebrow">'.e($f['sport_name']).'</p><h3>'.e($f['facility_name']).'</h3><p>Up to '.e($f['max_capacity']).' players · From '.money(min($f['off_peak_rate'],$f['peak_rate'])).'/hour</p>';
+            linkTo('facility','View facility details','back-link',['id'=>$f['facility_id']]);echo '</div></article>';
+        }
+        echo '</div>';
+    }
+    echo '</section><section class="block"><div class="section-head"><div><p class="eyebrow">Community</p><h2>Games looking for players</h2></div>';
+    linkTo('community','Browse all games'); echo '</div>'; gameList(openGames([],3)); echo '</section>';
+    ?><section class="block how"><div class="section-head"><div><p class="eyebrow">Simple from start to finish</p><h2>How ArenaOS works</h2></div></div><div class="steps-grid">
+        <article><span class="step-number">01</span><?=icon('search')?><h3>Choose how to play</h3><p>Book a court for your group, find an open game or create your own.</p></article>
+        <article><span class="step-number">02</span><?=icon('credit-card')?><h3>See your price first</h3><p>Choose a time and review the total before confirming payment.</p></article>
+        <article><span class="step-number">03</span><?=icon('calendar-check')?><h3>You're ready to play</h3><p>Find your booking in My Bookings. For community games, check your final result before play.</p></article>
+    </div><div class="how-cta"><?php linkTo('help','Read the Help Centre','back-link'); ?></div></section><?php
 }
+
+
 
 function playHub(): void
 {
     $args=[];
     if (isset($_GET['sport'])) $args['sport']=positive($_GET['sport']);
-    $sport=array_column(sports(),'sport_name','sport_id')[$args['sport']??0]??'Play';
-    heading($sport,'How would you like to play?');
-    echo '<div class="choices">';
-    foreach ([
-        ['calendar-days','Book a court','Keep the whole court for your group. Pay the full rental.','book',['type'=>'private']],
-        ['users','Find a game','Join other players and pay for your spots.','community',[]],
-        ['circle-plus','Create a game','Choose a court and invite others to share the cost.','book',['type'=>'community']]
-    ] as [$symbol,$title,$details,$route,$params]) {
-        echo '<a class="choice" href="'.e(url($route,$args+$params)).'">'.icon($symbol).'<strong>'.$title.'</strong><span>'.$details.'</span>'.icon('arrow-right').'</a>';
+    $sport=array_column(sports(),'sport_name','sport_id')[$args['sport']??0]??null;
+    heading('PLAY',$sport?'Play '.$sport:'How would you like to play?','Choose the option that suits you. You can review the price before paying.');
+    $choices=[
+        ['calendar-days','Book a Court','Reserve a whole court for your group and pay the full rental.','book',['type'=>'private'],'court.jpg','private','Book your court'],
+        ['users','Find a Game','Join a community game. Pay only for the spots you reserve.','community',[],'badminton.jpg','join','Find open games'],
+        ['circle-plus','Create a Game','Set up a shared game and let other players join.','book',['type'=>'community'],'futsal.jpg','create','Create your game'],
+    ];
+    echo '<div class="choices play-choices">';
+    foreach ($choices as [$symbol,$title,$details,$route,$params,$picture,$variant,$action]) {
+        echo '<a class="choice play-choice choice-'.e($variant).'" href="'.e(url($route,$args+$params)).'"><span class="choice-visual"><img loading="lazy" src="'.e(asset('images/'.$picture)).'" alt=""></span><span class="choice-copy"><span class="choice-icon">'.icon($symbol).'</span><strong>'.e($title).'</strong><span>'.e($details).'</span><span class="choice-action">'.e($action).' '.icon('arrow-right').'</span></span></a>';
     }
-    echo '</div><section class="block"><h2>Choose a sport</h2>'; sportTiles('play'); echo '</section>';
+    echo '</div><section class="block"><div class="section-head"><div><p class="eyebrow">Prefer to start with a sport?</p><h2>Explore sports</h2></div></div>';
+    sportTiles('play');echo '</section>';
 }
+
+
 
 function openGames(array $input,int $limit=100): array
 {
@@ -123,12 +149,12 @@ function gameList(array $games): void
 
 function catalogue(bool $community): void
 {
-    heading($community?'Play':'Courts',$community?'Find a game':'Facilities',$community?'Pick an open game and reserve spots for yourself and your guests.':'Check opening hours and hourly rates in Malaysia time.');
-    echo '<form method="get" class="panel inputs">';
+    heading($community?'COMMUNITY':'FACILITIES',$community?'Find a game':'Find your court',$community?'Discover open games, check the price and choose how many spots you need.':'Explore courts by sport, check prices and opening hours, then choose an available time.');
+    echo '<form method="get" class="panel inputs discover-filters" aria-label="'.($community?'Filter community games':'Filter facilities').'">';
     selectField('Sport','sport',[''=>'All sports']+array_column(sports(),'sport_name','sport_id'),$_GET['sport']??'');
     if ($community) field('Date (optional)','date','date',$_GET['date']??'',false,['min'=>date('Y-m-d')]);
-    echo '<div class="actions">'; cta('Apply','btn btn-ink'); linkTo($community?'community':'facilities','Reset','btn'); echo '</div></form>';
-    echo '<section class="block"><h2>'.($community?'Open games':'Courts and rates').'</h2>';
+    echo '<div class="actions">';cta('Show results','btn btn-ink');linkTo($community?'community':'facilities','Clear filters','btn btn-outline-secondary');echo '</div></form>';
+    echo '<section class="block"><div class="section-head"><div><p class="eyebrow">'.($community?'Join other players':'Browse by sport').'</p><h2>'.($community?'Upcoming open games':'Available facilities').'</h2></div></div>';
     if ($community) gameList(openGames($_GET));
     else {
         $sport=($_GET['sport']??'')===''?0:positive($_GET['sport']);
@@ -136,19 +162,25 @@ function catalogue(bool $community): void
             AND g.status='active' AND g.min_players<=f.max_capacity) AS game_possible
             FROM facilities f JOIN sports s USING(sport_id)
             WHERE s.status='active' AND f.status='active' AND (?=0 OR f.sport_id=?) ORDER BY s.sport_name,f.facility_name",[$sport,$sport]);
-        if (!$courts) emptyState('No active courts for this sport. Choose another sport.');
-        echo '<div class="tiles">';
-        foreach ($courts as $f) {
-            $args=['sport'=>$f['sport_id'],'facility'=>$f['facility_id']];
-            echo '<article class="panel">'.sportImage($f['sport_name']).'<h3>'.e($f['facility_name']).'</h3><p>'.e($f['sport_name']).' · Capacity '.e($f['max_capacity']).'<br>Open '.e(substr($f['opening_time'],0,5).'–'.substr($f['closing_time'],0,5)).'</p><p>'.money($f['off_peak_rate']).'/hr off-peak<br>'.money($f['peak_rate']).'/hr peak ('.e(substr($f['peak_start'],0,5).'–'.substr($f['peak_end'],0,5)).')</p><div class="actions">';
-            if ($f['booking_mode']!=='community') linkTo('book','Book a court','btn btn-ink',$args+['type'=>'private']);
-            if ($f['booking_mode']!=='private' && $f['game_possible']) linkTo('book','Create a game','btn',$args+['type'=>'community']);
-            echo '</div></article>';
+        if (!$courts) emptyState('No facilities match this sport. Try another sport.');
+        else {
+            echo '<p class="result-summary">'.count($courts).' '.(count($courts)===1?'facility':'facilities').' to explore</p><div class="tiles">';
+            foreach ($courts as $f) {
+                $args=['sport'=>$f['sport_id'],'facility'=>$f['facility_id']];
+                echo '<article class="panel facility-card">'.sportImage($f['sport_name']).'<div class="facility-card-body"><p class="eyebrow">'.e($f['sport_name']).'</p><h3>'.e($f['facility_name']).'</h3><p class="facility-meta">'.icon('users').' Up to '.e($f['max_capacity']).' players</p><p class="facility-meta">'.icon('clock').' '.e(substr($f['opening_time'],0,5).'–'.substr($f['closing_time'],0,5)).' MYT</p>';
+                echo '<p class="facility-price"><strong>From '.money(min($f['off_peak_rate'],$f['peak_rate'])).'/hr</strong><small>Rate depends on time of day</small></p><div class="facility-actions">';
+                linkTo('facility','View details','btn btn-outline-secondary',['id'=>$f['facility_id']]);
+                if ($f['booking_mode']!=='community') linkTo('book','Check availability','btn btn-ink',$args+['type'=>'private']);
+                elseif ($f['game_possible']) linkTo('book','Create a game','btn btn-ink',$args+['type'=>'community']);
+                echo '</div></div></article>';
+            }
+            echo '</div>';
         }
-        echo '</div>';
     }
     echo '</section>';
 }
+
+
 
 function helpCentre(): void
 {
@@ -162,5 +194,62 @@ function helpCentre(): void
         'Can I cancel?'=>'Open My Bookings and select View booking more than two hours before play. Cancel a private court or withdraw your own spots for a refund. Even the person who created the game can only withdraw their own spots. The game closes if everyone leaves.',
         'Where is my refund?'=>'All payments are simulated. Open My Bookings and view your booking for the transaction history. If a refund is pending or failed, contact the centre with your booking number before retrying.'
     ] as $q=>$a) echo '<details><summary>'.e($q).'</summary><p>'.e($a).'</p></details>';
-    echo '</section>'; linkTo('play','Go to Play','btn btn-ink mt-3');
+    echo '</section><p class="mt-3">'; linkTo('policies','Read booking and refund policies','back-link');echo '</p>'; linkTo('play','Go to Play','btn btn-ink mt-3');
+}
+
+
+function facilityDetails(int $id): void
+{
+    $f=row("SELECT f.*,s.sport_name,EXISTS(SELECT 1 FROM game_formats g WHERE g.sport_id=s.sport_id
+        AND g.status='active' AND g.min_players<=f.max_capacity) AS game_possible
+        FROM facilities f JOIN sports s USING(sport_id)
+        WHERE f.facility_id=? AND f.status='active' AND s.status='active'",[$id]);
+    if (!$f) throw new DomainException('This facility is not available. Browse other courts.');
+    linkTo('facilities','Back to facilities','back-link');
+    heading('FACILITIES',$f['facility_name'],$f['sport_name'].' · Times in Malaysia time (MYT)');
+    echo '<div class="split facility-detail"><section class="panel facility-detail-main">'
+        .sportImage($f['sport_name'],'facility-detail-image')
+        .'<h2>About this court</h2><p>This facility is listed for '.e($f['sport_name']).'. Choose your date and time to check live availability and the exact rental price.</p>'
+        .'<div class="facility-facts"><div>'.icon('users').'<span>Capacity</span><strong>Up to '.e($f['max_capacity']).' players</strong></div>'
+        .'<div>'.icon('clock').'<span>Operating hours</span><strong>'.e(substr($f['opening_time'],0,5).'–'.substr($f['closing_time'],0,5)).' MYT</strong></div></div>'
+        .'<p class="muted">Photo illustrates the sport; it may not show this exact court.</p></section>';
+    echo '<aside class="panel facility-detail-aside"><p class="eyebrow">Court rental</p><h2>Hourly rates</h2>'
+        .'<dl><dt>Off-peak</dt><dd>'.money($f['off_peak_rate']).'/hr</dd><dt>Peak</dt><dd>'.money($f['peak_rate']).'/hr</dd>'
+        .'<dt>Peak hours</dt><dd>'.e(substr($f['peak_start'],0,5).'–'.substr($f['peak_end'],0,5)).' MYT</dd></dl>'
+        .'<p>Exact prices are calculated for your chosen time, including sessions crossing peak hours.</p>';
+    $args=['sport'=>$f['sport_id'],'facility'=>$id];
+    if ($f['booking_mode']!=='community') linkTo('book','Check dates and times','btn btn-lime',['type'=>'private']+$args);
+    if ($f['booking_mode']!=='private' && $f['game_possible']) linkTo('book','Create a community game','btn btn-outline-secondary mt-2',['type'=>'community']+$args);
+    echo '<small>Availability is confirmed when you finish booking.</small></aside></div>';
+}
+
+function aboutArena(): void
+{
+    heading('ABOUT ARENAOS','More play, less planning','One simple place to discover sports facilities, reserve courts and play together.');
+    echo '<section class="about-intro"><div><p class="eyebrow">Book smarter. Play together.</p><h2>Made for the way people play</h2><p>Whether you have a full group or are looking for people to join, ArenaOS brings court reservations and community games together in a clear booking experience.</p></div>'
+        .'<div class="about-image"><img src="'.e(asset('images/court.jpg')).'" alt="Sports court"></div></section>';
+    echo '<section class="block"><div class="section-head"><h2>Three ways to play</h2></div><div class="steps-grid">'
+        .'<article>'.icon('calendar-days').'<h3>Book a Court</h3><p>Choose a facility and time for a private group booking.</p></article>'
+        .'<article>'.icon('users').'<h3>Find a Game</h3><p>Join an open game and reserve spots for yourself or guests.</p></article>'
+        .'<article>'.icon('circle-plus').'<h3>Create a Game</h3><p>Start a shared booking and let others help fill the places.</p></article>'
+        .'</div></section><section class="block"><div class="section-head"><h2>Explore our sports</h2></div>';
+    sportTiles('play');echo '</section><div class="block actions">';linkTo('play','Find your next game','btn btn-ink');linkTo('help','Get help','btn btn-outline-secondary');echo '</div>';
+}
+
+function bookingPolicies(): void
+{
+    heading('IMPORTANT INFORMATION','Booking and refund policies','Clear rules before you commit. All times below are Malaysia time (MYT).');
+    echo '<div class="policy-layout"><section class="panel"><h2>Booking windows</h2><dl>'
+        .'<dt>Private court</dt><dd>15 minutes to 14 days before play</dd>'
+        .'<dt>Community creation</dt><dd>3 hours to 3 days before play</dd>'
+        .'<dt>Community joining</dt><dd>Until 90 minutes before play, subject to available spots</dd></dl>'
+        .'<p>Operating hours, court capacity, game formats and actual prices depend on the selected facility.</p></section>'
+        .'<section class="panel"><h2>Cancellations</h2><p>You can cancel a private booking or withdraw your own community spots more than two hours before play, subject to the booking status. After that, customer cancellation is closed.</p>'
+        .'<p>A community game creator cannot cancel other customers’ reservations. If all participants leave, the game closes.</p></section>'
+        .'<section class="panel"><h2>Community game payments</h2><p>You pay the upfront amount shown at checkout. When joining closes 90 minutes before play, the final cost is shared across paid spots.</p>'
+        .'<p>If enough players have joined, your final share may be lower and the difference is refunded. If the minimum is not met, the game is cancelled and eligible successful payments are refunded in full. You will not be charged extra.</p>'
+        .'<p>Fixed-size games must fill all required spots.</p></section>'
+        .'<section class="panel"><h2>Payment records and refunds</h2><p>Payments and refunds in ArenaOS are simulated; no real money is transferred. Each transaction has a reference and a status. A pending or failed refund should not be treated as completed.</p>'
+        .'<p>Check My Bookings and Payments for the latest record. Contact the sports centre with your booking reference if a transaction needs review.</p></section></div>';
+    echo '<div class="block actions">';linkTo('play','Start a booking','btn btn-ink');linkTo('help','Help Centre','btn btn-outline-secondary');echo '</div>';
 }

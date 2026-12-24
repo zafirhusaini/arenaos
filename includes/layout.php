@@ -122,7 +122,19 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
     elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
-    else { linkTo('','Home'); echo '<a href="'.e(url('play')).'"'.(in_array($_GET['page']??'',['play','book','community','join'],true)?' aria-current="'.(($_GET['page']??'')==='play'?'page':'location').'"':'').'>Play</a>'; if ($user) linkTo('my-bookings','My Bookings'); else { linkTo('facilities','Facilities'); linkTo('help','Help'); } }
+    else {
+        $currentPage=(string)($_GET['page']??'');
+        foreach ([
+            ''=>['Home',['']],
+            'play'=>['Play',['play','book']],
+            'facilities'=>['Facilities',['facilities','facility']],
+            'community'=>['Community',['community','join']],
+        ] as $destination=>[$name,$routes]) {
+            $selected=in_array($currentPage,$routes,true);
+            echo '<a'.($selected?' aria-current="'.($currentPage===$destination?'page':'location').'"':'').' href="'.e(url($destination)).'">'.e($name).'</a>';
+        }
+        if ($user) linkTo('my-bookings','My Bookings');
+    }
     echo '</div><div class="nav-actions">';
     if ($user) {
         if ($user['role']==='customer') echo '<a class="notification-link" aria-label="Notifications" data-notifications="'.e(url().'api/notifications.php').'" href="'.e(url('notifications')).'">'.icon('bell').'Notifications <span data-unread></span><span class="visually-hidden" role="status" data-unread-label></span></a>';
@@ -151,6 +163,18 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
 }
 function layoutEnd(bool $portal): void
 {
-    ?></main><?= $portal ? '</div>' : '' ?><?php if (!$portal): ?><footer class="footer"><div class="container footer-inner"><?php brand(); ?><span>Court bookings and shared games.</span><div><?php linkTo('facilities','Browse courts'); linkTo('community','Find a Game'); linkTo('help','Help Centre'); ?></div></div></footer><?php endif; ?></body></html><?php
+    ?></main><?= $portal ? '</div>' : '' ?><?php if (!$portal): ?>
+    <footer class="footer" aria-label="Site footer">
+        <div class="container footer-inner footer-grid">
+            <div class="footer-intro"><?php brand(); ?><p>Book smarter. Play together.</p><p>Book a court for your group or join a community game.</p></div>
+            <nav class="footer-column" aria-label="Explore ArenaOS"><h2>Explore</h2><?php linkTo('play','Play'); linkTo('facilities','Facilities'); linkTo('community','Community'); ?></nav>
+            <nav class="footer-column" aria-label="Support and information"><h2>Information</h2><?php linkTo('help','Help Centre'); linkTo('about','About ArenaOS'); linkTo('policies','Booking Policies'); ?></nav>
+            <nav class="footer-column" aria-label="Your account"><h2>Account</h2><?php
+                if (isset($_SESSION['uid'])) { linkTo('my-bookings','My Bookings'); linkTo('profile','My Account'); }
+                else { linkTo('login','Sign in'); linkTo('register','Create an account'); }
+            ?></nav>
+        </div>
+        <div class="container footer-bottom"><span>© <?=e(date('Y'))?> ArenaOS</span><span>Times shown in Malaysia time (MYT) · Prices in RM</span></div>
+    </footer><?php endif; ?></body></html><?php
 }
 
