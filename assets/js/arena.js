@@ -21,42 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
             input.addEventListener('change', () => { period.value = 'custom'; });
         });
     });
-    document.querySelectorAll('[data-court-list]').forEach(courts => {
-        const sport = courts.form.elements.sport;
-        const feedback = courts.parentElement.querySelector('[data-court-feedback]');
-        let request;
-        const refresh = async () => {
-            request?.abort();
-            request = new AbortController();
-            const selected = courts.value || courts.dataset.selected;
-            const previousSport = sport.value;
-            courts.disabled = true;
-            feedback.textContent = 'Loading facilities…';
-            try {
-                const query = new URLSearchParams({sport: sport.value});
-                const response = await fetch(courts.dataset.courtList + '?' + query, {signal: request.signal});
-                if (!response.ok) throw new Error();
-                const result = await response.json();
-                if (sport.value !== previousSport) return;
-                courts.replaceChildren(new Option('Find the best court for me', ''));
-                for (const facility of result.data) {
-                    courts.add(new Option(facility.facility_name, facility.facility_id, false,
-                        String(facility.facility_id) === selected));
-                }
-                courts.dataset.selected = '';
-                courts.disabled = false;
-                feedback.textContent = result.data.length ? '' : 'No active facilities for this sport.';
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    courts.replaceChildren(new Option('Find the best court for me', ''));
-                    courts.disabled = false;
-                    feedback.textContent = 'Court preferences unavailable. You can still search.';
-                }
-            }
-        };
-        sport.addEventListener('change', refresh);
-        refresh();
-    });
     const alerts = document.querySelector('[data-notifications]');
     if (alerts) {
         const refresh = async () => {
@@ -65,7 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const result = await response.json();
                 if (result.ok) {
                     alerts.querySelector('[data-unread]').textContent = result.data.unread || '';
-                    alerts.setAttribute('aria-label', result.data.unread + ' unread notifications');
+                    const text = result.data.unread + ' unread notifications';
+                    const live = alerts.querySelector('[data-unread-label]');
+                    if (live && live.textContent !== text) live.textContent = text;
                 }
             } catch {
                 // The notification centre remains available through the link.
@@ -109,26 +75,6 @@ document.addEventListener('DOMContentLoaded', () => {
         img.addEventListener('error', fallback);
         if (img.complete && !img.naturalWidth) fallback();
     });
-    const hero = document.querySelector('[data-carousel]');
-    if (hero) {
-        const slides = [...hero.querySelectorAll('.slide')], dots = [...hero.querySelectorAll('.dot')];
-        const play = hero.querySelector('[data-play]'), motion = matchMedia('(prefers-reduced-motion: reduce)');
-        let index = 0, timer, playing = !motion.matches;
-        const show = value => {
-            index = value;
-            slides.forEach((slide,i) => slide.classList.toggle('current', i === index));
-            dots.forEach((dot,i) => dot.setAttribute('aria-pressed', String(i === index)));
-        };
-        const update = () => {
-            clearInterval(timer);
-            if (playing && !document.hidden) timer = setInterval(() => show((index + 1) % slides.length), 3000);
-            if (play) play.textContent = playing ? 'Pause' : 'Play';
-        };
-        dots.forEach((dot,i) => dot.addEventListener('click', () => { show(i); if (!play) playing = false; update(); }));
-        play?.addEventListener('click', () => { playing = !playing; update(); });
-        motion.addEventListener('change', () => { playing = !motion.matches; update(); });
-        document.addEventListener('visibilitychange',update); update();
-    }
     document.addEventListener('click', event => {
         const button = event.target.closest('[data-dialog]');
         if (!button) return;
@@ -148,81 +94,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Keep the server review separate from any changed search criteria.
 document.addEventListener('DOMContentLoaded', () => {
-    const booking = document.querySelector('[data-booking]');
-    if (booking) {
-        const {sport, type, format, start, end, spots} = booking.elements;
-        const sports = JSON.parse(booking.dataset.formats);
-        const sync = () => {
-            const shared = type.value === 'community';
-            booking.querySelector('[data-shared-help]').hidden = !shared;
-            booking.querySelector('[data-community-window]').hidden = !shared;
-            booking.querySelector('[data-private-window]').hidden = shared;
-            format.closest('label').hidden = !shared;
-            format.required = shared;
-            format.disabled = !shared;
-            for (const option of format.options) {
-                option.hidden = option.disabled = !!option.value && String(sports[option.value]) !== sport.value;
-            }
-            if (format.selectedOptions[0]?.disabled) format.value = '';
-            end.setCustomValidity(end.value && start.value && end.value <= start.value
-                ? 'End time must be later on the same day.' : '');
-            spots.setAttribute('aria-label', shared ? 'Your player and guest spots' : 'Players in your private group');
-        };
-        const cards = [...document.querySelectorAll('[data-booking-sport]')];
-        const highlight = () => cards.forEach(card => card.setAttribute('aria-pressed', String(card.dataset.bookingSport === sport.value)));
-        cards.forEach(card => card.addEventListener('click', () => {
-            if (sport.value !== card.dataset.bookingSport) {
-                sport.value = card.dataset.bookingSport;
-                sport.dispatchEvent(new Event('input', {bubbles:true}));
-                sport.dispatchEvent(new Event('change', {bubbles:true}));
-            }
-            booking.elements.date.focus({preventScroll:true});
-        }));
-        sport.addEventListener('change', highlight);
-        highlight();
-        const duration = booking.querySelector('[data-duration]');
-        if (duration) {
-            const durationField = booking.querySelector('[data-duration-field]');
-            const endField = end.closest('label');
-            const preview = booking.querySelector('[data-end-preview]');
-            const minutes = value => { const [h,m] = value.split(':').map(Number); return h*60+m; };
-            const difference = minutes(end.value)-minutes(start.value);
-            duration.value = [...duration.options].some(o => o.value === String(difference)) ? String(difference) : 'custom';
-            durationField.hidden = false;
-            const updateDuration = () => {
-                const custom = duration.value === 'custom';
-                endField.hidden = !custom;
-                start.setCustomValidity('');
-                if (!custom && start.value) {
-                    const finish = minutes(start.value)+Number(duration.value);
-                    if (finish >= 1440) {
-                        end.value = '';
-                        start.setCustomValidity('Choose an earlier start time or shorter duration.');
-                    } else {
-                        end.value = String(Math.floor(finish/60)).padStart(2,'0')+':'+String(finish%60).padStart(2,'0');
-                    }
-                }
-                preview.textContent = end.value ? 'Ends at '+end.value+' MYT' : 'Choose a session ending on the same day.';
-                sync();
-            };
-            duration.addEventListener('change', updateDuration);
-            start.addEventListener('input', updateDuration);
-            end.addEventListener('input', updateDuration);
-            updateDuration();
-        }
-        const date = booking.elements.date;
-        const updateWindow = () => {
-            const today = new Date(date.min+'T12:00:00Z');
-            today.setUTCDate(today.getUTCDate()+(type.value==='community'?3:14));
-            date.max = today.toISOString().slice(0,10);
-        };
-        type.addEventListener('change', updateWindow);
-        updateWindow();
-        booking.addEventListener('input', sync);
-        sync();
-    }
-    const offers = document.querySelector('#offers');
-    if (offers && !document.querySelector('.message [role=alert]')) offers.focus({preventScroll:true});
     document.querySelectorAll('form[method=get]').forEach(form => {
         form.addEventListener('input', () => {
             const review = document.querySelector('#offers, form:has([name="action"][value="confirm"]), form:has([name="action"][value="cancel"])');
@@ -261,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 note = document.createElement('small');
                 note.id = id;
                 note.className = 'field-error';
-                field.parentElement.append(note);
+                field.closest('.field').append(note);
             }
             note.id = id;
             note.textContent = field.validationMessage;
@@ -468,31 +339,41 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('pageshow', update);
 });
 
-/* Keep the viewport stable when refining court searches or community filters. */
+
 document.addEventListener('DOMContentLoaded', () => {
-    const form = document.querySelector('.booking-search');
-    if (!form) return;
-    const key = 'arenaos:booking-scroll';
-    const page = form.querySelector('[name="page"]')?.value;
-    if (!['book','community'].includes(page)) return;
-    try {
-        const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
-        sessionStorage.removeItem(key);
-        if (saved && saved.page === page && Date.now()-saved.time < 15000) {
-            const restore = () => window.scrollTo(0,saved.y);
-            requestAnimationFrame(restore);
-            if (document.readyState !== 'complete') window.addEventListener('load',restore,{once:true});
-        }
-    } catch (_) {}
-    const remember = () => {
-        try { sessionStorage.setItem(key,JSON.stringify({page,y:window.scrollY,time:Date.now()})); } catch (_) {}
+    const feedback = document.getElementById('connection');
+    if (!feedback) return;
+    const update = () => {
+        feedback.hidden = navigator.onLine;
+        feedback.textContent = navigator.onLine ? '' : 'You are offline. Reconnect and check My Bookings before retrying a payment.';
     };
-    form.addEventListener('submit',remember);
-    if (page === 'community') {
-        document.querySelectorAll('.game-sport, .content .actions .back-link').forEach(link => {
-            link.addEventListener('click',event => {
-                if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button===0) remember();
-            });
+    update();
+    window.addEventListener('offline', update);
+    window.addEventListener('online', update);
+    document.querySelectorAll('input[type=password]').forEach(input => {
+        const wrapper = document.createElement('span');
+        wrapper.className = 'secret';
+        const label = input.closest('label');
+        if (!label) return;
+        input.id = 'secret-' + input.name;
+        label.htmlFor = input.id;
+        const group = document.createElement('div');
+        group.className = 'field';
+        label.replaceWith(group);
+        label.removeAttribute('class');
+        group.append(label, wrapper);
+        const error = label.querySelector('.field-error');
+        if (error) group.append(error);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Show';
+        button.setAttribute('aria-controls', input.id);
+        button.setAttribute('aria-label', 'Show ' + label.querySelector('span').textContent.replace('*','').trim());
+        wrapper.append(input, button);
+        button.addEventListener('click', () => {
+            input.type = input.type === 'password' ? 'text' : 'password';
+            button.textContent = input.type === 'password' ? 'Show' : 'Hide';
+            button.setAttribute('aria-label', button.textContent + ' ' + label.querySelector('span').textContent.replace('*','').trim());
         });
-    }
+    });
 });

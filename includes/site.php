@@ -6,6 +6,11 @@ require __DIR__.'/layout.php';
 require __DIR__.'/auth.php';
 require __DIR__.'/catalogue.php';
 require __DIR__.'/booking.php';
+require __DIR__.'/reservation.php';
+require __DIR__.'/join.php';
+require __DIR__.'/checkout.php';
+require __DIR__.'/cancellation.php';
+require __DIR__.'/notifications.php';
 require __DIR__.'/customer.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/reports.php';
@@ -20,8 +25,9 @@ $isCustomer=str_starts_with($file,'customer/');
 $user=null;
 $error=null;
 try {
+    $browse=false;
+    header('Cache-Control: no-store');
     $user=currentUser();
-    if ($page==='admin-danger') header('Cache-Control: no-store');
     $method=$_SERVER['REQUEST_METHOD'];
     if (!in_array($method,['GET','HEAD','POST'],true)) {
         header('Allow: GET, HEAD, POST'); http_response_code(405); exit;
@@ -37,13 +43,14 @@ try {
         http_response_code(404);
         $page='missing';
     }
-    if (($isAdmin||$isCustomer) && !$user) {
-        if (in_array($page,['book','join'],true) && $_SERVER['REQUEST_METHOD']==='GET') {
-            $_SESSION['after_login']=[$page,array_intersect_key($_GET,array_flip(['id','type','sport','facility']))];
+    $browse=in_array($page,['book','join'],true) && $method==='GET';
+    if (($isAdmin||$isCustomer) && !$user && !$browse) {
+        if ($isCustomer && $method==='GET') {
+            $_SESSION['after_login']=[$page,array_intersect_key($_GET,array_flip(['id','status','quote']))];
         }
         go('login');
     }
-    if ($isAdmin && $user['role']!=='admin' || $isCustomer && $user['role']!=='customer') {
+    if ($isAdmin && $user['role']!=='admin' || $isCustomer && $user && $user['role']!=='customer') {
         http_response_code(403);
         $page='forbidden';
         $isAdmin=$isCustomer=false;
@@ -111,7 +118,9 @@ try {
 ob_start();
 try {
     if (!$error || http_response_code()<500) {
-        if ($isCustomer) customerPage($page,$user);
+        if ($isCustomer && $browse && $page==='book') bookPage();
+        elseif ($isCustomer && $browse) joinPage(positive($_GET['id']??null));
+        elseif ($isCustomer) customerPage($page,$user);
         elseif ($isAdmin && $page==='admin' && isset($_GET['account'])) accountSettings($user);
         elseif ($isAdmin) adminPage($page);
         else match($page) {
@@ -135,12 +144,16 @@ try {
 }
 layoutStart($page?label($page):'Book smarter. Play together.', $user,$isAdmin && $user!==null);
 if ($error || isset($_SESSION['flash'])) {
-    echo '<div class="'.(($isAdmin||$isCustomer)?'':'container').' message"><p role="alert" class="alert '.($error?'alert-warning':'alert-success').'">'.e($error??$_SESSION['flash']).'</p></div>';
+    echo '<div class="'.(($isAdmin||$isCustomer)?'':'container').' message"><p role="'.($error?'alert':'status').'" class="alert '.($error?'alert-warning':'alert-success').'">'.e($error??$_SESSION['flash']).'</p></div>';
     unset($_SESSION['flash']);
 }
-if ($error && $content==='' && http_response_code()===400) {
+if ($error && $content==='' && http_response_code()>=400) {
     echo '<div class="container pb-4">';
-    if ($isCustomer) linkTo('my-bookings','Return to my bookings','btn btn-ink');
+    if ($page==='checkout' && isset($_GET['quote'])) {
+        linkTo('checkout','Check payment or retry','btn btn-ink',['quote'=>$_GET['quote']]);
+        linkTo('my-bookings','Check My Bookings','back-link');
+    } elseif ($browse ?? false) linkTo('play','Choose another time or game','btn btn-ink');
+    elseif ($isCustomer) linkTo('my-bookings','Return to my bookings','btn btn-ink');
     elseif (isset(PAGE_FILES[$page])) linkTo($page,'Reset and try again','btn btn-ink');
     echo '</div>';
 }

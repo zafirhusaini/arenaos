@@ -114,27 +114,27 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
 {
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=e($title)?> · ArenaOS</title>
     <link rel="icon" href="<?=e(asset('images/mark.svg'))?>" type="image/svg+xml">
-    <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(versionedAsset('css/arena.css'))?>">
+    <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(versionedAsset($admin?'css/arena.css':'css/customer.css'))?>">
     <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><?php if ($admin): ?><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><?php endif; ?><script defer src="<?=e(versionedAsset('js/arena.js'))?>"></script></head><body<?= $admin ? ' class="admin-page"' : '' ?>>
     <a href="#content" class="skip-link">Skip to content</a>
     <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php if ($admin): ?><button type="button" hidden class="shell-toggle shell-toggle-open" aria-controls="admin-navigation" aria-expanded="true" aria-label="Show navigation"><?=icon('panel-left-open')?></button><?php endif; brand($admin ? 'admin' : ''); ?>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?></button>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?><?= $admin?'':' Menu' ?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
     elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
-    else { linkTo('','Home'); echo '<a href="'.e(url('play')).'"'.(in_array($_GET['page']??'',['play','book','community','join'],true)?' aria-current="'.(($_GET['page']??'')==='play'?'page':'location').'"':'').'>Play</a>'; linkTo('facilities','Facilities'); linkTo('my-bookings','My Bookings'); linkTo('help','Help Centre'); }
+    else { linkTo('','Home'); echo '<a href="'.e(url('play')).'"'.(in_array($_GET['page']??'',['play','book','community','join'],true)?' aria-current="'.(($_GET['page']??'')==='play'?'page':'location').'"':'').'>Play</a>'; if ($user) linkTo('my-bookings','My Bookings'); else { linkTo('facilities','Facilities'); linkTo('help','Help'); } }
     echo '</div><div class="nav-actions">';
     if ($user) {
-        if ($user['role']==='customer') echo '<a class="notification-link" aria-label="Notifications" data-notifications="'.e(url().'api/notifications.php').'" href="'.e(url('notifications')).'">'.icon('bell').'<span data-unread></span></a>';
-        echo '<div class="dropdown"><button class="btn btn-line-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">'.icon('circle-user-round').'</button><div class="dropdown-menu dropdown-menu-end"><strong class="dropdown-header">'.e($user['full_name']).'</strong>';
+        if ($user['role']==='customer') echo '<a class="notification-link" aria-label="Notifications" data-notifications="'.e(url().'api/notifications.php').'" href="'.e(url('notifications')).'">'.icon('bell').'Notifications <span data-unread></span><span class="visually-hidden" role="status" data-unread-label></span></a>';
+        echo '<div class="dropdown"><button class="btn btn-line-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">'.icon('circle-user-round').($admin?'':' Account').'</button><div class="dropdown-menu dropdown-menu-end"><strong class="dropdown-header">'.e($user['full_name']).'</strong>';
         if ($user['role']==='admin') echo '<a class="dropdown-item" href="'.e(url('admin',['account'=>1])).'">'.icon('settings').' Account Settings</a>';
-        $options=$user['role']==='admin'?['admin'=>['layout-dashboard','Overview']]:['profile'=>['settings','Settings'],'my-bookings'=>['calendar','My Bookings'],'payments'=>['receipt','Payments & Receipts']];
+        $options=$user['role']==='admin'?['admin'=>['layout-dashboard','Overview']]:['profile'=>['settings','My account'],'my-bookings'=>['calendar','My Bookings'],'payments'=>['receipt','Payments & Receipts']];
         foreach ($options as $key=>[$symbol,$label]) echo '<a class="dropdown-item" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
         echo '<form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token()); echo '<button class="dropdown-item">'.icon('log-out').' Sign out</button></form></div></div>';
-    } else { linkTo('login','Sign in','btn btn-line-light'); linkTo('register','Create account','btn btn-lime'); }
+    } else { linkTo('login','Log in','btn btn-line-light'); linkTo('register','Register','btn btn-lime'); }
     echo '</div></div></nav></header>';
     if (!$admin) {
-        echo '<main id="content"'.($user && str_starts_with(PAGE_FILES[is_string($_GET['page']??null)?$_GET['page']:'']??'', 'customer/')?' class="container content"':'').'>';
+        echo '<main id="content" class="container" tabindex="-1"><p class="notice" id="connection" role="status" hidden></p>';
         return;
     }
     echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title"><span>Navigation</span><button type="button" hidden class="shell-toggle shell-toggle-close" aria-controls="admin-navigation" aria-expanded="true" aria-label="Hide navigation">'.icon('panel-left-close').'</button></div>';
@@ -154,14 +154,3 @@ function layoutEnd(bool $portal): void
     ?></main><?= $portal ? '</div>' : '' ?><?php if (!$portal): ?><footer class="footer"><div class="container footer-inner"><?php brand(); ?><span>Court bookings and shared games.</span><div><?php linkTo('facilities','Browse courts'); linkTo('community','Find a Game'); linkTo('help','Help Centre'); ?></div></div></footer><?php endif; ?></body></html><?php
 }
 
-function playTabs(string $active): void
-{
-    if (($GLOBALS['user']['role']??'')==='admin') return;
-    $sport=(int)($_GET['sport']??0);
-    $args=$sport>0?['sport'=>$sport]:[];
-    echo '<nav class="play-tabs" aria-label="Ways to play"><a class="play-back" href="'.e(url('play')).'">'.icon('arrow-left').' Play</a>';
-    foreach (['book'=>'Book a Court','community'=>'Find a Game'] as $route=>$title) {
-        echo '<a href="'.e(url($route,$args)).'"'.($active===$route?' aria-current="page"':'').'>'.e($title).'</a>';
-    }
-    echo '</nav>';
-}

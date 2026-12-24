@@ -128,7 +128,7 @@ function money(mixed $amount): string
 {
     return 'RM '.number_format((float)$amount, 2);
 }
-function when(string $time, string $format = 'D, j M · g:i A'): string
+function when(string $time, string $format = 'D, j M Y · H:i'): string
 {
     return (new DateTimeImmutable($time))->format($format);
 }
