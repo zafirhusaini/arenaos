@@ -41,6 +41,18 @@ For online hosting, verify HTTPS, session cookies, PDO MySQL, REST GET/POST with
 
 Use Asia/Kuala_Lumpur in PHP, +08:00 database sessions and MYR. Choose MySQL events or the protected CLI once per minute for expiry, completion and shared game pricing. Leave `evt_auto_recover` disabled. See the [runbook](docs/phase-5/README.md) before enabling either method. `ARENAOS_CLI_CONFIG` selects a private configuration for CLI commands.
 
+## Customer experience and discovery
+
+The customer interface has five primary navigation destinations: **Home, Play, Facilities, Community and My Bookings** (My Bookings appears after sign-in). Visitors can explore facilities, community games, About ArenaOS, Booking Policies and the Help Centre without signing in. Play remains the central action hub for private court bookings, joining games and creating games.
+
+- **Facility details:** open any listed facility to review database-backed sport, capacity, operating hours, peak/off-peak pricing and eligible booking actions. Actual availability is checked after the date and time are selected, not presumed from the facility card.
+- **Booking guidance:** a visible four-step progress indicator, available-time selection and clear payment summary support the existing database-backed booking flow. Community checkout explains the upfront amount, settlement deadline, refunds and fixed-size games.
+- **My Bookings:** shows 25 records per page, with next-page links only when another page exists. Booking details, receipt links, transaction records, cancellations and notification actions retain their existing server-side rules.
+- **Responsive design:** public pages use the separate customer stylesheet. The Phase 04 administrator stylesheet remains separate. Images are local sports illustrations; a sports photograph does not claim to depict an exact facility.
+- **UI smoke checks:** the new PHP smoke test checks route files, public/admin navigation separation and booking progress markup without needing a database. The new customer interface workflow defines PHP and JavaScript syntax checks. Run these after each deployment and perform browser/usability testing on an isolated installation.
+
+For the design audit, accessibility checklist, manual validation requirements and outstanding checks, see [Customer experience implementation review](docs/customer-experience/README.md). These changes do **not** introduce database migrations or modify financial rules.
+
 ## Application
 
 - **AutoBook, AutoPrice and AutoFlex** validate private or community bookings, calculate prorated rates and recommend the cheapest eligible court. Customers confirm server-issued quotes and pay through the simulator.
