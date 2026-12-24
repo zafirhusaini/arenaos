@@ -16,7 +16,7 @@ function myBookings(int $uid,string $status='',int $offset=0): array
     elseif ($status==='history') $query.=" AND NOT ($upcoming)";
     elseif ($status!=='') throw new DomainException('Choose upcoming or past bookings.');
     $order=$status==='upcoming'?'ASC':'DESC';
-    return rows($query." ORDER BY d.start_datetime $order,d.booking_id DESC LIMIT 100 OFFSET ?",[$uid,$uid,$offset]);
+    return rows($query." ORDER BY d.start_datetime $order,d.booking_id DESC LIMIT 25 OFFSET ?",[$uid,$uid,$offset]);
 }
 function customerBooking(int $id,int $uid): array
 {
@@ -63,8 +63,8 @@ function bookingList(int $uid): void
 {
     $status=$_GET['status']??'upcoming';
     $offset=positive($_GET['batch']??1)-1;
-    $bookings=myBookings($uid,$status,$offset*100);
-    heading('My account','My Bookings','All times are in Malaysia time.');
+    $bookings=myBookings($uid,$status,$offset*25);
+    heading('MY BOOKINGS','Your court bookings and games','See what is coming up, review past games and manage payments. All times are in Malaysia time.');
     echo '<nav class="tabs mb-4" aria-label="Booking categories">';
     foreach (['upcoming'=>'Upcoming','history'=>'Past and cancelled'] as $value=>$name) {
         echo '<a'.($status===$value?' aria-current="page"':'').' href="'.e(url('my-bookings',['status'=>$value])).'">'.e($name).'</a>';
@@ -73,20 +73,20 @@ function bookingList(int $uid): void
     if (!$bookings) { emptyState('No bookings in this category.');linkTo('play','Explore Play','btn btn-ink'); }
     echo '<div class="flow-list">';
     foreach ($bookings as $b) {
-        echo '<article class="panel spread"><div><p class="eyebrow">#'.e($b['booking_id']).' · '.e($b['sport_name']).' · '.e(label($b['booking_type'])).'</p><h2>'.e($b['facility_name']).'</h2><p>'.e(when($b['start_datetime'])).'–'.e(when($b['end_datetime'],'H:i')).'</p><span class="tag">'.e(bookingStatus($b)).'</span>';
+        echo '<article class="panel spread booking-summary"><div><p class="eyebrow">Booking #'.e($b['booking_id']).' · '.e($b['sport_name']).' · '.e(label($b['booking_type'])).'</p><h2>'.e($b['facility_name']).'</h2><p>'.e(when($b['start_datetime'])).'–'.e(when($b['end_datetime'],'H:i')).'</p><span class="tag">'.e(bookingStatus($b)).'</span>';
         if ($b['settlement_status']==='pending' && $b['participation_status']==='active') echo ' '.e($b['joined_players']).' / '.e($b['player_limit']).' paid · Decision '.e(joinDeadline($b));
         echo '</div>'; linkTo('booking','View booking','btn btn-ink',['id'=>$b['booking_id']]); echo '</article>';
     }
     echo '</div>';
     if ($offset) linkTo('my-bookings','Previous','back-link',['status'=>$status,'batch'=>$offset]);
-    if (count($bookings)===100) linkTo('my-bookings','Next','back-link',['status'=>$status,'batch'=>$offset+2]);
+    if (count($bookings)===25) linkTo('my-bookings','Next','back-link',['status'=>$status,'batch'=>$offset+2]);
 }
 function bookingDetail(int $id,int $uid): void
 {
     $b=customerBooking($id,$uid);
     linkTo('my-bookings','My Bookings','back-link');
     heading('Booking #'.$id,$b['facility_name'],$b['sport_name'].' · '.label($b['booking_type']));
-    echo '<div class="split"><section class="panel"><h2>Your booking</h2>';
+    echo '<div class="split booking-detail"><section class="panel"><h2>Booking overview</h2>';
     bookingOutcome($b);
     if (canCancel($b)) {
         echo '<p>Cancel before '.e(cutoff($b['start_datetime'])).' for a refund.</p>';
@@ -98,7 +98,7 @@ function bookingDetail(int $id,int $uid): void
 }
 function paymentList(array $payments): void
 {
-    echo '<section class="panel"><h2>Payments and refunds</h2><p class="muted">Simulated transactions · Select a reference for your receipt.</p>';
+    echo '<section class="panel payment-history"><h2>Payments and refunds</h2><p class="muted">Transactions are simulated. Select a reference to view a receipt.</p>';
     if (!$payments) emptyState('No transactions yet.');
     foreach ($payments as $p) {
         echo '<div class="ledger-row"><div><strong>'.e(label($p['transaction_type'])).' · '.money($p['amount']).'</strong><small>'.e(when($p['payment_date'])).' MYT · #'.e($p['booking_id']).'</small>';
@@ -124,8 +124,8 @@ function customerPage(string $page,array $user): void
             $p=row('SELECT p.*,f.facility_name,o.transaction_reference original FROM payments p LEFT JOIN payments o ON o.payment_id=p.original_payment_id AND o.user_id=p.user_id AND o.booking_id=p.booking_id JOIN bookings b ON b.booking_id=p.booking_id JOIN facilities f USING(facility_id) WHERE p.payment_id=? AND p.user_id=?',[positive($_GET['id']??null),$uid]);
             if (!$p) throw new DomainException('Receipt unavailable.');
             echo '<div class="wizard">';
-            heading('Simulated transaction','Receipt',$p['transaction_reference']);
-            echo '<div class="panel"><p>'.e($p['facility_name']).' · Booking #'.e($p['booking_id']).'</p><p>'.e(when($p['payment_date'])).' MYT</p><p>'.e(label($p['transaction_type'])).' · '.money($p['amount']).' '.badge($p['payment_status']).'</p><button type="button" data-print class="btn btn-ink">Print receipt</button></div>';
+            heading('PAYMENT RECORD','Receipt',$p['transaction_reference']);
+            echo '<div class="panel receipt-panel"><p class="muted">ArenaOS payment and refund records are simulated; no real money is transferred.</p><p>'.e($p['facility_name']).' · Booking #'.e($p['booking_id']).'</p><p>'.e(when($p['payment_date'])).' MYT</p><p>'.e(label($p['transaction_type'])).' · '.money($p['amount']).' '.badge($p['payment_status']).'</p><button type="button" data-print class="btn btn-ink">Print receipt</button></div>';
             if ($p['original']) linkTo('receipt','Original charge · '.$p['original'],'back-link',['id'=>$p['original_payment_id']]);
             linkTo('booking','View booking','btn btn-outline-secondary',['id'=>$p['booking_id']]);
             echo '</div>'; break;

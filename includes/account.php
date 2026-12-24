@@ -1,7 +1,7 @@
 <?php
 function accountSettings(array $user): void
 {
-    heading('ARENAOS','Account settings');
+    heading('MY ACCOUNT','Account settings','Update your personal details and sign-in password.');
     if (($_POST['action']??'')==='profile') {
         $user['full_name']=$_POST['name']??$user['full_name'];
         $user['email']=$_POST['email']??$user['email'];
@@ -9,7 +9,7 @@ function accountSettings(array $user): void
     }
     echo '<div class="panel narrow">'; formOpen('profile','stack');
     field('Full name','name','text',$user['full_name'],true,['autocomplete'=>'name']); field('Email','email','email',$user['email'],true,['autocomplete'=>'email']);
-    field('Phone (optional)','phone','tel',$user['phone'],false,['autocomplete'=>'tel']); field('Current password','password','password');
+    field('Phone (optional)','phone','tel',$user['phone'],false,['autocomplete'=>'tel']); echo '<p class="muted">For your security, confirm changes using your current password.</p>'; field('Current password','password','password');
     field('New password (optional, at least 12 characters)','new_password','password','',false,['minlength'=>12]);
     cta('Save profile','btn btn-ink'); echo '</form>';
     if ($user['role']==='customer') {

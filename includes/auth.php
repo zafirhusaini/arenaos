@@ -46,8 +46,8 @@ function credentials(string $action): never
 function authPage(bool $register): void
 {
     echo '<div class="auth"><div class="panel">';
-    heading('ARENAOS ACCOUNT',$register?'Create your ArenaOS account':'Sign in to ArenaOS');
-    if (isset($_SESSION['after_login'][1]['quote'])) echo '<p>Continue to review your booking. No payment has been made.</p>';
+    heading('WELCOME TO ARENAOS',$register?'Create your account':'Welcome back',$register?'Create an account to book courts and join community games.':'Sign in to continue your booking or manage your games.');
+    if (isset($_SESSION['after_login'][1]['quote'])) echo '<p class="notice" role="status">Your court or game is ready for review after you sign in. No payment has been made.</p>';
     formOpen($register?'register':'login','stack');
     if ($register) field('Full name','name','text',$_POST['name']??'',true,['autocomplete'=>'name']);
     field('Email address','email','email',$_POST['email']??'',true,['autocomplete'=>'username']);
