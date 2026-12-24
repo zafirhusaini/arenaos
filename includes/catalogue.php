@@ -173,11 +173,14 @@ function catalogue(bool $community): void
             foreach ($courts as $f) {
                 $args=['sport'=>$f['sport_id'],'facility'=>$f['facility_id']];
                 echo '<article class="panel facility-card">'.sportImage($f['sport_name']).'<div class="facility-card-body"><p class="eyebrow">'.e($f['sport_name']).'</p><h3>'.e($f['facility_name']).'</h3><p class="facility-meta">'.icon('users').' Up to '.e($f['max_capacity']).' players</p><p class="facility-meta">'.icon('clock').' '.e(substr($f['opening_time'],0,5).'–'.substr($f['closing_time'],0,5)).' MYT</p>';
+                echo '<p class="facility-meta">'.icon('calendar-check').' '.($f['booking_mode']==='both'?'Private &amp; community':($f['booking_mode']==='private'?'Private bookings':'Community games')).'</p>';
                 echo '<p class="facility-price"><strong>From '.money(min($f['off_peak_rate'],$f['peak_rate'])).'/hr</strong><small>Rate depends on time of day</small></p><div class="facility-actions">';
                 linkTo('facility','View details','btn btn-outline-secondary',['id'=>$f['facility_id']]);
                 if ($f['booking_mode']!=='community') linkTo('book','Check availability','btn btn-ink',$args+['type'=>'private']);
                 elseif ($f['game_possible']) linkTo('book','Create a game','btn btn-ink',$args+['type'=>'community']);
-                echo '</div></div></article>';
+                echo '</div>';
+                if ($f['booking_mode']==='community' && !$f['game_possible']) echo '<p class="muted">No eligible community game format is currently available.</p>';
+                echo '</div></article>';
             }
             echo '</div>';
         }
@@ -225,6 +228,7 @@ function facilityDetails(int $id): void
     $args=['sport'=>$f['sport_id'],'facility'=>$id];
     if ($f['booking_mode']!=='community') linkTo('book','Check dates and times','btn btn-lime',['type'=>'private']+$args);
     if ($f['booking_mode']!=='private' && $f['game_possible']) linkTo('book','Create a community game','btn btn-outline-secondary mt-2',['type'=>'community']+$args);
+    if ($f['booking_mode']==='community' && !$f['game_possible']) echo '<p class="muted">No eligible community game format is currently available for this court.</p>';
     echo '<small>Availability is confirmed when you finish booking.</small></aside></div>';
 }
 

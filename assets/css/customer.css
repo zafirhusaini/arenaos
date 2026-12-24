@@ -403,3 +403,13 @@ p,li {max-width:76ch}
     .booking-summary>.btn {width:100%}
     .checkout-review {padding:20px}
 }
+
+
+/* Final detail polish */
+.play-choice .choice-action {color:var(--accent);font-weight:780}
+.play-choice .choice-action:hover {color:#0b3720}
+.facility-card-body .facility-meta {margin-bottom:5px}
+.booking-summary .status,.booking-summary .tag {font-variant-numeric:tabular-nums}
+@media (max-width:991px) {
+    .navbar-collapse .nav-links a:focus-visible {outline-offset:0}
+}

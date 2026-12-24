@@ -16,7 +16,7 @@ function myBookings(int $uid,string $status='',int $offset=0): array
     elseif ($status==='history') $query.=" AND NOT ($upcoming)";
     elseif ($status!=='') throw new DomainException('Choose upcoming or past bookings.');
     $order=$status==='upcoming'?'ASC':'DESC';
-    return rows($query." ORDER BY d.start_datetime $order,d.booking_id DESC LIMIT 25 OFFSET ?",[$uid,$uid,$offset]);
+    return rows($query." ORDER BY d.start_datetime $order,d.booking_id DESC LIMIT 26 OFFSET ?",[$uid,$uid,$offset]);
 }
 function customerBooking(int $id,int $uid): array
 {
@@ -64,6 +64,8 @@ function bookingList(int $uid): void
     $status=$_GET['status']??'upcoming';
     $offset=positive($_GET['batch']??1)-1;
     $bookings=myBookings($uid,$status,$offset*25);
+    $hasMore=count($bookings)>25;
+    $bookings=array_slice($bookings,0,25);
     heading('MY BOOKINGS','Your court bookings and games','See what is coming up, review past games and manage payments. All times are in Malaysia time.');
     echo '<nav class="tabs mb-4" aria-label="Booking categories">';
     foreach (['upcoming'=>'Upcoming','history'=>'Past and cancelled'] as $value=>$name) {
@@ -79,7 +81,7 @@ function bookingList(int $uid): void
     }
     echo '</div>';
     if ($offset) linkTo('my-bookings','Previous','back-link',['status'=>$status,'batch'=>$offset]);
-    if (count($bookings)===25) linkTo('my-bookings','Next','back-link',['status'=>$status,'batch'=>$offset+2]);
+    if ($hasMore) linkTo('my-bookings','Next','back-link',['status'=>$status,'batch'=>$offset+2]);
 }
 function bookingDetail(int $id,int $uid): void
 {
