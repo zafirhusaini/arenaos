@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/account.php';
 function fieldError(string $field,string $message): never
 {
     $GLOBALS['fieldErrors'][$field]=$message;
@@ -60,33 +61,3 @@ function authPage(bool $register): void
     echo '</p></div></div>';
 }
 
-function accountSettings(array $user): void
-{
-    heading('ACCOUNT','Account Settings');
-    if (($_POST['action']??'')==='profile') {
-        $user['full_name']=$_POST['name']??$user['full_name'];
-        $user['email']=$_POST['email']??$user['email'];
-        $user['phone']=$_POST['phone']??$user['phone'];
-    }
-    echo '<div class="panel narrow">'; formOpen('profile','stack');
-    field('Full name','name','text',$user['full_name']); field('Email','email','email',$user['email']);
-    field('Phone','phone','tel',$user['phone'],false); field('Current password','password','password');
-    field('New password (optional, 12–72 bytes)','new_password','password','',false);
-    cta('Save profile'); echo '</form></div>';
-}
-
-function updateAccount(int $uid): void
-{
-    $name=trim((string)($_POST['name']??'')); $email=strtolower(trim((string)($_POST['email']??'')));
-    $phone=trim((string)($_POST['phone']??'')); $new=(string)($_POST['new_password']??'');
-    if ($phone!=='' && (!preg_match('/^\+?[0-9 ()-]+$/D',$phone) || !preg_match('/^\d{7,15}$/D',preg_replace('/\D/','',$phone)))) fieldError('phone','Enter a phone number with 7 to 15 digits.');
-    if (!$name || strlen($name)>100 || !filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>150 || strlen($phone)>20 || ($new!=='' && (strlen($new)<12 || strlen($new)>72 || str_contains($new,"\0")))) throw new DomainException('Check the profile fields and password length.');
-    $current=row('SELECT password_hash FROM users WHERE user_id=?',[$uid])['password_hash'];
-    if (strlen($_POST['password']??'')>72 || !password_verify((string)($_POST['password']??''),$current)) fieldError('password','Current password is incorrect.');
-    $stmt=db()->prepare("UPDATE users SET full_name=?,email=?,phone=?,password_hash=? WHERE user_id=? AND BINARY password_hash=? AND status='active'");
-    $stmt->execute([$name,$email,$phone?:null,$new!==''?password_hash($new,PASSWORD_DEFAULT):$current,$uid,$current]);
-    if (!$stmt->rowCount() && !row("SELECT 1 FROM users WHERE user_id=? AND BINARY password_hash=? AND status='active'",[$uid,$current])) {
-        throw new DomainException('Your account changed. Sign in again.');
-    }
-    if ($new!=='') session_regenerate_id(true);
-}
