@@ -2,7 +2,7 @@
 const REPORT_TYPES=[
     'booking'=>'Bookings','collection'=>'Financial collections','payment'=>'Payments and refunds',
     'facility'=>'Facility utilization','sport'=>'Sports popularity','community'=>'Community sessions',
-    'recovery'=>'Recovery outcomes',
+    'recovery'=>'Game settlement',
 ];
 const PERIODS=['all'=>'All time','custom'=>'Custom range','today'=>'Today','week'=>'Last 7 days','month30'=>'Last 30 days','month'=>'This month','year'=>'This year'];
 
@@ -84,7 +84,7 @@ function reportData(array $range): array
         $where.=" AND $column=?";
         $params[]=$key==='status'?(string)$_GET[$key]:positive($_GET[$key]);
     }
-    $bookings=rows("SELECT d.*,f.facility_id,f.peak_start,f.peak_end FROM vw_booking_details d
+    $bookings=rows("SELECT d.*,b.settlement_status,f.facility_id,f.peak_start,f.peak_end FROM vw_booking_details d
         JOIN bookings b USING(booking_id) JOIN facilities f USING(facility_id)
         WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY) $where
         ORDER BY b.start_datetime,b.booking_id",[...$range,...$params]);
@@ -92,7 +92,7 @@ function reportData(array $range): array
         FROM payments p JOIN bookings b USING(booking_id) JOIN facilities f USING(facility_id)
         WHERE p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY) $where
         ORDER BY p.payment_date,p.payment_id",[...$range,...$params]);
-    $sessions=rows("SELECT v.booking_id,v.facility_name,v.format_name,v.start_datetime,v.target_players,v.joined_players,v.status
+    $sessions=rows("SELECT v.booking_id,v.facility_name,v.format_name,v.start_datetime,v.target_players,v.joined_players,v.status,v.min_players,v.settlement_status
         FROM vw_community_sessions v JOIN bookings b USING(booking_id) JOIN facilities f USING(facility_id)
         WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY) $where
         ORDER BY b.start_datetime,b.booking_id",[...$range,...$params]);
@@ -105,7 +105,8 @@ function reportData(array $range): array
         $sport[$b['sport_name']]=1+($sport[$b['sport_name']]??0);
         $month=substr($b['start_datetime'],0,7); $months[$month]=1+($months[$month]??0);
         if ($b['booking_type']==='community') {
-            $recovery[$b['recovery_status']]=1+($recovery[$b['recovery_status']]??0);
+            $state=$b['settlement_status']==='not_applicable'?'legacy_'.$b['recovery_status']:$b['settlement_status'];
+            $recovery[$state]=1+($recovery[$state]??0);
             $outcome=match($b['status']) {
                 'confirmed','completed'=>'successful',
                 'cancelled','expired'=>'failed',
@@ -157,17 +158,17 @@ function reportData(array $range): array
     return ['range'=>$range,'metrics'=>$metrics,'charts'=>[
         'Bookings by month'=>$months,'Net simulated RM by month'=>$net,'Bookings by sport'=>$sport,'Booking status'=>$status,
         'Private and community'=>['Private'=>count($bookings)-count($sessions),'Community'=>count($sessions)],
-        'Community spots'=>['Target'=>array_sum(array_column($sessions,'target_players')),'Currently active'=>array_sum(array_column($sessions,'joined_players'))],
+        'Community spots'=>['Player limit'=>array_sum(array_column($sessions,'target_players')),'Paid spots'=>array_sum(array_column($sessions,'joined_players'))],
         'Booked utilization % (estimate)'=>$util,'Booked hours by rate period'=>['Peak'=>round($peak/60,2),'Off-peak'=>round($off/60,2)],
-        'Community session outcomes'=>$communityOutcomes,'Recorded community recovery status'=>$recovery],
+        'Community session outcomes'=>$communityOutcomes,'Community settlement status'=>$recovery],
         'reports'=>[
         'booking'=>[['Booking','Facility','Sport','Starts','Type','Status','Rental RM'],$bookingRows],
         'collection'=>[['Month','Gross RM','Refund RM','Net RM'],$cashRows],
         'payment'=>[['Reference','Booking','Transaction date','Type','Status','Amount RM'],array_map('array_values',$payments)],
         'facility'=>[['Facility','Booked hours','Operating hours (estimate)','Booked %'],$facilityRows],
         'sport'=>[['Sport','Bookings'],$pairs($sport)],
-        'community'=>[['Booking','Facility','Format','Starts','Target','Active spots','Status'],array_map('array_values',$sessions)],
-        'recovery'=>[['Recorded recovery status','Community bookings'],$pairs($recovery)] ]];
+        'community'=>[['Booking','Facility','Format','Starts','Limit','Paid spots','Status','Minimum','Settlement status'],array_map('array_values',$sessions)],
+        'recovery'=>[['Settlement status','Community bookings'],$pairs($recovery)] ]];
 }
 function reportChoice(): string
 {
@@ -224,14 +225,14 @@ function adminReport(): void
             'booking'=>'Total rental value: '.money(array_sum(array_column($records,6))),
             'collection'=>'Net simulated collections: '.money(array_sum(array_column($records,3))),
             'facility'=>'Booked hours: '.number_format(array_sum(array_column($records,1)),2),
-            'community'=>'Active spots: '.array_sum(array_column($records,5)),
+            'community'=>'Paid spots: '.array_sum(array_column($records,5)),
             'sport','recovery'=>'Bookings represented: '.array_sum(array_column($records,1)),
             default=>'Successful transactions: '.count(array_filter($records,static fn($r)=>$r[4]==='successful')),
         };
         $kpis=['Matching rows'=>number_format(count($records))];
         [$summaryLabel,$summaryValue]=explode(': ',$summary,2); $kpis[$summaryLabel]=$summaryValue;
         if ($type==='collection') { $kpis['Gross simulated']=money(array_sum(array_column($records,1))); $kpis['Refunds']=money(array_sum(array_column($records,2))); }
-        if ($type==='community') $kpis['Target spots']=number_format(array_sum(array_column($records,4)));
+        if ($type==='community') $kpis['Player limits']=number_format(array_sum(array_column($records,4)));
         if ($type==='booking') $kpis['Confirmed bookings']=count(array_filter($records,static fn($r)=>$r[5]==='confirmed'));
         echo '<div class="report-kpis">'; foreach ($kpis as $label=>$value) echo '<div><span>'.e($label).'</span><strong>'.e($value).'</strong></div>'; echo '</div>';
         if ($records) reportChart($type,$records);
@@ -252,7 +253,7 @@ function reportDisplayRow(array $titles,array $record): array
         if (str_ends_with($title,' RM')) $value=money($value);
         elseif (str_ends_with($title,' %')) $value=number_format((float)$value,2).'%';
         elseif (in_array($title,['Starts','Transaction date'],true)) $value=when($value,'d M Y, H:i');
-        elseif (in_array($title,['Status','Type','Recorded recovery status'],true)) $value=label($value);
+        elseif (in_array($title,['Status','Type','Settlement status'],true)) $value=label($value);
         $result[]=e($value);
     }
     return $result;
@@ -348,7 +349,7 @@ function reportChart(string $type,array $records): void
         'sport'=>['Bookings by sport',0,1],
         'facility'=>['Booked hours by facility',0,1],
         'community'=>['Community sessions by status',6,null],
-        'recovery'=>['Sessions by recovery status',0,1],
+        'recovery'=>['Sessions by settlement status',0,1],
     };
     $values=[];
     foreach ($records as $record) {

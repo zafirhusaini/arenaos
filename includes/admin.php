@@ -40,8 +40,8 @@ function masterSpec(string $kind): array
 {
     return match($kind) {
         'sports'=>['sports','sport_id',['sport_name'=>['Sport name','text']]],
-        'formats'=>['game_formats','format_id',['sport_id'=>['Sport','sport'],'format_name'=>['Format name','text'],'target_players'=>['Target players','number'],'min_players'=>['Minimum players','number']]],
-        'facilities'=>['facilities','facility_id',['sport_id'=>['Sport','sport'],'facility_name'=>['Facility name','text'],'max_capacity'=>['Capacity','number'],'peak_rate'=>['Peak rate (RM/hour)','decimal'],'off_peak_rate'=>['Off-peak rate (RM/hour)','decimal'],'peak_start'=>['Peak starts','time'],'peak_end'=>['Peak ends','time'],'opening_time'=>['Opens','time'],'closing_time'=>['Closes','time']]],
+        'formats'=>['game_formats','format_id',['sport_id'=>['Sport','sport'],'format_name'=>['Format name','text'],'target_players'=>['Maximum spots','number'],'min_players'=>['Minimum paid spots','number']]],
+        'facilities'=>['facilities','facility_id',['sport_id'=>['Sport','sport'],'facility_name'=>['Facility name','text'],'max_capacity'=>['Capacity','number'],'booking_mode'=>['Booking mode','mode'],'peak_rate'=>['Peak rate (RM/hour)','decimal'],'off_peak_rate'=>['Off-peak rate (RM/hour)','decimal'],'peak_start'=>['Peak starts','time'],'peak_end'=>['Peak ends','time'],'opening_time'=>['Opens','time'],'closing_time'=>['Closes','time']]],
         default=>throw new DomainException('Unknown record type.'),
     };
 }
@@ -173,7 +173,7 @@ function masterData(string $kind): void
     $sort=[$name=>'Name','status'=>'Status'];
     foreach ($records as &$r) $r['sport_name']=$sports[$r['sport_id']]??$r['sport_name']??'';
     unset($r);
-    if ($kind==='formats') $sort+=['target_players'=>'Target players'];
+    if ($kind==='formats') $sort+=['target_players'=>'Maximum spots'];
     if ($kind==='facilities') $sort+=['max_capacity'=>'Capacity','peak_rate'=>'Peak rate','opening_time'=>'Opening time'];
     $filtered=recordFilters($records,[$name,'sport_name'],$sort,$filters);
     stateMetrics($records);
@@ -195,6 +195,7 @@ function masterData(string $kind): void
             $section=match($column){'sport_id','sport_name'=>'Basic information','peak_rate'=>'Rental pricing','peak_start'=>'Operating hours','target_players'=>'Player requirements',default=>null};
             if ($section) echo '<strong>'.e($section).'</strong>';
             if ($type==='sport') selectField($label,$column,$sports,$values[$column]??($_GET['sport_id']??''));
+            elseif ($type==='mode') selectField($label,$column,['both'=>'Both','private'=>'Private only','community'=>'Community only'],$values[$column]??'both');
             elseif ($type==='time') {
                 if (in_array($column,['peak_start','opening_time'],true)) echo '<fieldset class="admin-time-range"><legend>'.($column==='peak_start'?'Peak hours':'Opening hours').' (24-hour)</legend><div class="admin-time-range-fields">';
                 echo '<label class="field admin-time-field"><span>'.(in_array($column,['peak_start','opening_time'],true)?'Start':'End').' <span aria-hidden="true">*</span></span><input class="form-control" data-time-wheel type="text" name="'.e($column).'" value="'.e(substr($values[$column]??'',0,5)).'" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" required title="Enter time in 24-hour HH:MM format."></label>';
@@ -202,7 +203,7 @@ function masterData(string $kind): void
             }
             else field($label,$column,$type==='decimal'?'text':$type,$values[$column]??'');
         }
-        if ($kind==='formats') echo '<small>The target fills the original game. The minimum is the lower limit for an eligible recovery arrangement.</small>';
+        if ($kind==='formats') echo '<small>The maximum includes players taking turns. Only courts that fit exactly the minimum can have a fixed game size.</small>';
         selectField('Status','status',['active'=>'Active','inactive'=>'Inactive'],$values['status']??'active'); cta('Save '.$singular); echo '</form></dialog>';
     }
     $data=[];
@@ -215,10 +216,10 @@ function masterData(string $kind): void
 
         $cells=[e($r[$name]).($kind==='sports'?'':'<small>'.e($r['sport_name']).'</small>')];
         if ($kind==='facilities') {
-            $cells[]=e($r['max_capacity']); $cells[]=money($r['peak_rate']).' peak<small>'.money($r['off_peak_rate']).' off-peak</small>';
+            $cells[]=e($r['max_capacity']).'<small>'.e(label($r['booking_mode'])).'</small>'; $cells[]=money($r['peak_rate']).' peak<small>'.money($r['off_peak_rate']).' off-peak</small>';
             $cells[]=e(when($r['opening_time'],'H:i').'–'.when($r['closing_time'],'H:i')).'<small>Peak '.e(when($r['peak_start'],'H:i').'–'.when($r['peak_end'],'H:i')).'</small>';
         }
-        if ($kind==='formats') $cells[]=e($r['target_players']).' target · '.e($r['min_players']).' minimum';
+        if ($kind==='formats') $cells[]=e($r['target_players']) . ' maximum · '.e($r['min_players']).' minimum';
         $fields=[];
         foreach ($spec as $key=>[$title,$type]) $fields[$title]=$type==='sport'?($sports[$r[$key]]??'—'):($type==='decimal'?money($r[$key]):($type==='time'?when($r[$key],'H:i'):$r[$key]));
         $fields['Status']=label($r['status']);
@@ -238,13 +239,14 @@ function saveMaster(): never
         $value=trim((string)($_POST[$column]??''));
         if ($value==='') throw new DomainException('Complete all required fields.');
         if (in_array($type,['sport','number'],true)) $value=positive($value);
+        if ($type==='mode' && !in_array($value,['both','private','community'],true)) throw new DomainException('Choose a booking mode.');
         if ($type==='text' && strlen($value)>($column==='facility_name'?100:80)) throw new DomainException('This name is too long.');
         if ($type==='decimal' && (!preg_match('/^\d{1,8}(\.\d{1,2})?$/D',$value) || $value<=0)) throw new DomainException('Enter positive hourly rates in RM.');
         if ($type==='time') $value=bookingTime('2000-01-01',$value)->format('H:i:s');
         $values[$column]=$value;
     }
     $values['status']=accountState();
-    if ($kind==='formats' && $values['min_players']>$values['target_players']) throw new DomainException('Minimum players cannot exceed the target.');
+    if ($kind==='formats' && $values['min_players']>=$values['target_players']) throw new DomainException('Set the format maximum above the minimum.');
     if ($kind==='facilities' && ($values['opening_time']>$values['peak_start'] || $values['peak_start']>=$values['peak_end'] || $values['peak_end']>$values['closing_time'])) throw new DomainException('The peak interval must be within opening hours.');
     db()->beginTransaction();
     try {
@@ -261,8 +263,8 @@ function saveMaster(): never
                 $reference=$kind==='formats'?'format_id':'facility_id';
                 if ($before['sport_id']!=$values['sport_id'] && row("SELECT booking_id FROM bookings WHERE $reference=? LIMIT 1",[$id])) throw new DomainException('The sport cannot be reassigned after bookings reference this record.');
                 if ($kind==='facilities' && row("SELECT booking_id FROM bookings WHERE facility_id=? AND status IN ('confirmed','forming','at_risk','pending_payment')
-                    AND end_datetime>NOW() AND (player_count>? OR TIME(start_datetime)<? OR TIME(end_datetime)>?) LIMIT 1",
-                    [$id,$values['max_capacity'],$values['opening_time'],$values['closing_time']])) throw new DomainException('The new hours or capacity conflict with an existing reservation.');
+                    AND end_datetime>NOW() AND ((?<>'both' AND booking_type<>?) OR player_count>? OR TIME(start_datetime)<? OR TIME(end_datetime)>?) LIMIT 1",
+                    [$id,$values['booking_mode'],$values['booking_mode'],$values['max_capacity'],$values['opening_time'],$values['closing_time']])) throw new DomainException('The new mode, hours or capacity conflict with an existing reservation.');
             }
             if ($kind==='sports' && $before['sport_name']!==$values['sport_name']) checkDeactivation($kind,$id);
             $assignments=implode(',',array_map(static fn($key)=>"$key=?",array_keys($values)));
@@ -289,6 +291,11 @@ function adminBookingDetail(array $b,array $payments,array $participants): void
     $closed=in_array($b['status'],['cancelled','expired'],true);
     $balance=$closed?0:max(0,$total-$net);
     $paymentStatus=$closed?($net===0?'Settled':'Review refund'):($net>$total||$net<0?'Review balance':($net===$total?'Paid':($net>0?'Partially paid':'Unpaid')));
+    if ($b['settlement_status']==='pending') {
+        $expected=0;
+        foreach ($participants as $participant) if ($participant['status']==='active') $expected+=(int)str_replace('.','',$participant['participant_fee']);
+        $paymentStatus=$net===$expected && strtotime($b['start_datetime'])>time()+5400?'Awaiting final price':'Review payments';
+    }
     $minutes=(int)((strtotime($b['end_datetime'])-strtotime($b['start_datetime']))/60);
     echo '<section class="booking-detail"><header class="booking-detail-header"><div><h2>Booking #'.e($b['booking_id']).'</h2>'.badge($b['status']).'</div><a class="btn" href="'.e(url('admin-bookings')).'">'.icon('arrow-left').' Back to Bookings</a></header>';
     echo '<section class="panel booking-detail-panel"><h2>Booking overview</h2><dl class="booking-detail-grid">';
@@ -299,7 +306,12 @@ function adminBookingDetail(array $b,array $payments,array $participants): void
     if ($community) {
         echo '<section class="panel booking-detail-panel"><h2>Community participants</h2>';
         if ($b['recovery_status']!=='not_applicable' && $b['recovery_status']!=='not_started') echo '<details class="booking-recovery"><summary>Recovery information '.badge($b['recovery_status']).'</summary><p>'.e($b['recovery_arrangement']??'').'</p></details>';
-        table(['Customer','Spots','Status','Recovery'],array_map(static fn($p)=>[e($p['full_name']),e($p['player_count']),badge($p['status']),badge($p['recovery_decision'])],$participants));
+        if ($b['settlement_status']!=='not_applicable') {
+            $game=row('SELECT * FROM vw_community_sessions WHERE booking_id=?',[$b['booking_id']]);
+            echo '<p>'.badge($b['settlement_status']).' · '.e($game['joined_players']).' paid / '.e($b['player_limit']).' limit · '.e($b['min_players']).' minimum · '.money($b['upfront_price_per_player']).' upfront per spot</p>';
+            echo '<p>Deadline '.e(joinDeadline($game)).($b['settled_at']?' · Processed '.e(when($b['settled_at'])):'').'</p>';
+        }
+        table(['Customer','Spots','Status','Active share'],array_map(static fn($p)=>[e($p['full_name']),e($p['player_count']),badge($p['status']),$p['status']==='active'?money($p['participant_fee']):'—'],$participants));
         echo '</section>';
     }
     echo '<section class="booking-detail-history"><h2>Transaction history</h2>';
@@ -314,14 +326,14 @@ function adminBookings(): void
 {
     $id=isset($_GET['id'])?positive($_GET['id']):0;
     if ($id) {
-        $b=row('SELECT d.*,b.recovery_arrangement FROM vw_booking_details d JOIN bookings b USING(booking_id) WHERE d.booking_id=?',[$id]);
+        $b=row('SELECT d.*,b.recovery_arrangement,b.settlement_status,b.min_players,b.player_limit,b.upfront_price_per_player,b.settled_at FROM vw_booking_details d JOIN bookings b USING(booking_id) WHERE d.booking_id=?',[$id]);
         if (!$b) throw new DomainException('Booking unavailable.');
         $payments=rows('SELECT * FROM payments WHERE booking_id=? ORDER BY payment_id',[$id]);
         $participants=$b['booking_type']==='community'?rows('SELECT p.*,u.full_name FROM participants p JOIN users u USING(user_id) WHERE booking_id=?',[$id]):[];
         adminBookingDetail($b,$payments,$participants);
         return;
     }
-    $data=rows("SELECT d.*,b.facility_id,b.user_id,f.sport_id FROM vw_booking_details d JOIN bookings b USING(booking_id) JOIN facilities f ON f.facility_id=b.facility_id");
+    $data=rows("SELECT d.*,b.settlement_status,b.facility_id,b.user_id,f.sport_id FROM vw_booking_details d JOIN bookings b USING(booking_id) JOIN facilities f ON f.facility_id=b.facility_id");
     $counts=array_count_values(array_column($data,'status'));
     $summary=['Total'=>count($data),'Confirmed'=>$counts['confirmed']??0,'Completed'=>$counts['completed']??0,'Cancelled'=>$counts['cancelled']??0];
     $preserve=[];
@@ -335,7 +347,7 @@ function adminBookings(): void
     $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))],'sport_id'=>['Sport category',$sports],'facility_id'=>['Court',$courts]],'desc',$preserve);
     metrics($summary);
     table(['Booking / customer','Facility / sport','Session','Status','Rental','Actions'],array_map(static fn($b)=>[
-        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, H:i')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount']),adminViewRecord('Booking #'.$b['booking_id'],['Customer'=>$b['customer_name'],'Booking type'=>label($b['booking_type']),'Sport'=>$b['sport_name'],'Facility'=>$b['facility_name'],'Start'=>when($b['start_datetime'],'j M Y, H:i'),'End'=>when($b['end_datetime'],'j M Y, H:i'),'Status'=>label($b['status']),'Rental'=>money($b['total_amount'])]+($b['booking_type']==='community'?['Recovery status'=>label($b['recovery_status'])]:[]))],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
+        queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, H:i')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount']),adminViewRecord('Booking #'.$b['booking_id'],['Customer'=>$b['customer_name'],'Booking type'=>label($b['booking_type']),'Sport'=>$b['sport_name'],'Facility'=>$b['facility_name'],'Start'=>when($b['start_datetime'],'j M Y, H:i'),'End'=>when($b['end_datetime'],'j M Y, H:i'),'Status'=>label($b['status']),'Rental'=>money($b['total_amount'])]+($b['booking_type']==='community'?['Settlement status'=>label($b['settlement_status'])]:[]))],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
     echo '</div>';
 }
 function adminCustomers(): void
@@ -358,7 +370,10 @@ function adminPayments(): void
     $transactions=rows("SELECT p.*,original.transaction_reference original_reference FROM payments p
         LEFT JOIN payments original ON p.original_payment_id=original.payment_id
         WHERE p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY p.payment_id DESC",$range);
-    $ledger=rows("SELECT v.* FROM vw_payment_summary v JOIN bookings b USING(booking_id)
+    $ledger=rows("SELECT v.*,b.settlement_status,b.start_datetime<=NOW()+INTERVAL 90 MINUTE due,
+        (SELECT COALESCE(SUM(participant_fee),0) FROM participants WHERE booking_id=b.booking_id AND status='active') expected,
+        EXISTS(SELECT 1 FROM payments WHERE booking_id=b.booking_id AND payment_status='pending') uncertain
+        FROM vw_payment_summary v JOIN bookings b USING(booking_id)
         WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY)",$range);
     $gross=$refund=$review=0;
     foreach ($transactions as $r) if ($r['payment_status']==='successful') {
@@ -370,8 +385,10 @@ function adminPayments(): void
         $flag=match($r['booking_status']) {
             'cancelled','expired'=>$net!=0,
             'confirmed','completed'=>$net!=$total,
+            'forming'=>$r['due'] || $net!==(int)str_replace('.','',$r['expected']),
             default=>$net<0 || $net>$total,
         };
+        $flag=$flag || $r['uncertain'];
         $r['review']=$flag?'Review':'Within expected range'; $review+=(int)$flag;
     }
     unset($r);
@@ -401,20 +418,20 @@ function systemStatus(): void
         $events=array_column(rows("SELECT EVENT_NAME,STATUS,TIME_ZONE,LAST_EXECUTED FROM information_schema.EVENTS WHERE EVENT_SCHEMA=DATABASE()"),null,'EVENT_NAME');
     } catch (PDOException $error) { $events=[]; echo 'Metadata unavailable</p>'; }
     $records=[];
-    foreach (['evt_expire_bookings'=>'Booking expiry','evt_complete_bookings'=>'Booking completion','evt_auto_recover'=>'Session recovery'] as $key=>$title) {
+    foreach (['evt_expire_bookings'=>'Booking expiry','evt_complete_bookings'=>'Booking completion','evt_settle_games'=>'Game settlement'] as $key=>$title) {
         $event=$events[$key]??[]; $status=$event['STATUS']??'Unavailable';
         $records[]=[$title,$status==='ENABLED'?e($status):'<strong class="text-warning-emphasis">'.e($status).'</strong>',e($event['TIME_ZONE']??'Unknown'),e($event['LAST_EXECUTED']??'No visible start')];
     }
     table(['Scheduled operation','Configuration','Event zone','Last recorded start (MYT)'],$records);
     echo '<small>A recorded start alone cannot verify successful completion. Expect +08:00 for Malaysian schedules.</small>';
-    $due=rows("SELECT booking_id,start_datetime,recovery_status FROM bookings
+    $due=rows("SELECT booking_id,start_datetime,settlement_status FROM bookings
         WHERE booking_type='community' AND status IN ('forming','at_risk')
-        AND start_datetime<=NOW()+INTERVAL 2 HOUR ORDER BY start_datetime DESC LIMIT 10");
-    echo '<h3 class="mt-4">Recovery watch · current, across all dates</h3>';
-    if (!$due) echo '<p>No unresolved sessions within the recovery window.</p>';
+        AND start_datetime<=NOW()+INTERVAL 90 MINUTE ORDER BY start_datetime DESC LIMIT 10");
+    echo '<h3 class="mt-4">Settlement watch · current, across all dates</h3>';
+    if (!$due) echo '<p>No unresolved sessions within the settlement window.</p>';
     else table(['Booking (latest 10)','Start (MYT)','Recorded stage'],array_map(static fn($b)=>[
         queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),
-        e(when($b['start_datetime'],'j M Y, H:i')),badge($b['recovery_status'])],$due));
+        e(when($b['start_datetime'],'j M Y, H:i')),badge($b['settlement_status'])],$due));
     echo '</section>';
 }
 
