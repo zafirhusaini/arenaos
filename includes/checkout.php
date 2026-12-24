@@ -1,0 +1,64 @@
+<?php
+function cutoff(string $start): string
+{
+    return when((new DateTimeImmutable($start))->modify('-2 hours')->format('Y-m-d H:i:s')).' MYT';
+}
+
+function checkoutPage(int $uid): void
+{
+    $key=(string)($_GET['quote']??'');
+    $paid=row("SELECT payment_id,booking_id,amount FROM payments WHERE user_id=? AND transaction_reference=? AND payment_status='successful'",[$uid,$key]);
+    echo '<div class="wizard">';
+    if ($paid) {
+        heading('Simulated payment','Payment successful','Booking #'.$paid['booking_id'].' · Paid '.money($paid['amount']));
+        echo '<div class="panel stack">';
+        bookingOutcome(customerBooking((int)$paid['booking_id'],$uid));
+        linkTo('booking','View booking','btn btn-ink',['id'=>$paid['booking_id']]);
+        linkTo('receipt','View receipt','back-link',['id'=>$paid['payment_id']]);
+        echo '</div></div>';return;
+    }
+    $q=quotes()[$key]??null;
+    if (($q['version']??0)!==5 || $q['owner']!==$uid || !in_array($q['type'],['create','join'],true)) {
+        heading('Checkout','Your price has expired','Check My Bookings before choosing a new time or game.');
+        linkTo('my-bookings','My Bookings','back-link');linkTo('play','Return to Play','btn btn-ink');
+        echo '</div>';return;
+    }
+    $joining=$q['type']==='join';
+    if ($joining) {
+        linkTo('join','Change spots','back-link',['id'=>$q['id'],'spots'=>$q['spots']]);
+        $s=row('SELECT * FROM vw_community_sessions WHERE booking_id=? AND '.JOINABLE,[$q['id']]);
+        $valid=$s && !alreadyJoined($q['id']) && $q['spots']<=$s['remaining_spots'] && joinFee($s,$q['spots'])===$q['fee'];
+    } else {
+        linkTo('book','Change court','back-link',$q['back']??['type'=>$q['booking_type']]);
+        $input=['sport'=>$q['sport_id'],'facility'=>$q['facility_id'],'format'=>$q['format'],'limit'=>$q['target'],
+            'type'=>$q['booking_type'],'date'=>substr($q['start'],0,10),'start'=>substr($q['start'],11,5),
+            'end'=>substr($q['end'],11,5),'spots'=>$q['spots']];
+        try { $fresh=bookingQuote($input)[0]??null; } catch (DomainException) { $fresh=null; }
+        $valid=$fresh && !array_diff_assoc(array_intersect_key($q,array_flip(['facility_id','minimum','target','amount','share','format_name'])),$fresh);
+        $s=$q+['start_datetime'=>$q['start'],'end_datetime'=>$q['end'],'total_amount'=>$q['amount'],
+            'min_players'=>$q['minimum'],'target_players'=>$q['target'],
+            'settlement_deadline'=>(new DateTimeImmutable($q['start']))->modify('-90 minutes')->format('Y-m-d H:i:s')];
+    }
+    if (!$valid) {
+        heading('Checkout','This offer has changed','Check My Bookings or go back to choose an available court or game.');
+        linkTo('my-bookings','My Bookings','btn btn-ink'); echo '</div>';return;
+    }
+    $shared=$joining || $q['booking_type']==='community';
+    $due=$joining?$q['fee']:$q['share'];
+    heading($shared?'Community game':'Private court','Review and pay',$s['sport_name'].' · '.$s['facility_name']);
+    echo '<div class="panel stack"><dl><dt>When</dt><dd>'.e(when($s['start_datetime'])).'–'.e(when($s['end_datetime'],'H:i')).' MYT</dd><dt>Whole court</dt><dd>'.money($s['total_amount']).'</dd>';
+    if ($shared) {
+        echo '<dt>Game</dt><dd>'.e($s['format_name']).' · '.e($s['min_players']).' minimum · '.e($s['target_players']).' limit</dd><dt>Your spots</dt><dd>'.e($q['spots']).' × '.money($s['upfront_price_per_player']).'</dd></dl>';
+        if ($joining) gameProgress($s);
+        priceRange($s);
+        echo '<p>At '.e(joinDeadline($s)).' we split the rental across paid spots and refund any difference. Too few players? You get a full refund. You never pay extra.</p>';
+    } else echo '<dt>Capacity</dt><dd>'.e($q['max_capacity']).' people</dd></dl>';
+    echo '<p>'.(strtotime($s['start_datetime'])>time()+7200
+        ?($shared?'Withdraw your own spots':'Cancel the whole booking').' before '.e(cutoff($s['start_datetime'])).' for a refund. No cancellations after that.'
+        :'The cancellation deadline has passed. You cannot cancel after payment.').'</p>';
+    echo '<div><span>Due now</span><div class="price">'.money($due).'</div></div>';
+    formOpen('confirm','stack'); hidden('quote',$key);
+    echo '<label class="consent"><input type="checkbox" name="consent" value="yes" required> I agree to the terms and simulated payment. No real money will be taken.</label>';
+    cta('Pay '.money($due),'btn btn-ink');
+    echo '</form><small>Price valid until '.e(date('H:i:s',$q['expires'])).' MYT, subject to availability. If interrupted, check My Bookings before retrying.</small></div></div>';
+}
