@@ -15,8 +15,8 @@ function credentials(string $action): never
     if ($action==='register') {
         if ($password!==($_POST['confirm_password']??'')) fieldError('confirm_password','Passwords must match.');
         $name=trim((string)($_POST['name']??''));
-        if ($name==='' || strlen($name)>100) fieldError('name','Enter your full name (up to 100 bytes).');
-        if (strlen($password)<8 || strlen($password)>72) fieldError('password','Use at least 8 characters and a shorter password if it exceeds the supported length.');
+        if ($name==='' || preg_match_all('/./us',$name)>100) fieldError('name','Enter your full name (up to 100 characters).');
+        if (preg_match_all('/./us',$password)<8 || strlen($password)>72) fieldError('password','Use at least 8 characters and a shorter password if it exceeds the supported length.');
         try {
             rows("INSERT INTO users(full_name,email,password_hash,role,status) VALUES(?,?,?,'customer','active')",[$name,$email,password_hash($password,PASSWORD_DEFAULT)]);
         } catch (PDOException $ex) {
@@ -27,27 +27,35 @@ function credentials(string $action): never
     $user=row("SELECT user_id,password_hash,role,status FROM users WHERE email=?",[$email]);
     if (!$user || !password_verify($password,$user['password_hash']) || $user['status']!=='active') {
         $_SESSION['login_retry']=time()+3;
-        throw new DomainException('Unable to sign in. Check your email and password or contact the centre.');
+        fieldError('password','Unable to sign in. Check your email and password or contact the centre.');
     }
     $next=$_SESSION['after_login']??null;
+    // Carry only the selected guest quote across the session boundary.
+    $key=$next[1]['quote']??'';
+    $intent=$_SESSION['quotes'][$key]??null;
     session_regenerate_id(true);
     $_SESSION=['uid'=>$user['user_id']];
+    if (($next[0]??'')==='checkout' && $user['role']==='customer' &&
+        ($intent['version']??0)===5 && $intent['owner']===null && in_array($intent['type'],['create','join'],true)) {
+        $_SESSION['quotes'][$key]=['owner'=>(int)$user['user_id']]+$intent;
+    }
     if ($next && $user['role']==='customer') go($next[0],$next[1]);
     go($user['role']==='admin'?'admin':'');
 }
 function authPage(bool $register): void
 {
-    echo '<div class="container content auth"><div class="panel">';
+    echo '<div class="auth"><div class="panel">';
     heading('ARENAOS ACCOUNT',$register?'Create your ArenaOS account':'Sign in to ArenaOS');
+    if (isset($_SESSION['after_login'][1]['quote'])) echo '<p>Continue to review your booking. No payment has been made.</p>';
     formOpen($register?'register':'login','stack');
     if ($register) field('Full name','name','text',$_POST['name']??'',true,['autocomplete'=>'name']);
     field('Email address','email','email',$_POST['email']??'',true,['autocomplete'=>'username']);
     if ($register) {
-        field('Password (minimum 8 characters)','password','password','',true,['autocomplete'=>'new-password']);
+        field('Password (minimum 8 characters)','password','password','',true,['autocomplete'=>'new-password','minlength'=>8]);
         field('Confirm password','confirm_password','password');
         echo '<small>Use at least 8 characters and choose a unique password.</small>';
     } else field('Password','password','password');
-    cta($register?'Create account':'Sign in'); echo '</form><p class="auth-toggle">';
+    cta($register?'Create account':'Sign in','btn btn-ink'); echo '</form><p class="auth-toggle">';
     $register?linkTo('login','Already have an account? Sign in'):linkTo('register','New to ArenaOS? Create an account');
     echo '</p></div></div>';
 }
