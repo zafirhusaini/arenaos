@@ -20,6 +20,7 @@ function bookingQuote(array $input): array
     $date=(string)($input['date']??'');
     $start=bookingTime($date,(string)($input['start']??''));
     $end=bookingTime($date,(string)($input['end']??''));
+    if ($start->format('i')!=='00' || $end->format('i')!=='00' || !in_array($end->getTimestamp()-$start->getTimestamp(),[3600,7200,10800],true)) throw new DomainException('Choose an hourly start and a duration of 1, 2 or 3 hours.');
     $now=new DateTimeImmutable();
     $minimum=$type==='private'?'+15 minutes':'+3 hours';
     $maximum=$type==='private'?'+14 days':'+7 days';
