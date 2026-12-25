@@ -397,3 +397,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.schedule-form').forEach(form => {
+        const refresh = form.querySelector('button[value="schedule"]');
+        const date = form.querySelector('input[name="date"]');
+        const update = () => { if (refresh && form.requestSubmit) form.requestSubmit(refresh); };
+        form.querySelectorAll('[data-schedule-date]').forEach(button => button.addEventListener('click', () => { date.value = button.dataset.scheduleDate; update(); }));
+        form.querySelectorAll('input[name="date"], select[name="duration"], input[name="format"]').forEach(control => control.addEventListener('change', update));
+    });
+});
