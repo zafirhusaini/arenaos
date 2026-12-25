@@ -1235,3 +1235,23 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .report-workspace .table thead {display:table-header-group}
 .admin-page .report-workspace .table tr {break-inside:avoid}
 }
+
+/* Customer recovery and authentication presentation */
+.checkout-recovery{max-width:560px;margin:clamp(1rem,5vw,3.5rem) auto;padding:clamp(1.4rem,4vw,2.5rem);text-align:center;border-radius:18px;display:grid;justify-items:center;gap:.85rem}
+.recovery-symbol,.auth-symbol{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:#e7f3d6;color:#24583b}
+.recovery-symbol svg,.auth-symbol svg{width:26px;height:26px}
+.checkout-recovery .eyebrow,.checkout-recovery h1,.checkout-recovery p{margin:0}
+.checkout-recovery h1{font-size:clamp(1.5rem,3vw,2rem);line-height:1.2;letter-spacing:-.025em}
+.recovery-copy{max-width:40ch;color:var(--muted);line-height:1.6}
+.recovery-note{display:flex;align-items:flex-start;gap:.65rem;text-align:left;background:#f0f4ef;border-radius:10px;padding:.85rem 1rem;width:100%;font-size:.9rem;color:#30483b}
+.recovery-note svg{flex:0 0 18px;width:18px;height:18px;margin-top:.15rem}
+.recovery-actions{display:flex;flex-wrap:wrap;gap:.75rem;width:100%;margin-top:.35rem}
+.recovery-actions .btn{flex:1 1 170px;min-height:46px;display:flex;align-items:center;justify-content:center}
+.auth-refined{width:100%;max-width:510px;margin-inline:auto}
+.auth-refined>.panel{padding:clamp(1.3rem,4vw,2.3rem);border-radius:18px}
+.auth-refined .auth-symbol{margin-bottom:1rem;width:48px;height:48px}
+.auth-refined .page-heading h1{font-size:clamp(1.65rem,4vw,2.1rem)}
+.auth-refined .stack{gap:1rem}
+.auth-refined .field-error,.auth-feedback{display:block;background:#fff2ef;color:#87372d;border-radius:8px;padding:.65rem .8rem;font-size:.875rem;line-height:1.5}
+.auth-refined .auth-toggle,.auth-help{text-align:center;font-size:.9rem}
+.auth-help{color:var(--muted);margin:0}
