@@ -926,3 +926,20 @@ body>main.container {
 .receipt-actions {display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}.receipt-actions .btn {min-height:44px}
 @media(max-width:480px){.receipt-details {grid-template-columns:1fr;gap:5px}.receipt-details dd {text-align:left;margin-bottom:10px}.receipt-actions .btn {flex:1 1 100%}}
 @media print {.receipt-page {max-width:none;width:100%;margin:0}.receipt-page .receipt-actions {display:none!important}.receipt-page .receipt-panel {box-shadow:none;break-inside:avoid;border:1px solid #aaa}.receipt-page .receipt-total strong {color:#000}}
+
+/* Shared compact account settings */
+.account-settings.account-compact {width:100%;max-width:760px;margin-inline:auto;display:grid;gap:16px}
+.account-compact .account-summary {display:flex;align-items:center;gap:16px;padding:20px;min-width:0}
+.account-compact .account-avatar {display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:#e7efdf;color:#101c17}
+.account-compact .account-avatar svg {width:26px;height:26px}
+.account-compact h2 {font-size:1.15rem;margin:0 0 6px}
+.account-compact h2 svg {width:20px;height:20px;vertical-align:middle}
+.account-compact h3 {font-size:1rem;margin:0 0 6px}
+.account-compact p {margin:0 0 8px;overflow-wrap:anywhere}
+.account-compact .account-role {font-size:.8rem;font-weight:600;color:#506158}
+.account-compact .account-edit {padding:20px}
+.account-compact .account-form {display:grid;gap:12px;margin-top:14px}
+.account-compact .account-form .field {margin:0}
+.account-compact .account-save {display:flex;justify-content:flex-end;margin-top:4px;padding-top:12px;border-top:1px solid #d8e0db}
+.account-compact .account-password-heading {border-top:1px solid #d8e0db;margin-top:20px;padding-top:20px}
+@media(max-width:480px){.account-compact .account-edit,.account-compact .account-summary {padding:14px}.account-compact .account-save .btn {width:100%}}
