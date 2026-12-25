@@ -1024,3 +1024,32 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .account-compact .account-save {display:flex;justify-content:flex-end;margin-top:4px;padding-top:12px;border-top:1px solid #d8e0db}
 .account-compact .account-password-heading {border-top:1px solid #d8e0db;margin-top:20px;padding-top:20px}
 @media(max-width:480px){.account-compact .account-edit,.account-compact .account-summary {padding:14px}.account-compact .account-save .btn {width:100%}}
+
+/* Shared sidebar workspace controls */
+@media screen {
+.admin-page .admin-nav-title {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 4px;margin:0 0 8px;flex:none}
+.admin-page .admin-workspace-label {color:#b4c4ba;font-size:.75rem;font-weight:600;letter-spacing:.035em;white-space:nowrap;overflow:hidden}
+.admin-page .shell-toggle-close:not([hidden]) {display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;padding:0;color:#e2ebe5;background:transparent;border:0;border-radius:8px;cursor:pointer}
+.admin-page .shell-toggle-close:hover {background:#293d32;color:#fff}
+.admin-page .shell-toggle-close svg {width:20px;height:20px;grid-area:1/1}
+.admin-page .shell-toggle-close svg:nth-child(2),.admin-page .shell-toggle-close[data-expanded="false"] svg:first-child {display:none}
+.admin-page .shell-toggle-close[data-expanded="false"] svg:nth-child(2) {display:block}
+.admin-page.sidebar-closed .admin-nav-title {justify-content:center;padding:0}
+.admin-page.sidebar-closed .admin-workspace-label {display:none}
+.admin-page .admin-nav a {flex-shrink:0;overflow:hidden;white-space:nowrap}
+.admin-page .admin-nav-label {min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap}
+.admin-page .admin-nav a:not(.selected):hover {background:#293d32}
+.admin-page .admin-nav .danger-nav {margin-top:auto;flex-shrink:0}
+.admin-page .admin-nav .danger-nav.selected {background:var(--lime);color:var(--forest)}
+.admin-page:not(.sidebar-ready) .portal {transition:none}
+.admin-page .portal > main {grid-column:2;grid-row:1}
+}
+@media screen and (min-width:992px) {
+.admin-page.sidebar-ready .portal {transition:grid-template-columns .2s ease}
+.admin-page .portal > .side {min-width:0;transition:none}
+}
+@media screen and (max-width:991px) {
+.admin-page .portal {transition:none}
+.admin-page .admin-nav-title {padding-inline:0}
+}
+@media(prefers-reduced-motion:reduce){.admin-page.sidebar-ready .portal {transition:none!important}}
