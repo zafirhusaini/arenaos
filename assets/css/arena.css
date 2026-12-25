@@ -1141,3 +1141,25 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .overview-page-controls {margin-inline:auto}
 .admin-page .overview-pager small {width:100%;text-align:center}
 }
+
+/* Symmetric Overview panels and aligned table baselines. */
+@media screen {
+.admin-page .operational-grid > .panel {padding:20px;gap:0}
+.admin-page .operational-grid > .panel > .section-head {min-height:40px;margin:0 0 4px;align-items:center}
+.admin-page .operational-grid > .panel > .muted {min-height:3em;margin:0 0 12px;line-height:1.5}
+.admin-page .operational-grid .overview-table-slot {width:100%}
+.admin-page .operational-grid .overview-table-slot .table {table-layout:fixed;width:100%}
+.admin-page .operational-grid .overview-table-slot .table th {white-space:normal}
+.admin-page .operational-grid .overview-table-slot .table :is(th,td) {padding:9px 6px;font-size:.8rem;line-height:1.35}
+.admin-page .operational-grid .overview-table-slot .table td[data-label="Facility"] {white-space:normal;overflow-wrap:anywhere}
+.admin-page .operational-grid .overview-table-slot .table :is(th,td):first-child {width:15%}
+.admin-page .operational-grid .overview-table-slot .table :is(th,td):nth-child(2) {width:30%}
+.admin-page .operational-grid .overview-table-slot .table :is(th,td):last-child {width:22%}
+.admin-page .operational-grid .overview-page-controls {margin-left:auto}
+}
+@media screen and (min-width:1200px) {
+.admin-page .operational-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:1199px) {
+.admin-page .operational-grid {grid-template-columns:minmax(0,1fr)}
+}
