@@ -1,5 +1,7 @@
 # AGENTS.md — ArenaOS development instructions
 
+**Current contract:** Phase 05 migration 004 and the current README and deployment guide supersede legacy recovery descriptions below. Historical schema/routine references are not installation instructions. Use the December snapshot plus 004; never replay 001–003 on that snapshot. Phase 06 is audit-first.
+
 ## 1. Project identity and priorities
 
 - **Project:** ArenaOS
@@ -99,7 +101,7 @@ Routines expected (parameter order shown from the current design; verify exact d
 | `sp_expire_bookings` | none |
 | `sp_complete_bookings` | none |
 
-Events expected: `evt_auto_recover`, `evt_expire_bookings`, `evt_complete_bookings`, scheduled every minute. **Keep `evt_auto_recover` disabled until the known issues in section 8 are fixed and tested.** Do not assume event scheduler privileges or availability on hosting. Use a protected CLI/cron runner as an alternative if necessary; avoid running both mechanisms concurrently.
+Events expected: `evt_auto_recover`, `evt_expire_bookings`, `evt_complete_bookings`, scheduled every minute. **Keep `evt_auto_recover` permanently disabled for Phase 05; use `evt_settle_games` instead.** Do not assume event scheduler privileges or availability on hosting. Use a protected CLI/cron runner as an alternative if necessary; avoid running both mechanisms concurrently.
 
 ## 5. Business rules and modules
 
@@ -113,9 +115,8 @@ Single sports centre, two roles only. Support badminton, futsal, pickleball, bas
 | Community creation advance window | 3 hours to 7 days |
 | Temporary unpaid reservation/spot expiry, if used | 5 minutes |
 | Customer cancellation cutoff | 2 hours before start |
-| Recovery warning and player-search phase | 2 hours before start |
-| Financial recovery offer and joining cutoff | 90 minutes before start |
-| Final recovery deadline | 1 hour before start |
+| Joining cutoff and shared-price settlement | 90 minutes before start |
+| Start and duration | Whole-hour starts; 1, 2 or 3 hours |
 
 These are fixed MVP policies, not per-facility editable cancellation settings. Keep them consistent across PHP and SQL. Same-day reservations within facility opening hours; back-to-back sessions are allowed. The seed examples use 08:00–23:00, peak 18:00–22:00, but actual facility rates and operating hours come from the database.
 
@@ -137,17 +138,11 @@ Filter active facilities by sport, time, operating hours, capacity, availability
 - Customers create and browse community sessions, with filters for sport/date/time/price/spots. Guests may be represented by the registered customer's player count; no guest accounts or preference entity.
 - Charge each customer proportionally to reserved spots, allocating rounding differences deterministically so the final collection equals the rental cost exactly.
 - Allow joins only for open future sessions (`forming`/`at_risk` in player-search stage), before the 90-minute cutoff and with sufficient remaining capacity. Exclude completed, cancelled, expired and financial-offer sessions from joinable results. Use views for display, not authoritative capacity checks.
-- Confirm automatically when the target is filled and total net successful payments equal rental cost. Notify affected customers. A community booking reserves the court while forming; no competing private booking may displace it. The shorter creation window limits this risk.
+- Settle at the 90-minute cutoff, not when the target fills. Notify affected customers. A community booking reserves the court while forming; no competing private booking may displace it. The shorter creation window limits this risk.
 
-### AutoRecover (signature feature)
+### Shared-price settlement (Phase 05)
 
-1. At T−120 minutes: an incomplete community session becomes `at_risk` / `player_search`; send a deduplicated warning and highlight urgent vacancies.
-2. Until T−90: allow new players to join; if target and full payment are achieved, confirm and record `recovered`.
-3. At T−90: close joining; if the remaining paid spots satisfy a valid recreational alternative, freeze one proportional financial recovery offer. Communicate the actual alternative game arrangement and exact additional amount to each registered participant. No bidding, repricing or joining during the offer.
-4. All active registered participants must explicitly consent to both arrangement and extra payment. Simulate additional payment only after consent. A decline or failed payment cannot confirm the session. A customer reserving multiple spots owes the corresponding proportional share.
-5. Confirm only when the arrangement is playable, all active participants consent and successful net collections exactly equal the agreed rental. Otherwise cancel automatically by T−60, refund all unrefunded successful payments (including recovery payments), release the facility and notify participants. Keep booking and refund statuses separate.
-
-Define explicit sport/format-specific recreational alternatives in a small shared rule mapping or equivalent SQL logic; minimum player count alone is insufficient. E.g., badminton doubles with 2 players can play singles; 3 players may rotate only if the agreed recovery policy permits it. Do not label reduced teams as official full-format matches. If no supported alternative exists, cancel/refund instead of offering recovery. Document the chosen mappings; do not introduce a ninth entity.
+At 90 minutes before play, close joining and settle under a booking lock. Charge upfront per spot at rental divided by minimum, rounded up to one sen. If paid spots meet the minimum, distribute the rental in integer sen across paid spots, with residual sen assigned in participant ID order, refund excess and confirm. Otherwise cancel, refund and release the facility. No additional recovery payment or consent offer. A full game waits for settlement. Keep legacy financial history intact and evt_auto_recover disabled.
 
 ### Cancellations, refunds and notifications
 
@@ -164,7 +159,7 @@ Landing page explaining private bookings, community play, shared cost and AutoRe
 
 ### Customer portal
 
-Customer homepage with personalized greeting, sport carousel and account navigation; private booking/AutoFlex with price quote; create/join community session; My Bookings and booking details including status, player count, cancellation eligibility and payment history; recovery offer accept/decline; notification centre; profile management.
+Customer homepage with personalized greeting, sport carousel and account navigation; private booking/AutoFlex with price quote; create/join community session; My Bookings and booking details including status, player count, cancellation eligibility and payment history; notification centre; profile management.
 
 ### Administrator portal
 
@@ -187,13 +182,13 @@ Clean commercial sports-tech design, responsive desktop/mobile layouts, accessib
 - Use least-privilege database credentials; avoid root outside local setup. Do not expose internal payment/refund helpers as general HTTP endpoints. Restrict routine privileges where practical; document SQL SECURITY/DEFINER implications and hosting import requirements.
 - Do not publish live backups, real user data, secrets, or the demo administrator credentials on a public deployment. Protect database/config directories from HTTP requests even on local shared networks.
 
-## 8. Known implementation gaps — fix before claiming completion
+## 8. Historical implementation risks and current validation gates
 
 The local database has reportedly been populated and basic scenarios tested, but this repository's actual export and test results must be checked. Do not treat successful creation of SQL objects as proof of correct behavior. The initial routines are prototypes. Prioritize the following while building the website:
 
 - **Concurrency:** Ensure facility and booking parent rows are locked in a consistent order before availability, capacity and payment checks. Under MySQL REPEATABLE READ, avoid stale consistent-read snapshots after waiting for locks (use appropriate locking reads or a documented isolation strategy). Test genuinely simultaneous bookings and joins with separate connections. Coordinate admin edits, expiry and scheduler jobs with the same invariants.
 - **Financial correctness:** Allocate initial and recovery fees in integer sen/DECIMAL with deterministic residual distribution. Confirm only on exact net funding. Check refund ownership/original-charge consistency and aggregate refund limits transactionally. Prevent duplicate charges/refunds and handle failed attempts/rollback. Do not generate a successful payment based solely on an untrusted amount.
-- **Recovery:** Implement valid alternative arrangement checks and show the arrangement before consent; freeze recovery terms; handle late scheduler runs, missing warning, decline and failed payments. Prevent new joins or cancellations from invalidating frozen terms; recheck all conditions before confirming. Keep recovery event disabled until regression tests pass.
+- **Settlement:** Verify minimum, capacity, deterministic cent allocation, refunds, late scheduler runs and repeat execution. Keep legacy recovery disabled.
 - **Participation:** Implement partial guest cancellation and support safe rejoining when a previously cancelled record exists; account for rounding after cancellations. Ensure history and notification deduplication do not suppress legitimate later confirmation alerts. No unrestricted edits to paid participation.
 - **Read models:** The existing community view includes historical sessions and counts active spots, not pending holds. Filter joinability and verify active paid invariant; avoid treating the original estimated per-player price as the revised recovery fee. Payment summary may mask outstanding refunds for cancelled sessions; distinguish cancellation from refund settlement. Views are not security barriers: filter by authenticated user/role.
 - **Operational safety:** Audit historical seed and timestamp-manipulated test rows. Remove or isolate clearly identified artificial test bookings only after backup and explicit approval; never blindly delete history. Verify date/time, facility capacity, financial totals and foreign keys. Export/import routines and events with safe definers and keep test accounts out of live deployments.
@@ -202,9 +197,9 @@ The local database has reportedly been populated and basic scenarios tested, but
 
 Recommended implementation sequence: inspect export → project config/PDO and safe routing → authentication → customer booking flow → community participation → recovery/cancellations → admin CRUD and dashboard → integration/security/deployment. Work in vertical slices with usable UI; don't implement a second competing booking engine in PHP. Where routine changes are necessary, include SQL migration(s) and integrate the actual resulting signatures.
 
-Minimum tests: valid/invalid login and role/ownership access; registration uniqueness; mixed peak/off-peak pricing (RM20 + RM30 = RM50 for the example court); opening hours and booking windows; overlapping vs adjacent booking; concurrent reservation/join; valid game format and capacity; complete community session; partial cancellation and rejoin; successful recovery including uneven cents; insufficient playable players, decline, failed extra payment and deadline refund; expiry; duplicate processing; event execution/time zone; dashboard aggregate accuracy and empty results; responsive UI; import into a clean test database. Keep tests isolated from real data. Use `php -l` on PHP files and run SQL against a real compatible MySQL instance where available. If unavailable, document exactly what needs local testing; do not claim it passed.
+Minimum tests: valid/invalid login and role/ownership access; registration uniqueness; mixed peak/off-peak pricing (RM20 + RM30 = RM50 for the example court); opening hours and booking windows; overlapping vs adjacent booking; concurrent reservation/join; valid game format and capacity; complete community session; partial cancellation and rejoin; successful shared-price settlement including uneven cents; insufficient paid spots and deadline refund; expiry; duplicate processing; event execution/time zone; dashboard aggregate accuracy and empty results; responsive UI; import into a clean test database. Keep tests isolated from real data. Use `php -l` on PHP files and run SQL against a real compatible MySQL instance where available. If unavailable, document exactly what needs local testing; do not claim it passed.
 
-Provide complete source code, reproducible database export/migrations, setup instructions, demo steps and a concise list of changes/known limitations. Preserve material useful for the IMS560 report (ERD/data dictionary, sample CRUD and advanced queries, EXPLAIN/index justification, security and test cases). The presentation is 10–15 minutes; prioritize a clear end-to-end demo of private booking, community session and AutoRecover.
+Provide complete source code, reproducible database export/migrations, setup instructions, demo steps and a concise list of changes/known limitations. Preserve material useful for the IMS560 report (ERD/data dictionary, sample CRUD and advanced queries, EXPLAIN/index justification, security and test cases). The presentation is 10–15 minutes; prioritize a clear end-to-end demo of private booking, community session and shared-price settlement.
 
 ## 10. Out of scope
 
