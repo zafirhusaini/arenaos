@@ -943,3 +943,16 @@ body>main.container {
 .account-compact .account-save {display:flex;justify-content:flex-end;margin-top:4px;padding-top:12px;border-top:1px solid #d8e0db}
 .account-compact .account-password-heading {border-top:1px solid #d8e0db;margin-top:20px;padding-top:20px}
 @media(max-width:480px){.account-compact .account-edit,.account-compact .account-summary {padding:14px}.account-compact .account-save .btn {width:100%}}
+
+/* Community filter form: customer stylesheet */
+.community-market .community-filter-form{display:grid;grid-template-columns:minmax(160px,240px) minmax(170px,240px) minmax(180px,1fr);align-items:end;gap:16px;padding:16px 20px;border-radius:12px}
+.community-market .community-filter-form .field{display:grid;gap:6px;min-width:0;width:100%;margin:0}
+.community-market .community-filter-form .field>span{font-size:.875rem;font-weight:600;line-height:1.4;color:#253c30}
+.community-market .community-filter-form .form-control,.community-market .community-filter-form .form-select{height:44px;min-height:44px;width:100%;min-width:0;margin:0;border:1px solid #b9c7bd;border-radius:8px;font-size:.95rem;background-color:#fff}
+.community-market .community-filter-form .game-filter-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:0}
+.community-market .community-filter-form .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 20px;border-radius:8px;font-size:.875rem;margin:0;white-space:nowrap}
+.community-market .community-filter-form .btn-ink{background:#24583b;border-color:#24583b;color:#fff}
+.community-market .community-filter-form .btn-ink:hover{background:#183e29;border-color:#183e29}
+.community-market .community-filter-form :is(a,button,input,select):focus-visible{outline:2px solid #24583b;outline-offset:2px}
+@media(max-width:760px){.community-market .community-filter-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px}.community-market .community-filter-form .game-filter-actions{grid-column:1/-1}}
+@media(max-width:420px){.community-market .community-filter-form{grid-template-columns:minmax(0,1fr)}.community-market .community-filter-form .game-filter-actions .btn{flex:1}}
