@@ -154,9 +154,9 @@ function reportData(array $range): array
     arsort($sport);
     $metrics=['Total bookings'=>count($bookings),'Confirmed'=>$status['confirmed']??0,'Completed'=>$status['completed']??0,
         'Cancelled'=>$status['cancelled']??0,'Community sessions'=>count($sessions),'Active customers (current)'=>row("SELECT COUNT(*) AS n FROM users WHERE role='customer' AND status='active'")['n'],
-        'Gross simulated RM'=>$gross/100,'Refunds RM'=>$refunds/100,'Net simulated RM'=>($gross-$refunds)/100];
+        'Total collections RM'=>$gross/100,'Refunds RM'=>$refunds/100,'Net collections RM'=>($gross-$refunds)/100];
     return ['range'=>$range,'metrics'=>$metrics,'charts'=>[
-        'Bookings by month'=>$months,'Net simulated RM by month'=>$net,'Bookings by sport'=>$sport,'Booking status'=>$status,
+        'Bookings by month'=>$months,'Net collections RM by month'=>$net,'Bookings by sport'=>$sport,'Booking status'=>$status,
         'Private and community'=>['Private'=>count($bookings)-count($sessions),'Community'=>count($sessions)],
         'Community spots'=>['Player limit'=>array_sum(array_column($sessions,'target_players')),'Paid spots'=>array_sum(array_column($sessions,'joined_players'))],
         'Booked utilization % (estimate)'=>$util,'Booked hours by rate period'=>['Peak'=>round($peak/60,2),'Off-peak'=>round($off/60,2)],
@@ -223,7 +223,7 @@ function adminReport(): void
         echo '<p class="report-context">'.e($applied?implode(' · ',$applied):'No additional filters applied').'</p>';
         $summary=match($type) {
             'booking'=>'Total rental value: '.money(array_sum(array_column($records,6))),
-            'collection'=>'Net simulated collections: '.money(array_sum(array_column($records,3))),
+            'collection'=>'Net collections: '.money(array_sum(array_column($records,3))),
             'facility'=>'Booked hours: '.number_format(array_sum(array_column($records,1)),2),
             'community'=>'Paid spots: '.array_sum(array_column($records,5)),
             'sport','recovery'=>'Bookings represented: '.array_sum(array_column($records,1)),
@@ -231,7 +231,7 @@ function adminReport(): void
         };
         $kpis=['Matching rows'=>number_format(count($records))];
         [$summaryLabel,$summaryValue]=explode(': ',$summary,2); $kpis[$summaryLabel]=$summaryValue;
-        if ($type==='collection') { $kpis['Gross simulated']=money(array_sum(array_column($records,1))); $kpis['Refunds']=money(array_sum(array_column($records,2))); }
+        if ($type==='collection') { $kpis['Total collections']=money(array_sum(array_column($records,1))); $kpis['Refunds']=money(array_sum(array_column($records,2))); }
         if ($type==='community') $kpis['Player limits']=number_format(array_sum(array_column($records,4)));
         if ($type==='booking') $kpis['Confirmed bookings']=count(array_filter($records,static fn($r)=>$r[5]==='confirmed'));
         echo '<div class="report-kpis">'; foreach ($kpis as $label=>$value) echo '<div><span>'.e($label).'</span><strong>'.e($value).'</strong></div>'; echo '</div>';
@@ -265,7 +265,7 @@ function overviewDashboard(array $data): void
     selectField('Period','overview_period',['all'=>'All time','yearly'=>'Yearly'],$_GET['overview_period']??'all');
     echo '<div class="overview-period-fields" data-overview-period="yearly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
     adminFilterActions('admin'); echo '</form></header><div class="overview-kpis">';
-    foreach ([['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],['wallet','Net simulated collections',money($m['Net simulated RM']),'admin-payments'],['activity','Community sessions',$m['Community sessions'],'admin-bookings']] as [$symbol,$name,$value,$route]) {
+    foreach ([['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],['wallet','Net collections',money($m['Net collections RM']),'admin-payments'],['activity','Community sessions',$m['Community sessions'],'admin-bookings']] as [$symbol,$name,$value,$route]) {
         echo '<a class="overview-kpi" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
     }
     echo '</div><p class="muted">Bookings use session dates; collections use transaction dates. Active customers reflect current accounts. All collections are simulated.</p>';
@@ -299,7 +299,7 @@ function reportChart(string $type,array $records): void
     [$title,$key,$measure]=match($type) {
         'booking'=>['Bookings by status',5,null],
         'payment'=>['Transactions by type (all results)',3,null],
-        'collection'=>['Net simulated RM by month',0,3],
+        'collection'=>['Net collections RM by month',0,3],
         'sport'=>['Bookings by sport',0,1],
         'facility'=>['Booked hours by facility',0,1],
         'community'=>['Community sessions by status',6,null],
