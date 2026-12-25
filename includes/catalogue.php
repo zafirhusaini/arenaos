@@ -234,7 +234,7 @@ function helpCentre(): void
     echo '<div class="help-layout"><section class="panel help-faq" aria-labelledby="help-questions"><h2 id="help-questions">Frequently asked questions</h2>';
     foreach ([
         'How do I reserve a private court?'=>'Choose Play, then Book a court. Choose your sport, day and available time. Review the full rental before paying. Book 15 minutes to 14 days ahead.',
-        'How do shared games work?'=>'Choose Create a game 3 hours to 3 days ahead, or Find a game to join one. One spot covers one person. Include yourself and any guests. The limit includes everyone, even players taking turns.',
+        'How do shared games work?'=>'Choose Create a game 3 hours to 7 days ahead, or Find a game to join one. One spot covers one person. Include yourself and any guests. The limit includes everyone, even players taking turns.',
         'How much will I pay?'=>'We divide the rental by the minimum spots and round up to the nearest sen. For RM 120 and 10 minimum spots you pay RM 12 each. If 15 join, you pay RM 8 each after a RM 4 refund. Individual shares may differ by one sen.',
         'When will I know if the game is on?'=>'Joining closes 90 minutes before play, even if the game fills earlier. If too few spots are paid for, everyone gets a full refund. Otherwise we confirm the game and refund any extra. Check My Bookings and Notifications.',
         'Can I cancel?'=>'Open My Bookings and select View booking more than two hours before play. Cancel a private court or withdraw your own spots for a refund. Even the person who created the game can only withdraw their own spots. The game closes if everyone leaves.',
@@ -288,7 +288,7 @@ function bookingPolicies(): void
     heading('IMPORTANT INFORMATION','Booking and refund policies','Clear rules before you commit. All times below are Malaysia time (MYT).');
     echo '<div class="policy-layout"><section class="panel"><h2>Booking windows</h2><dl>'
         .'<dt>Private court</dt><dd>15 minutes to 14 days before play</dd>'
-        .'<dt>Community creation</dt><dd>3 hours to 3 days before play</dd>'
+        .'<dt>Community creation</dt><dd>3 hours to 7 days before play</dd>'
         .'<dt>Community joining</dt><dd>Until 90 minutes before play, subject to available spots</dd></dl>'
         .'<p>Operating hours, court capacity, game formats and actual prices depend on the selected facility.</p></section>'
         .'<section class="panel"><h2>Cancellations</h2><p>You can cancel a private booking or withdraw your own community spots more than two hours before play, subject to the booking status. After that, customer cancellation is closed.</p>'
