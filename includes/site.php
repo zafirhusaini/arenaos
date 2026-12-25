@@ -43,6 +43,10 @@ try {
         http_response_code(404);
         $page='missing';
     }
+    if ($page==='facilities' && in_array($method,['GET','HEAD'],true)) {
+        $sport=positive($_GET['sport']??0);
+        go('play',$sport?['sport'=>$sport]:[]);
+    }
     $browse=in_array($page,['book','join'],true) && $method==='GET';
     if (($isAdmin||$isCustomer) && !$user && !$browse) {
         if ($isCustomer && $method==='GET') {
