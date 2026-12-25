@@ -159,38 +159,33 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    const toggle = document.querySelector('.shell-toggle-open');
-    const closeToggle = document.querySelector('.shell-toggle-close');
+    const toggle = document.querySelector('.shell-toggle-close');
     if (!toggle) return;
-    const nav = document.getElementById('admin-navigation');
     const desktop = matchMedia('(min-width: 992px)');
     let compact = false;
     try { compact = localStorage.getItem('arena-admin-sidebar') === 'closed'; } catch {}
     const display = expanded => {
-        nav.hidden = !expanded;
         document.body.classList.toggle('sidebar-closed', !expanded);
         toggle.setAttribute('aria-expanded', String(expanded));
-        toggle.hidden = expanded;
-        if (closeToggle) {
-            closeToggle.hidden = !expanded;
-            closeToggle.setAttribute('aria-expanded', String(expanded));
-        }
+        const label = expanded ? 'Collapse navigation' : 'Expand navigation';
+        toggle.setAttribute('aria-label', label);
+        toggle.title = label;
+        toggle.innerHTML = '<i data-lucide="' + (expanded ? 'panel-left-close' : 'panel-left-open') + '"></i>';
+        window.lucide?.createIcons();
     };
+    toggle.hidden = false;
     const reset = () => display(desktop.matches && !compact);
     reset();
-    const changeSidebar = () => {
-        display(nav.hidden);
+    toggle.addEventListener('click', () => {
+        const expanded = document.body.classList.contains('sidebar-closed');
+        display(expanded);
         if (desktop.matches) {
-            compact = nav.hidden;
+            compact = !expanded;
             try { localStorage.setItem('arena-admin-sidebar', compact ? 'closed' : 'open'); } catch {}
         }
-        (nav.hidden ? toggle : closeToggle)?.focus();
-    };
-    toggle.addEventListener('click', changeSidebar);
-    closeToggle?.addEventListener('click', changeSidebar);
+    });
     desktop.addEventListener('change', reset);
     document.addEventListener('click', event => {
-        if (!desktop.matches && !nav.hidden && !nav.contains(event.target) && !toggle.contains(event.target)) display(false);
         document.querySelectorAll('.record-actions[open]').forEach(menu => {
             if (!menu.contains(event.target)) menu.open = false;
         });
@@ -199,7 +194,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.key !== 'Escape') return;
         const menu = event.target.closest('.record-actions[open]');
         if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
-        else if (!desktop.matches && !nav.hidden) { display(false); toggle.focus(); }
     });
 });
 
