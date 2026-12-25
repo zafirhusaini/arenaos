@@ -167,7 +167,7 @@ function layoutEnd(bool $portal): void
     <footer class="footer" aria-label="Site footer">
         <div class="container footer-inner footer-grid">
             <div class="footer-intro"><?php brand(); ?><p>Book smarter. Play together.</p><p>Book a court for your group or join a community game.</p></div>
-            <nav class="footer-column" aria-label="Explore ArenaOS"><h2>Explore</h2><?php linkTo('play','Play'); linkTo('facilities','Facilities'); linkTo('community','Community'); ?></nav>
+            <nav class="footer-column" aria-label="Explore ArenaOS"><h2>Explore</h2><?php linkTo('play','Play'); linkTo('community','Community'); ?></nav>
             <nav class="footer-column" aria-label="Support and information"><h2>Information</h2><?php linkTo('help','Help Centre'); linkTo('about','About ArenaOS'); linkTo('policies','Booking Policies'); ?></nav>
             <nav class="footer-column" aria-label="Your account"><h2>Account</h2><?php
                 if (isset($_SESSION['uid'])) { linkTo('my-bookings','My Bookings'); linkTo('profile','My Account'); }
