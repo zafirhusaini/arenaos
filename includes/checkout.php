@@ -10,12 +10,15 @@ function checkoutPage(int $uid): void
     $paid=row("SELECT payment_id,booking_id,amount FROM payments WHERE user_id=? AND transaction_reference=? AND payment_status='successful'",[$uid,$key]);
     echo '<div class="wizard checkout-wizard">';
     if ($paid) {
-        heading('Simulated payment','Payment successful','Booking #'.$paid['booking_id'].' · Paid '.money($paid['amount']));
-        echo '<div class="panel stack payment-success"><p class="notice">Your payment is recorded. Find your booking, transaction details and any future community game updates below.</p>';
-        bookingOutcome(customerBooking((int)$paid['booking_id'],$uid));
-        linkTo('booking','View booking','btn btn-ink',['id'=>$paid['booking_id']]);
-        linkTo('receipt','View receipt','back-link',['id'=>$paid['payment_id']]);
-        echo '</div></div>';return;
+        $b=customerBooking((int)$paid['booking_id'],$uid);
+        echo '<section class="panel payment-result"><div class="payment-result-icon">'.icon('check-circle').'</div><div><p class="eyebrow">Payment confirmation</p><h1>Payment successful</h1><p>Booking #'.e($paid['booking_id']).' · Payment recorded</p></div><div class="payment-result-amount"><small>Amount paid</small><strong>'.money($paid['amount']).'</strong></div></section>';
+        echo '<div class="payment-result-layout"><section class="panel payment-result-booking"><h2>Booking details</h2><h3>'.e($b['facility_name']).'</h3>';
+        bookingOutcome($b);
+        echo '</section><section class="panel payment-result-next"><h2>What’s next?</h2><p>View your booking and keep track of any game or refund updates.</p>';
+        linkTo('booking','View booking','btn btn-lime',['id'=>$paid['booking_id']]);
+        linkTo('receipt','View receipt','btn btn-outline-secondary',['id'=>$paid['payment_id']]);
+        linkTo('notifications','View notifications','btn btn-outline-secondary');
+        echo '<small>Payment is simulated; no real money was transferred.</small></section></div></div>';return;
     }
     $q=quotes()[$key]??null;
     if (($q['version']??0)!==5 || $q['owner']!==$uid || !in_array($q['type'],['create','join'],true)) {
