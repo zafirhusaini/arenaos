@@ -173,12 +173,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const label = expanded ? 'Collapse navigation' : 'Expand navigation';
         toggle.setAttribute('aria-label', label);
         toggle.title = label;
-        toggle.innerHTML = '<i data-lucide="' + (expanded ? 'panel-left-close' : 'panel-left-open') + '"></i>';
-        window.lucide?.createIcons();
+        toggle.dataset.expanded = String(expanded);
     };
     toggle.hidden = false;
     const reset = () => display(desktop.matches && !compact);
     reset();
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('sidebar-ready')));
     toggle.addEventListener('click', () => {
         const expanded = document.body.classList.contains('sidebar-closed');
         display(expanded);
