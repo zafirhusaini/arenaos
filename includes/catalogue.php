@@ -16,7 +16,7 @@ function sportImage(string $sport,string $class='sport-photo'): string
 
 function sportTiles(string $route,array $args=[],bool $home=false): void
 {
-    $options=rows("SELECT s.sport_id,s.sport_name,MIN(LEAST(f.off_peak_rate,f.peak_rate)) rate
+    $options=rows("SELECT s.sport_id,s.sport_name,MIN(LEAST(f.off_peak_rate,f.peak_rate)) rate, MIN(f.off_peak_rate) off_rate, MIN(f.peak_rate) peak_rate, MAX(f.off_peak_rate) off_max, MAX(f.peak_rate) peak_max
         FROM sports s JOIN facilities f USING(sport_id) WHERE s.status='active' AND f.status='active'
         AND (?='' OR f.booking_mode IN ('both',?))
         AND (?<>'community' OR EXISTS (SELECT 1 FROM game_formats g WHERE g.sport_id=s.sport_id
@@ -25,10 +25,19 @@ function sportTiles(string $route,array $args=[],bool $home=false): void
     if (!$options) { emptyState('No courts are open for booking right now. Please check again later.'); return; }
     echo '<div class="sports">';
     foreach ($options as $sport) {
-        echo '<a class="sport-link" href="'.e(url($route,$args+['sport'=>$sport['sport_id']])).'">'.($home?homeSportImage($sport['sport_name']):sportImage($sport['sport_name'])).
+        echo '<a class="sport-link" data-sport-dialog="sport-choice-'.e($sport['sport_id']).'" href="'.e(url('play',['sport'=>$sport['sport_id']])).'">'.($home?homeSportImage($sport['sport_name']):sportImage($sport['sport_name'])).
             '<span><span>'.e($sport['sport_name']).'<small>From '.($home?homeHourlyRate($sport['rate']):money($sport['rate'])).'/hr</small></span>'.icon('arrow-up-right').'</span></a>';
     }
     echo '</div>';
+    foreach ($options as $sport) {
+        $id='sport-choice-'.$sport['sport_id'];
+        $params=['sport'=>$sport['sport_id']];
+        echo '<dialog class="sport-dialog" id="'.e($id).'" aria-labelledby="'.e($id).'-title"><div class="sport-dialog-inner"><div class="sport-dialog-photo">'.($home?homeSportImage($sport['sport_name']):sportImage($sport['sport_name'])).'<form method="dialog"><button class="sport-dialog-close" aria-label="Close sport selection">'.icon('x').'</button></form></div><div class="sport-dialog-body"><h2 id="'.e($id).'-title">'.e($sport['sport_name']).'</h2><p class="muted">Choose how you want to play.</p><div class="sport-dialog-rates"><span>Off-peak <strong>'.money($sport['off_rate']).($sport['off_max']!=$sport['off_rate']?' – '.money($sport['off_max']):'').'/hr</strong></span><span>Peak <strong>'.money($sport['peak_rate']).($sport['peak_max']!=$sport['peak_rate']?' – '.money($sport['peak_max']):'').'/hr</strong></span></div><p class="muted">Final price depends on your court and session.</p><div class="sport-dialog-actions">';
+        foreach ([['calendar-days','Book a Court','Reserve a court for your group','book',['type'=>'private'],'btn-lime'],['users','Find a Game','Join an open community game','community',[],'btn-outline-secondary'],['circle-plus','Create a Game','Start a shared game','book',['type'=>'community'],'btn-outline-secondary']] as [$symbol,$title,$description,$destination,$extra,$style]) {
+            echo '<a class="btn '.e($style).'" href="'.e(url($destination,$params+$extra)).'">'.icon($symbol).'<span><strong>'.e($title).'</strong><small>'.e($description).'</small></span>'.icon('arrow-right').'</a>';
+        }
+        echo '</div></div></div></dialog>';
+    }
 }
 
 // Homepage display only: retain fractional sen amounts when present.
@@ -80,7 +89,7 @@ function home(?array $user): void
         linkTo('booking','View booking','btn btn-ink',['id'=>$next['booking_id']]); echo '</section>';
     }
     echo '<section class="block"><div class="section-head"><div><h2>Explore sports</h2></div>';
-    echo '</div>'; sportTiles('book',['type'=>'private'],true); echo '</section>';
+    echo '</div>'; sportTiles('play',[],true); echo '</section>';
     echo '<section class="block"><div class="section-head"><div><h2>Games looking for players</h2></div>';
     linkTo('community','Browse all games','btn btn-ink'); echo '</div>'; gameList(openGames([],3)); echo '</section>';
     ?><section class="block how"><div class="section-head"><div><h2>How ArenaOS works</h2></div><?php linkTo('help','Read the Help Centre','btn btn-outline-secondary'); ?></div><div class="steps-grid">
