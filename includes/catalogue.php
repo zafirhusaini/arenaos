@@ -25,10 +25,11 @@ function sportTiles(string $route,array $args=[],bool $home=false): void
     if (!$options) { emptyState('No courts are open for booking right now. Please check again later.'); return; }
     echo '<div class="sports">';
     foreach ($options as $sport) {
-        echo '<a class="sport-link" data-sport-dialog="sport-choice-'.e($sport['sport_id']).'" href="'.e(url('play',['sport'=>$sport['sport_id']])).'">'.($home?homeSportImage($sport['sport_name']):sportImage($sport['sport_name'])).
+        echo '<a class="sport-link"'.($route==='play'?' data-sport-dialog="sport-choice-'.e($sport['sport_id']).'"':'').' href="'.e(url($route,$args+['sport'=>$sport['sport_id']])).'">'.($home?homeSportImage($sport['sport_name']):sportImage($sport['sport_name'])).
             '<span><span>'.e($sport['sport_name']).'<small>From '.($home?homeHourlyRate($sport['rate']):money($sport['rate'])).'/hr</small></span>'.icon('arrow-up-right').'</span></a>';
     }
     echo '</div>';
+    if ($route!=='play') return;
     foreach ($options as $sport) {
         $id='sport-choice-'.$sport['sport_id'];
         $params=['sport'=>$sport['sport_id']];
@@ -158,8 +159,8 @@ function priceRange(array $s): void
 function gameList(array $games): void
 {
     if (!$games) {
-        emptyState('No open games match right now. Try a different date or start your own game.');
-        linkTo('book','Create a game','btn btn-ink',['type'=>'community']+array_intersect_key(array_filter($_GET),['sport'=>1])); return;
+        emptyState('No open games match right now. Try another date or sport, or start your own game.');
+        echo '<div class="actions">';linkTo('book','Create a game','btn btn-lime',['type'=>'community']+array_intersect_key(array_filter($_GET),['sport'=>1]));linkTo('community','Explore all games','btn btn-outline-secondary');echo '</div>'; return;
     }
     echo '<div class="tiles">';
     foreach ($games as $s) {
@@ -179,10 +180,22 @@ function gameList(array $games): void
 function catalogue(bool $community): void
 {
     heading($community?'COMMUNITY':'FACILITIES',$community?'Find a game':'Find your court',$community?'Discover open games, check the price and choose how many spots you need.':'Explore courts by sport, check prices and opening hours, then choose an available time.');
+    if ($community) {
+        echo '<nav class="game-sport-filters" aria-label="Filter by sport">';
+        foreach ([''=>'All sports']+array_column(sports(),'sport_name','sport_id') as $id=>$label) {
+            $selected=(string)$id===(string)($_GET['sport']??'');
+            echo '<a class="btn '.($selected?'btn-ink':'btn-outline-secondary').'"'.($selected?' aria-current="true"':'').' href="'.e(url('community',array_filter(['sport'=>$id,'date'=>$_GET['date']??'']))).'">'.e($label).'</a>';
+        }
+        echo '</nav><form method="get" class="game-date-filter">';
+        if (!empty($_GET['sport'])) hidden('sport',positive($_GET['sport']));
+        field('Date (optional)','date','date',$_GET['date']??'',false,['min'=>date('Y-m-d')]);
+        cta('Apply date','btn btn-ink');linkTo('community','Clear date','btn btn-outline-secondary',array_intersect_key(array_filter($_GET),['sport'=>1]));echo '</form>';
+    } else {
     echo '<form method="get" class="panel inputs discover-filters" aria-label="'.($community?'Filter community games':'Filter facilities').'">';
     selectField('Sport','sport',[''=>'All sports']+array_column(sports(),'sport_name','sport_id'),$_GET['sport']??'');
     if ($community) field('Date (optional)','date','date',$_GET['date']??'',false,['min'=>date('Y-m-d')]);
     echo '<div class="actions">';cta('Show results','btn btn-ink');linkTo($community?'community':'facilities','Clear filters','btn btn-outline-secondary');echo '</div></form>';
+    }
     echo '<section class="block"><div class="section-head"><div><p class="eyebrow">'.($community?'Join other players':'Browse by sport').'</p><h2>'.($community?'Upcoming open games':'Available facilities').'</h2></div></div>';
     if ($community) gameList(openGames($_GET));
     else {
