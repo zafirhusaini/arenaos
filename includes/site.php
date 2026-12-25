@@ -136,8 +136,8 @@ try {
             'community'=>catalogue(true),
             'play'=>playHub(),
             'help'=>helpCentre(),
-            'login'=>authPage(false),
-            'register'=>authPage(true),
+            'login'=>authPage(false,$error),
+            'register'=>authPage(true,$error),
             'forbidden'=>heading('ACCESS RESTRICTED','This page is unavailable to your account'),
             default=>heading('PAGE NOT FOUND','Page unavailable'),
         };
@@ -150,7 +150,8 @@ try {
     http_response_code(503); $error='ArenaOS could not load this page. Check the database connection and migration status.'; $content='';
 }
 layoutStart($page?label($page):'Book smarter. Play together.', $user,$isAdmin && $user!==null);
-if ($error || isset($_SESSION['flash'])) {
+$inlineAuthError=$error && $content!=='' && in_array($page,['login','register'],true);
+if (!$inlineAuthError && ($error || isset($_SESSION['flash']))) {
     echo '<div class="'.(($isAdmin||$isCustomer)?'':'container').' message"><p role="'.($error?'alert':'status').'" class="alert '.($error?'alert-warning':'alert-success').'">'.e($error??$_SESSION['flash']).'</p></div>';
     unset($_SESSION['flash']);
 }
