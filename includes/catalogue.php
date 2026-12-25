@@ -14,7 +14,7 @@ function sportImage(string $sport,string $class='sport-photo'): string
     return '<img loading="lazy" class="'.e($class).'" src="'.e(asset('images/'.$key.'.jpg')).'" alt="">';
 }
 
-function sportTiles(string $route,array $args=[]): void
+function sportTiles(string $route,array $args=[],bool $home=false): void
 {
     $options=rows("SELECT s.sport_id,s.sport_name,MIN(LEAST(f.off_peak_rate,f.peak_rate)) rate
         FROM sports s JOIN facilities f USING(sport_id) WHERE s.status='active' AND f.status='active'
@@ -26,21 +26,37 @@ function sportTiles(string $route,array $args=[]): void
     echo '<div class="sports">';
     foreach ($options as $sport) {
         echo '<a class="sport-link" href="'.e(url($route,$args+['sport'=>$sport['sport_id']])).'">'.sportImage($sport['sport_name']).
-            '<span><span>'.e($sport['sport_name']).'<small>From '.money($sport['rate']).'/hr</small></span>'.icon('arrow-up-right').'</span></a>';
+            '<span><span>'.e($sport['sport_name']).'<small>From '.($home?homeHourlyRate($sport['rate']):money($sport['rate'])).'/hr</small></span>'.icon('arrow-up-right').'</span></a>';
     }
     echo '</div>';
 }
 
+// Homepage display only: retain fractional sen amounts when present.
+function homeHourlyRate($rate): string
+{
+    $formatted=money($rate);
+    return preg_replace('/\\.00$/','',$formatted) ?? $formatted;
+}
+
+// Only use a court photograph when a facility-specific local asset exists.
+function homeFacilityImage(array $facility): string
+{
+    $path='images/facilities/'.(int)$facility['facility_id'].'.jpg';
+    if (is_file(__DIR__.'/../assets/'.$path)) {
+        return '<img loading="lazy" class="sport-photo" src="'.e(asset($path)).'" alt="">';
+    }
+    return '<div class="home-court-placeholder" aria-hidden="true">'.icon('map-pin').'</div>';
+}
+
 function home(?array $user): void
 {
-    ?><section class="court-hero">
+    ?><div class="arena-home"><section class="court-hero">
         <img src="<?=e(asset('images/court.jpg'))?>" alt="" fetchpriority="high">
         <div class="hero-content">
-            <p class="eyebrow">Your next game starts here</p>
             <h1>More time playing.<br><span>Less time planning.</span></h1>
-            <p>Book a court for your group, join an open game or bring players together in one place.</p>
+            <p>Book a court, join a game or create your own.</p>
             <div class="hero-actions">
-                <a class="btn btn-lime" href="<?=e(url('play'))?>">Find your game <?=icon('arrow-right')?></a>
+                <a class="btn btn-lime" href="<?=e(url('play'))?>">Start playing <?=icon('arrow-right')?></a>
                 <a class="btn btn-hero-outline" href="<?=e(url('facilities'))?>">Explore facilities</a>
             </div>
         </div>
@@ -49,10 +65,10 @@ function home(?array $user): void
         echo '<section class="block panel next-booking spread"><div><p class="eyebrow">Your next booking</p><h2>'.e($next['facility_name']).'</h2><p>'.e(when($next['start_datetime'])).' MYT</p></div>';
         linkTo('booking','View booking','btn btn-ink',['id'=>$next['booking_id']]); echo '</section>';
     }
-    echo '<section class="block"><div class="section-head"><div><p class="eyebrow">Choose your sport</p><h2>Start with what you love</h2></div>';
-    linkTo('facilities','See all facilities'); echo '</div>'; sportTiles('play'); echo '</section>';
-    echo '<section class="block"><div class="section-head"><div><p class="eyebrow">Available courts</p><h2>Explore places to play</h2></div>';
-    linkTo('facilities','Browse all facilities'); echo '</div>';
+    echo '<section class="block"><div class="section-head"><div><h2>Explore sports</h2></div>';
+    echo '</div>'; sportTiles('play',[],true); echo '</section>';
+    echo '<section class="block"><div class="section-head"><div><h2>Featured courts</h2></div>';
+    linkTo('facilities','View all courts'); echo '</div>';
     $featured=rows("SELECT f.facility_id,f.facility_name,f.sport_id,f.max_capacity,f.off_peak_rate,f.peak_rate,s.sport_name
         FROM facilities f JOIN sports s USING(sport_id)
         WHERE f.status='active' AND s.status='active'
@@ -61,18 +77,18 @@ function home(?array $user): void
     else {
         echo '<div class="tiles">';
         foreach ($featured as $f) {
-            echo '<article class="panel feature-facility">'.sportImage($f['sport_name']).'<div class="feature-facility-body"><p class="eyebrow">'.e($f['sport_name']).'</p><h3>'.e($f['facility_name']).'</h3><p>Up to '.e($f['max_capacity']).' players · From '.money(min($f['off_peak_rate'],$f['peak_rate'])).'/hour</p>';
+            echo '<article class="panel feature-facility">'.homeFacilityImage($f).'<div class="feature-facility-body"><p class="eyebrow">'.e($f['sport_name']).'</p><h3>'.e($f['facility_name']).'</h3><p>Up to '.e($f['max_capacity']).' players · From '.homeHourlyRate(min($f['off_peak_rate'],$f['peak_rate'])).'/hr</p>';
             linkTo('facility','View facility details','back-link',['id'=>$f['facility_id']]);echo '</div></article>';
         }
         echo '</div>';
     }
-    echo '</section><section class="block"><div class="section-head"><div><p class="eyebrow">Community</p><h2>Games looking for players</h2></div>';
+    echo '</section><section class="block"><div class="section-head"><div><h2>Games looking for players</h2></div>';
     linkTo('community','Browse all games'); echo '</div>'; gameList(openGames([],3)); echo '</section>';
-    ?><section class="block how"><div class="section-head"><div><p class="eyebrow">Simple from start to finish</p><h2>How ArenaOS works</h2></div></div><div class="steps-grid">
+    ?><section class="block how"><div class="section-head"><div><h2>How ArenaOS works</h2></div></div><div class="steps-grid">
         <article><span class="step-number">01</span><?=icon('search')?><h3>Choose how to play</h3><p>Book a court for your group, find an open game or create your own.</p></article>
         <article><span class="step-number">02</span><?=icon('credit-card')?><h3>See your price first</h3><p>Choose a time and review the total before confirming payment.</p></article>
         <article><span class="step-number">03</span><?=icon('calendar-check')?><h3>You're ready to play</h3><p>Find your booking in My Bookings. For community games, check your final result before play.</p></article>
-    </div><div class="how-cta"><?php linkTo('help','Read the Help Centre','back-link'); ?></div></section><?php
+    </div><div class="how-cta"><?php linkTo('help','Read the Help Centre','back-link'); ?></div></section></div><?php
 }
 
 
