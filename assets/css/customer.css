@@ -521,14 +521,15 @@ p,li {max-width:76ch}
   body:has(.help-centre) .footer-bottom {padding-block:10px}
 }
 
-/* Help content fills the first viewport; footer starts below the fold. */
+/* Shared public/customer viewport shell. The header and main occupy at least
+   one viewport together; the footer remains in normal document flow. */
 @media screen {
-  body:has(.help-centre) {display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:100vh}
-  body:has(.help-centre)>.skip-link {position:absolute}
-  body:has(.help-centre)>.top {grid-row:1}
-  body:has(.help-centre)>main.container {grid-row:2;min-height:calc(100vh - 72px);min-height:calc(100dvh - 72px)}
-  body:has(.help-centre)>.footer {grid-row:3;margin-top:0}
+  body {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;min-height:100vh;min-height:100dvh}
+  body>.skip-link {position:absolute}
+  body>.top {grid-row:1}
+  body>main.container {grid-row:2;min-height:calc(100vh - 72px);min-height:calc(100dvh - 72px);min-width:0}
+  body>.footer {grid-row:3;margin-top:0;min-width:0}
 }
 @media screen and (max-width:991px) {
-  body:has(.help-centre)>main.container {min-height:calc(100vh - 64px);min-height:calc(100dvh - 64px)}
+  body>main.container {min-height:calc(100vh - 64px);min-height:calc(100dvh - 64px)}
 }
