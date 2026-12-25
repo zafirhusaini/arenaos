@@ -84,3 +84,6 @@ The current export contains eight physical tables, 73 columns, seven views, 13 s
 Booking demand uses session start dates. Financial reports use transaction dates and count only successful movements in simulated collections. Utilization estimates confirmed/completed minutes against current opening hours. Participation counts funded active spots at query time. The settlement report distinguishes pending, settled, refunded and legacy outcomes. The active-customer KPI is a current snapshot. These historical records cannot establish attendance.
 
 For an IMS560 demo, compare a mixed-rate quote, join a community game from a second account, cancel one guest spot and inspect the linked refund. Use the same filters in an admin report and its CSV. Compare `EXPLAIN` for availability and reporting queries against the facility/status/time and payment-status/date indexes. See [TESTING.md](TESTING.md) for verification and environment limitations.
+
+### Community booking window update
+Existing installations on migration 004 must back up the database and apply `database/migrations/005_community_booking_window.sql` in maintenance mode before using the seven-day community booking window. Fresh imports of the updated SQL export already include the revised procedure. No table changes are required.
