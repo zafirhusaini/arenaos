@@ -894,3 +894,19 @@ body>main.container {
 @container (max-width:620px) {.payment-history .ledger-row {grid-template-columns:minmax(0,1fr) auto;gap:12px}.payment-history .ledger-actions {grid-column:1/-1;justify-content:flex-end;border-top:1px solid var(--rule);padding-top:10px}}
 .payment-history {container-type:inline-size}
 @media(max-width:480px){.payment-history .ledger-row {grid-template-columns:minmax(0,1fr);gap:10px}.payment-history .ledger-amount {align-items:flex-start;text-align:left;flex-direction:row;flex-wrap:wrap;align-items:center}.payment-history .ledger-actions .btn {width:100%}}
+
+/* Account settings: shared content frame, two clear sections, one secure submission. */
+.account-settings {width:100%;margin-inline:auto;display:grid;gap:16px}
+.account-settings .account-edit {padding:clamp(18px,2.5vw,30px);margin:0}
+.account-settings .account-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.account-settings .account-section {display:flex;flex-direction:column;gap:14px;min-width:0}
+.account-settings .account-section+ .account-section {border-left:1px solid var(--rule);padding-left:32px}
+.account-settings h2 {display:flex;align-items:center;gap:10px;font-size:1.2rem;margin:0}
+.account-settings h2 svg,.account-settings h2 i {color:#31543f;flex-shrink:0}
+.account-settings .muted {font-size:.9rem;line-height:1.55;margin:0}
+.account-settings .field {margin:0;min-width:0}
+.account-settings .account-save {display:flex;justify-content:flex-end;border-top:1px solid var(--rule);margin-top:24px;padding-top:18px}
+.account-settings .account-save .btn {min-width:160px;min-height:44px}
+.account-settings .account-session {display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0;padding:20px 24px}
+.account-settings .account-session h2 {margin-bottom:6px}
+@media(max-width:760px){.account-settings .account-fields {grid-template-columns:minmax(0,1fr);gap:20px}.account-settings .account-section+ .account-section {border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:20px}.account-settings .account-save .btn {width:100%}.account-settings .account-session {padding:16px;flex-wrap:wrap}}
