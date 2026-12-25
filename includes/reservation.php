@@ -121,8 +121,8 @@ function bookPage(): void
         $hasTimes=(bool)array_filter($times);
         $peakHours=array_unique(array_map(fn($c)=>substr($c['peak_start'],0,5).'–'.substr($c['peak_end'],0,5),$available));
         echo '<p class="muted">Peak hours (MYT): '.e(implode(', ',$peakHours)).'. Rates may vary by court.</p>';
-        echo '<fieldset><legend>Available times · '.e(when($date,'D, j M')).' · MYT</legend><p class="muted">Prices are the lowest available whole-court rental for this duration.</p><div class="pick schedule-times">';
-        foreach ($times as $time=>$offer) echo '<label><input type="radio" name="start" value="'.e($time).'" required'.(!$offer?' disabled':($start===$time?' checked':'')).'><span><strong>'.e($time).'</strong><small>'.($offer?'From '.money($offer['price']):'Unavailable').'</small></span></label>';
+        echo '<fieldset class="schedule-slot-section"><legend>Select start time</legend><div class="schedule-slot-meta"><span>'.e(when($date,'D, j M')).' · MYT</span><div class="schedule-slot-legend"><span>Available</span><span>Selected</span><span>Unavailable</span></div></div><p class="muted schedule-price-note">Prices shown are the lowest court rental for your selected duration.</p><div class="pick schedule-times">';
+        foreach ($times as $time=>$offer) echo '<label><input type="radio" name="start" value="'.e($time).'" required'.(!$offer?' disabled':($start===$time?' checked':'')).'><span><strong>'.e($time).'</strong><small>'.($offer?money($offer['price']):'Unavailable').'</small></span></label>';
         echo '</div></fieldset>';
         if (!$hasTimes) emptyState('No available times. Try another date or shorter duration.');
         if ($shared) gameInputs($format,$min,$low,$max,min($spots,$max),max($low,min($limit,$max)));
