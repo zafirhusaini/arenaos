@@ -24,17 +24,19 @@ foreach (['home','playHub','catalogue','facilityDetails','aboutArena',
     check(function_exists($callable),"Renderer missing: $callable");
 }
 
-$_GET['page']='facilities';
+$_GET['page']='play';
 $GLOBALS['user']=null;
 ob_start();
 layoutStart('Interface test',null,false);
 layoutEnd(false);
 $html=ob_get_clean();
-foreach (['Home','Play','Facilities','Community','Help Centre','About ArenaOS',
+foreach (['Home','Play','Community','About Us','Help','Help Centre','About ArenaOS',
           'Booking Policies','Create an account'] as $label) {
     check(str_contains($html,$label),"Navigation/footer label missing: $label");
 }
-check(str_contains($html,'aria-current="page"'), 'Current public navigation state missing');
+check(str_contains($html,'aria-current="page" href="'.e(url('play')).'"'), 'Play navigation state missing');
+check(!str_contains($html,'href="'.e(url('facilities')).'"'), 'Retired Facilities navigation link present');
+check(str_contains($html,'href="'.e(url('play')).'"'), 'Play discovery link missing');
 check(!str_contains($html,'id="admin-navigation"'), 'Admin sidebar leaked into public layout');
 
 $_GET['page']='admin';
