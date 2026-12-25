@@ -399,11 +399,58 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.schedule-form').forEach(form => {
-        const refresh = form.querySelector('button[value="schedule"]');
+    function bindSchedule(form) {
         const date = form.querySelector('input[name="date"]');
-        const update = () => { if (refresh && form.requestSubmit) form.requestSubmit(refresh); };
-        form.querySelectorAll('[data-schedule-date]').forEach(button => button.addEventListener('click', () => { date.value = button.dataset.scheduleDate; update(); }));
-        form.querySelectorAll('input[name="date"], select[name="duration"], input[name="format"]').forEach(control => control.addEventListener('change', update));
-    });
+        const strip = form.querySelector('.schedule-dates');
+        const status = form.querySelector('.schedule-status');
+        const next = form.querySelector('button[value="courts"]');
+        let pending;
+        const arrows = () => {
+            form.querySelector('[data-date-prev]').disabled = strip.scrollLeft < 2;
+            form.querySelector('[data-date-next]').disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2;
+        };
+        strip.addEventListener('scroll', arrows, {passive:true});
+        form.querySelector('[data-date-prev]').onclick = () => strip.scrollBy({left:-strip.clientWidth,behavior:'smooth'});
+        form.querySelector('[data-date-next]').onclick = () => strip.scrollBy({left:strip.clientWidth,behavior:'smooth'});
+        arrows();
+        async function update() {
+            if (pending) pending.abort();
+            const request = new AbortController();
+            pending = request;
+            const data = new URLSearchParams(new FormData(form));
+            data.set('step','schedule');
+            data.delete('start');
+            const url = new URL(form.action || location.href, location.href);
+            url.search = data.toString();
+            next.disabled = true;
+            form.setAttribute('aria-busy','true');
+            status.textContent = 'Checking available times…';
+            try {
+                const response = await fetch(url, {signal:request.signal,credentials:'same-origin'});
+                if (!response.ok) throw Error('Schedule unavailable');
+                const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+                const fresh = doc.querySelector('.schedule-form');
+                if (!fresh) throw Error('Schedule unavailable');
+                if (pending !== request) return;
+                const left = strip.scrollLeft;
+                const active = document.activeElement;
+                const selectedDate = active?.dataset?.scheduleDate;
+                const name = active?.name;
+                form.replaceWith(fresh);
+                bindSchedule(fresh);
+                fresh.querySelector('.schedule-dates').scrollLeft = left;
+                const focus = selectedDate ? [...fresh.querySelectorAll('[data-schedule-date]')].find(b=>b.dataset.scheduleDate===selectedDate) : name ? [...fresh.elements].find(el=>el.name===name && (el.type!=='radio'||el.checked)) : null;
+                focus?.focus({preventScroll:true});
+                history.replaceState(history.state,'',url);
+                fresh.querySelector('.schedule-status').textContent = 'Available times updated.';
+            } catch(error) {
+                if (error.name==='AbortError') return;
+                status.textContent = 'Unable to update times. Change your selection to try again.';
+                form.removeAttribute('aria-busy');
+            }
+        }
+        form.querySelectorAll('[data-schedule-date]').forEach(button => button.addEventListener('click', () => { date.value=button.dataset.scheduleDate; update(); }));
+        form.querySelectorAll('select[name="duration"], input[name="format"]').forEach(control=>control.addEventListener('change',update));
+    }
+    document.querySelectorAll('.schedule-form').forEach(bindSchedule);
 });
