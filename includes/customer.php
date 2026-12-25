@@ -99,14 +99,15 @@ function bookingDetail(int $id,int $uid): void
     paymentList(rows('SELECT * FROM payments WHERE booking_id=? AND user_id=? ORDER BY payment_id DESC',[$id,$uid]));
     echo '</div></div>';
 }
-function paymentList(array $payments): void
+function paymentList(array $payments, bool $full=false): void
 {
     echo '<section class="panel payment-history"><h2>Payments and refunds</h2><p class="muted">View your payment and refund records. Transactions are simulated.</p>';
+    if ($full && $payments) echo '<p class="payment-record-count">'.count($payments).' recent transactions</p>';
     if (!$payments) emptyState('No transactions yet.');
     foreach ($payments as $p) {
-        echo '<div class="ledger-row"><div><strong>'.e(label($p['transaction_type'])).' · '.money($p['amount']).'</strong><small>'.e(when($p['payment_date'])).' MYT · #'.e($p['booking_id']).'</small>';
+        echo '<div class="ledger-row"><div class="ledger-info"><span class="ledger-icon" aria-hidden="true">'.icon($p['transaction_type']==='refund'?'undo-2':'credit-card').'</span><div class="ledger-copy"><strong>'.e($p['transaction_type']==='initial'?'Booking payment':label($p['transaction_type'])).'</strong><small>'.e(when($p['payment_date'])).' MYT · Booking #'.e($p['booking_id']).'</small>';
         echo '<small class="transaction-reference">'.e($p['transaction_reference']).'</small>';
-        echo '</div><div class="ledger-actions">'.badge($p['payment_status']);
+        echo '</div></div><div class="ledger-amount"><strong>'.money($p['amount']).'</strong>'.badge($p['payment_status']).'</div><div class="ledger-actions">';
         linkTo('receipt','View receipt','btn btn-lime',['id'=>$p['payment_id']]);
         echo '</div></div>';
     }
@@ -122,8 +123,8 @@ function customerPage(string $page,array $user): void
         case 'book': bookPage(); break;
         case 'join': joinPage(positive($_GET['id']??null)); break;
         case 'payments':
-            heading('My account','Payments');
-            paymentList(rows("SELECT * FROM payments WHERE user_id=? ORDER BY payment_date DESC,payment_id DESC LIMIT 200",[$uid]));
+            heading('MY ACCOUNT','Payments','Track your booking payments, refunds and receipts.');
+            paymentList(rows("SELECT * FROM payments WHERE user_id=? ORDER BY payment_date DESC,payment_id DESC LIMIT 200",[$uid]),true);
             break;
         case 'receipt':
             $p=row('SELECT p.*,f.facility_name,o.transaction_reference original FROM payments p LEFT JOIN payments o ON o.payment_id=p.original_payment_id AND o.user_id=p.user_id AND o.booking_id=p.booking_id JOIN bookings b ON b.booking_id=p.booking_id JOIN facilities f USING(facility_id) WHERE p.payment_id=? AND p.user_id=?',[positive($_GET['id']??null),$uid]);
