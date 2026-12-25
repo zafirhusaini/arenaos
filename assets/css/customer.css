@@ -495,3 +495,28 @@ p,li {max-width:76ch}
 .help-sidebar .help-play h2,.help-sidebar .help-play p {color:#fff}
 @media(max-width:850px){.help-layout {grid-template-columns:minmax(0,1fr)}.help-sidebar {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.help-sidebar {grid-template-columns:minmax(0,1fr)}.help-intro {border-radius:14px}.help-layout {gap:16px}}
+
+/* Compact desktop Help Centre; expanded answers remain naturally scrollable. */
+@media screen and (min-width:851px) {
+  main.container:has(.help-centre) {padding-top:20px;padding-bottom:20px}
+  .help-centre {margin-bottom:0}
+  .help-intro {padding:20px 28px;margin-bottom:16px;border-radius:14px}
+  .help-intro .eyebrow {margin-bottom:4px}
+  .help-intro h1 {font-size:clamp(1.85rem,2.5vw,2.5rem);margin-bottom:6px}
+  .help-layout {gap:16px}
+  .help-faq {padding:16px 22px}
+  .help-faq h2 {margin-bottom:10px;font-size:1.2rem}
+  .help-faq summary {min-height:44px;padding:10px 0}
+  .help-faq details p {margin-bottom:12px;line-height:1.5}
+  .help-sidebar {gap:12px}
+  .help-sidebar .panel {padding:16px 20px}
+  .help-sidebar .panel>svg {width:20px;height:20px;margin-bottom:6px}
+  .help-sidebar h2 {font-size:1.1rem;margin-bottom:6px}
+  .help-sidebar p {font-size:.92rem;line-height:1.45;margin-bottom:10px}
+  .help-sidebar .btn {min-height:44px;padding-block:8px}
+  body:has(.help-centre) .footer-grid {padding-block:18px 12px;gap:24px}
+  body:has(.help-centre) .footer-column {gap:0}
+  body:has(.help-centre) .footer-column h2 {margin-bottom:4px}
+  body:has(.help-centre) .footer-column a {min-height:28px}
+  body:has(.help-centre) .footer-bottom {padding-block:10px}
+}
