@@ -596,3 +596,22 @@ html.sport-dialog-open {overflow:hidden;scrollbar-gutter:stable}
 .sport-dialog-actions small {display:block;font-weight:400;line-height:1.35}
 .sport-dialog-actions svg {width:20px;height:20px;flex:none}
 .sport-dialog :focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+
+/* Unified booking schedule and marketplace filters. */
+.wizard:has(.schedule-form),.wizard:has(.court-offer) {max-width:1040px}
+.schedule-form {gap:16px}
+.schedule-dates,.game-sport-filters {display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.schedule-dates .btn,.game-sport-filters .btn {flex:none;min-height:44px;white-space:nowrap}
+.schedule-dates [aria-pressed="true"] {background:var(--forest);color:white;border-color:var(--forest)}
+.schedule-times,.format-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.schedule-times label,.format-options label {position:relative;display:block;cursor:pointer}
+.schedule-times label>span,.format-options label>span {display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--rule);border-radius:10px;background:white;min-height:64px}
+.schedule-times input,.format-options input {position:absolute;opacity:0;width:1px;height:1px}
+.schedule-times input:checked+span,.format-options input:checked+span {background:#eaf5d7;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.schedule-times input:focus-visible+span,.format-options input:focus-visible+span {outline:3px solid var(--accent);outline-offset:2px}
+.schedule-times small,.format-options small {font-size:.8rem;color:var(--muted)}
+.format-options {grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.game-date-filter {display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:8px}
+.game-date-filter .field {max-width:240px;margin:0}
+.game-date-filter .btn {min-height:44px}
+@media(max-width:540px){.schedule-times {grid-template-columns:repeat(2,minmax(0,1fr))}.game-date-filter .field {max-width:none;width:100%}}
