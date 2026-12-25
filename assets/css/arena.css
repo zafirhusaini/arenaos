@@ -1255,3 +1255,17 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .auth-refined .field-error,.auth-feedback{display:block;background:#fff2ef;color:#87372d;border-radius:8px;padding:.65rem .8rem;font-size:.875rem;line-height:1.5}
 .auth-refined .auth-toggle,.auth-help{text-align:center;font-size:.9rem}
 .auth-help{color:var(--muted);margin:0}
+
+/* Community discovery: compact, responsive filter toolbar */
+.community-market .community-filters{display:flex;align-items:flex-end;justify-content:flex-start;flex-wrap:wrap;gap:1rem 1.5rem;padding:1rem 1.25rem;border-radius:12px}
+.community-market .game-sport-group{display:grid;gap:.45rem;flex:1 1 420px;min-width:0}
+.community-market .game-filter-label,.community-market .game-date-filter label{font-size:.875rem;font-weight:600;color:inherit;margin:0}
+.community-market .game-sport-filters{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center;margin:0}
+.community-market .game-date-filter{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.5rem;margin:0;flex:0 1 auto}
+.community-market .game-date-filter input[type=date]{min-height:44px;height:44px;width:100%;min-width:150px;box-sizing:border-box}
+.community-market .game-filter-actions{display:flex;gap:.5rem;align-items:center}
+.community-market .community-filters .btn{min-height:44px;padding:.55rem .85rem;font-size:.875rem;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:8px;margin:0}
+.community-market .game-sport-filters .btn-outline-secondary{border-color:#d4ddd5;background:#f5f7f4;color:#24583b}
+.community-market .game-sport-filters .btn-ink{background:#24583b;border-color:#24583b;color:#fff}
+.community-market .community-filters a:focus-visible,.community-market .community-filters button:focus-visible{outline:2px solid #24583b;outline-offset:3px}
+@media(max-width:640px){.community-market .community-filters{padding:.85rem;gap:1rem}.community-market .game-sport-group{flex-basis:100%}.community-market .game-date-filter{width:100%;flex:1 1 100%}.community-market .game-date-filter> :first-child{flex:1 1 150px}.community-market .game-filter-actions{flex:1 1 auto}.community-market .game-filter-actions .btn{flex:1}}
