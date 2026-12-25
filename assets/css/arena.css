@@ -833,3 +833,54 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .checkout-result {max-width:760px;margin:1.5rem auto 2rem}
 .checkout-reference {overflow-wrap:anywhere}
 @media(max-width:767px){.checkout-grid{grid-template-columns:1fr}.checkout-summary .sport-photo{height:140px}}
+
+/* ArenaOS shared visual identity — administrative workspace */
+.admin-page {--forest:#101c17;--lime:#c6f65b;--paper:#f4f6f3;--muted:#506158;--line:#d8e0db;--admin-border:var(--line);--rule:var(--line);--radius:12px;--admin-sidebar-width:224px;font-family:system-ui,sans-serif}
+.admin-page .panel,.admin-page .overview-kpi,.admin-page .report-kpis>div {box-shadow:none;border:1px solid var(--line);border-radius:12px;background:#fff}
+.admin-page .page-heading {border:0;padding-bottom:0;margin-bottom:1.25rem}
+.admin-page .page-heading h1 {font-size:clamp(1.75rem,2.5vw,2.25rem);letter-spacing:-.035em}
+.admin-page .btn {border-radius:8px;min-height:40px}
+.admin-page .btn-lime {background:var(--lime);color:var(--forest);border-color:var(--lime)}
+.admin-page .admin-nav-title {display:flex;justify-content:flex-end;padding:0 0 .6rem}
+.admin-page .side {background:var(--forest)}
+.admin-page .side a {min-height:44px}
+.admin-page .side a svg {width:20px;height:20px}
+.admin-page .overview-kpi {display:grid;grid-template-columns:1fr auto;align-items:start;text-align:left;gap:.5rem;padding:1rem;color:var(--forest);text-decoration:none}
+.admin-page .overview-kpi>svg {grid-column:2;grid-row:1;color:#31543f;background:none}
+.admin-page .overview-kpi>span {grid-column:1;grid-row:1;text-align:left;color:var(--muted)}
+.admin-page .overview-kpi>strong {grid-column:1/-1;text-align:left;justify-self:start;font-size:1.65rem;font-variant-numeric:tabular-nums}
+.admin-page .operational-overview .overview-kpis {grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-page .operational-overview .overview-period {display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:12px}
+.admin-page .operational-grid {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.admin-page .operational-grid .panel {min-width:0}
+.admin-page .operational-grid h2 {font-size:1.15rem;margin:0}
+.admin-page .operational-grid .table-responsive {overflow-x:auto}
+.admin-page .report-kpis>div {border-top:1px solid var(--line)}
+.admin-page .table :is(th,td) {padding:.65rem .75rem}
+.admin-page .table th {background:#eef2ee}
+.admin-page .account-settings {display:grid;gap:16px}
+.admin-page .account-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.admin-page .account-section {display:grid;align-content:start;gap:12px}
+.admin-page .account-save,.admin-page .account-session {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.admin-page .account-save {justify-content:flex-end;border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+.admin-page.sidebar-closed .admin-nav-label {display:none}
+.admin-page.sidebar-closed .admin-nav-title {justify-content:center}
+.admin-page.sidebar-closed .side a {justify-content:center;padding-inline:0}
+.admin-page.sidebar-closed .side .danger-nav {margin-top:1rem}
+@media screen and (min-width:992px) {
+.admin-page.sidebar-closed {--admin-sidebar-width:72px}
+.admin-page.sidebar-closed .portal,.admin-page:not(.sidebar-closed) .portal {padding-left:calc(var(--admin-sidebar-width) + 24px)}
+.admin-page .portal>.side {width:var(--admin-sidebar-width);transition:width .18s ease}
+.admin-page .portal {transition:padding-left .18s ease}
+}
+@media screen and (max-width:991px) {
+.admin-page:has(.shell-toggle-close:not([hidden])) .side:not([hidden]) {position:static;width:100%;height:auto;max-height:none;margin:12px 0 0;border-radius:12px;box-shadow:none}
+.admin-page .admin-nav {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.admin-page .admin-nav-title {padding:0}
+.admin-page .side .danger-nav,.admin-page.sidebar-closed .side .danger-nav {margin:0;padding:.65rem;border:0}
+.admin-page.sidebar-closed .side a {padding-inline:12px}
+.admin-page .operational-grid {grid-template-columns:1fr}
+.admin-page .operational-overview .overview-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){.admin-page .account-fields {grid-template-columns:1fr}.admin-page .overview-kpi>strong {font-size:1.25rem}.admin-page .operational-overview .overview-kpis {gap:8px}}
+@media(prefers-reduced-motion:reduce){.admin-page .portal,.admin-page .portal>.side {transition:none}}
