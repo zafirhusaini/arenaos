@@ -83,11 +83,11 @@ function home(?array $user): void
     echo '</div>'; sportTiles('book',['type'=>'private'],true); echo '</section>';
     echo '<section class="block"><div class="section-head"><div><h2>Games looking for players</h2></div>';
     linkTo('community','Browse all games'); echo '</div>'; gameList(openGames([],3)); echo '</section>';
-    ?><section class="block how"><div class="section-head"><div><h2>How ArenaOS works</h2></div></div><div class="steps-grid">
+    ?><section class="block how"><div class="section-head"><div><h2>How ArenaOS works</h2></div><?php linkTo('help','Read the Help Centre','btn btn-outline-secondary'); ?></div><div class="steps-grid">
         <article><span class="step-number">01</span><?=icon('search')?><h3>Choose how to play</h3><p>Book a court for your group, find an open game or create your own.</p></article>
         <article><span class="step-number">02</span><?=icon('credit-card')?><h3>See your price first</h3><p>Choose a time and review the total before confirming payment.</p></article>
         <article><span class="step-number">03</span><?=icon('calendar-check')?><h3>You're ready to play</h3><p>Find your booking in My Bookings. For community games, check your final result before play.</p></article>
-    </div><div class="how-cta"><?php linkTo('help','Read the Help Centre','back-link'); ?></div></section></div><?php
+    </div></section></div><?php
 }
 
 
