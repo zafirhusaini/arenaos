@@ -155,8 +155,8 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     $page=$_GET['page']??'admin';
     $section=in_array($page,['admin-sports','admin-formats'],true)?'admin-facilities':$page;
     foreach ($items as $key=>[$symbol,$label]) {
-        $selected=$section===$key;
-        echo '<a'.($page===$key?' aria-current="page"':($selected?' aria-current="location"':'')).' class="'.($selected?'selected':'').'" href="'.e(url($key)).'" title="'.e($label).'" aria-label="'.e($label).'">'.icon($symbol).' <span class="admin-nav-label">'.e($label).'</span></a>';
+        $selected=$section===$key && !($page==='admin' && isset($_GET['account']));
+        echo '<a'.($selected && $page===$key?' aria-current="page"':($selected?' aria-current="location"':'')).' class="'.($selected?'selected':'').'" href="'.e(url($key)).'" title="'.e($label).'" aria-label="'.e($label).'">'.icon($symbol).' <span class="admin-nav-label">'.e($label).'</span></a>';
     }
     echo '<a class="danger-nav'.($page==='admin-danger'?' selected':'').'"'.($page==='admin-danger'?' aria-current="page"':'').' href="'.e(url('admin-danger')).'" title="Danger Zone" aria-label="Danger Zone">'.icon('lock').' <span class="admin-nav-label">Danger Zone</span></a>';
     $current=isset($_GET['account']) && $page==='admin'?'Account settings':($items[$page][1]??($page==='admin-danger'?'Danger Zone':($page==='admin-formats'?'Game Formats':label(substr($page,6)))));
