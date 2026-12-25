@@ -1163,3 +1163,25 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 @media screen and (max-width:1199px) {
 .admin-page .operational-grid {grid-template-columns:minmax(0,1fr)}
 }
+
+/* Overview business intelligence workspace. */
+.admin-page .overview-analytics {margin:20px 0;container-type:inline-size}
+.admin-page .overview-analytics-heading {margin-bottom:12px}
+.admin-page .overview-analytics-heading h2 {font-size:1.2rem;margin:0 0 4px}
+.admin-page .overview-analytics-heading p {margin:0;font-size:.82rem}
+.admin-page .overview-analytics-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.admin-page .overview-analytic.panel {min-width:0;padding:16px;display:flex;flex-direction:column;gap:6px}
+.admin-page .overview-analytic h3 {font-size:1rem;margin:0;font-weight:650}
+.admin-page .overview-analytic > p {font-size:.8rem;line-height:1.4;min-height:2.8em;margin:0}
+.admin-page .overview-chart-canvas {position:relative;height:240px;min-width:0;margin:4px 0}
+.admin-page .overview-chart-values {font-size:.78rem;margin-top:auto;color:#31543f}
+.admin-page .overview-chart-values summary {cursor:pointer;padding:6px 0}
+.admin-page .overview-values-scroll {max-height:220px;overflow:auto}
+.admin-page .overview-analytic .empty-state {min-height:240px;display:grid;place-content:center}
+.admin-page .operational-overview .overview-header {padding:0;margin:0 0 12px;background:transparent;border:0}
+.admin-page .operational-overview .overview-period {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;gap:8px;padding:0;margin:0}
+.admin-page .operational-overview .overview-period :is(label,.field) {margin:0;min-width:0;font-size:.8rem}
+.admin-page .operational-overview .overview-period :is(select,input) {width:auto;min-width:112px;max-width:160px;min-height:36px;padding:6px 10px;font-size:.85rem}
+.admin-page .operational-overview .overview-period .btn {min-height:36px;padding:6px 12px;font-size:.82rem}
+@container (max-width:680px) {.admin-page .overview-analytics-grid {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px) {.admin-page .operational-overview .overview-period {justify-content:flex-start}.admin-page .overview-chart-canvas {height:220px}}
