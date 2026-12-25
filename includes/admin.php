@@ -47,26 +47,10 @@ function masterSpec(string $kind): array
 }
 function metrics(array $values): void
 {
-    echo '<div class="metric-grid">';
-    $page=$_GET['page']??'admin';
-    $totalIcon=match($page) {
-        'admin-customers'=>'users','admin-facilities'=>'map-pin','admin-bookings'=>'calendar',default=>'activity',
-    };
-    foreach ($values as $label=>$value) {
-        [$symbol,$tone]=match($label) {
-            'Total'=>[$totalIcon,'blue'],
-            'Active','Confirmed'=>['check-circle','green'],
-            'Completed'=>['calendar-check','teal'],
-            'Inactive','Cancelled'=>['x-circle','red'],
-            'Gross simulated'=>['wallet','blue'],
-            'Net simulated'=>['wallet','teal'],
-            'Refunds'=>['rotate-ccw','amber'],
-            'Bookings to review'=>['activity','amber'],
-            default=>['activity','purple'],
-        };
-        echo '<div class="panel metric overview-kpi tone-'.e($tone).'">'.icon($symbol).'<span>'.e($label).'</span><strong>'.e($value).'</strong></div>';
-    }
-    echo '</div>';
+    $financial=($_GET['page']??'')==='admin-payments';
+    echo '<dl class="'.($financial?'admin-financial-summary':'admin-record-summary').'" aria-label="'.($financial?'Financial summary':'Record summary').'">';
+    foreach ($values as $label=>$value) echo '<div><dt>'.e($label).'</dt><dd>'.e($value).'</dd></div>';
+    echo '</dl>';
 }
 function queryLink(string $text,array $args,string $page=''): string
 {
@@ -175,15 +159,16 @@ function masterData(string $kind): void
     unset($r);
     if ($kind==='formats') $sort+=['target_players'=>'Maximum spots'];
     if ($kind==='facilities') $sort+=['max_capacity'=>'Capacity','peak_rate'=>'Peak rate','opening_time'=>'Opening time'];
-    $filtered=recordFilters($records,[$name,'sport_name'],$sort,$filters);
+    echo '<div class="admin-list-heading"><h2>'.e(ucfirst($kind==='formats'?'game formats':$kind)).'</h2><button type="button" class="btn btn-lime" data-dialog="master-new" aria-haspopup="dialog">'.icon('plus').' Add '.e($singular).'</button></div>';
     stateMetrics($records);
+    $filtered=recordFilters($records,[$name,'sport_name'],$sort,$filters);
     $records=$filtered;
     if (isset($_GET['view']) && $item) {
         echo '<section class="panel"><h2>'.e($item[$name]).'</h2><dl>';
         foreach ($spec as $k=>[$title,$type]) echo '<dt>'.e($title).'</dt><dd>'.e($type==='sport'?$sports[$item[$k]]:$item[$k]).'</dd>';
         echo '</dl></section>';
     }
-    echo '<button type="button" class="btn btn-lime" data-dialog="master-new">+ Add '.e($singular).'</button>';
+
     foreach (($item && !isset($_GET['view'])?['new'=>[],'edit'=>$item]:['new'=>[]]) as $mode=>$values) {
         $retry=($_POST['action']??'')==='master' && ($_POST['kind']??'')===$kind
             && ($_POST['id']??'')===(string)($values[$pk]??0);
@@ -344,8 +329,8 @@ function adminBookings(): void
     $sports=array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id');
     $courts=array_column(rows('SELECT facility_id,facility_name,sport_id FROM facilities ORDER BY facility_name'),null,'facility_id');
     echo '<div id="booking-results">';
-    $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))],'sport_id'=>['Sport category',$sports],'facility_id'=>['Court',$courts]],'desc',$preserve);
     metrics($summary);
+    $data=recordFilters($data,['customer_name','facility_name','booking_id'],['start_datetime'=>'Session date/time','booking_id'=>'Booking number','facility_name'=>'Facility','status'=>'Status','total_amount'=>'Rental'],['status'=>['Status',array_combine(array_keys($counts),array_map('label',array_keys($counts)))],'sport_id'=>['Sport category',$sports],'facility_id'=>['Court',$courts]],'desc',$preserve);
     table(['Booking / customer','Facility / sport','Session','Status','Rental','Actions'],array_map(static fn($b)=>[
         queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']]).'<small>'.e($b['customer_name']).'</small>',e($b['facility_name']).'<small>'.e($b['sport_name']).'</small>',e(when($b['start_datetime'],'j M Y, H:i')).'<small>'.e(label($b['booking_type'])).'</small>',badge($b['status']),money($b['total_amount']),adminViewRecord('Booking #'.$b['booking_id'],['Customer'=>$b['customer_name'],'Booking type'=>label($b['booking_type']),'Sport'=>$b['sport_name'],'Facility'=>$b['facility_name'],'Start'=>when($b['start_datetime'],'j M Y, H:i'),'End'=>when($b['end_datetime'],'j M Y, H:i'),'Status'=>label($b['status']),'Rental'=>money($b['total_amount'])]+($b['booking_type']==='community'?['Settlement status'=>label($b['settlement_status'])]:[]))],pagination($data)),['booking_id','facility_name','start_datetime','status','total_amount']);
     echo '</div>';
@@ -355,8 +340,8 @@ function adminCustomers(): void
     echo '<p class="muted">Deactivation blocks sign-in. Customers with ongoing or upcoming reservations must remain active.</p>';
     $records=rows("SELECT user_id,full_name,email,phone,status,(SELECT COUNT(*) FROM bookings b WHERE b.user_id=u.user_id) bookings FROM users u WHERE role='customer'");
     $allRecords=$records;
-    $records=recordFilters($records,['full_name','email'],['full_name'=>'Name','bookings'=>'Bookings','status'=>'Status'],['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]]);
     stateMetrics($allRecords);
+    $records=recordFilters($records,['full_name','email'],['full_name'=>'Name','bookings'=>'Bookings','status'=>'Status'],['status'=>['Status',['active'=>'Active','inactive'=>'Inactive']]]);
     $data=[];
     foreach (pagination($records) as $u) {
         $active=$u['status']==='active';
