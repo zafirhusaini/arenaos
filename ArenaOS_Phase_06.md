@@ -6,15 +6,15 @@ Status: IN PROGRESS — release not approved. Audit-first; no application or dat
 Record git rev-parse HEAD, PHP/MySQL versions, schema/migration 004 status, MYT connection and event zones, and test environment. Follow README and docs/phase-5/README.md for installation. Use a disposable private instance, synthetic accounts and data, and an isolated scheduler. Back up and rehearse restoration before any write tests. Never import the fresh snapshot over existing data or replay migrations 001–003 on the December snapshot. Do not invoke settlement on production for testing. Preserve eight entities and simulated payments.
 
 ## Initial source findings (2026-12-25)
-- P06-01 High, confirmed source mismatch: bin/check-rules.php expects a community booking four days ahead to be rejected, while includes/booking.php permits up to seven days. The fixture also lacks a format; a rejection for a different reason does not prove the advance-window rule. Replace with isolated boundary tests in Phase 07.
-- P06-02 High, review required: bin/check-integrity.php compares active participant fees plus legacy recovery fees to net ledger contributions. Validate its semantics against migration 004 shared-price settlement and historical records; do not interpret results as definitive until reconciled.
+- P06-01 High, confirmed source mismatch: bin/check-rules.php expects a community booking four days ahead to be rejected, while includes/booking.php permits up to seven days. The fixture also lacks a format; a rejection for a different reason does not prove the advance-window rule. Corrected upper-limit rejection fixture and expected error; acceptance boundaries still require isolated integration tests.
+- P06-02 High, review required: bin/check-integrity.php compares active participant fees plus legacy recovery fees to net ledger contributions. Source review confirms migration 004 updates participant_fee to retained amount and its paid-spots view retains the legacy recovery adjustment. Preserve this historical-compatible check; independent reconciliation remains pending.
 - P06-03 Medium, confirmed documentation drift: AGENTS.md describes legacy recovery; README and Phase 05 guide supersede it. Reconcile documentation with approved shared-price rules.
 - P06-04 High, release gate: verify current report KPI/chart/CSV/print agreement against independent SQL totals, including refunds, empty periods and date boundaries. Not a confirmed runtime defect.
 - P06-05 High, release gate: concurrency, scheduler and authorization tests not yet executed.
 - P06-06 Medium, release gate: verify responsive layouts, keyboard focus, pagination and print output in a browser.
 
 ## Test register
-All cases below NOT RUN. Record actual result, evidence path, environment, tester, date, defect ID and retest status. Never mark source inspection as a runtime pass.
+Cases remain pending unless supported by the evidence below. Record actual result, evidence path, environment, tester, date, defect ID and retest status. Never mark source inspection as a runtime pass.
 
 | ID | Scenario | Expected |
 |---|---|---|
@@ -73,3 +73,6 @@ Zero unresolved critical/high defects; all critical workflows pass; medium/low f
 
 ## Evidence status
 Initial source inspection only: AGENTS.md, README.md, docs/phase-5/README.md, includes/booking.php, includes/admin.php, includes/reports.php, bin/check-rules.php, bin/check-integrity.php. No local database, browser, CLI, concurrency or UAT execution in this review. Full SQL routine and repository audit remains pending.
+
+## Local evidence and approved test maintenance (25 Dec 2026)
+User supplied terminal evidence: PHP 8.3.33, MySQL 8.4.3, all listed PHP files lint clean, JS syntax check silent, PDO MySQL available, 14 rule checks OK (old suite), 10 integrity checks OK with zero violations. MySQL scheduler ON; three current events enabled and legacy recovery disabled, all +08:00. Local baseline 714282f after documentation pull; earlier lint at 92e357e (application unchanged). Customer UI smoke test failed on retired Facilities navigation (P06-07, low, test maintenance); user confirmed intentional removal. Test now targets Play and checks retired link absence. Quote operation fixture now binds owner. Scheduler checker validates consistent event mode; CLI execution remains separate. Retest all modified scripts locally. No runtime pass claimed for revised tests. Independent ledger, event execution, full boundary, security and browser testing remain pending.
