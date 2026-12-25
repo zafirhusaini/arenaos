@@ -655,3 +655,44 @@ html.sport-dialog-open {overflow:hidden;scrollbar-gutter:stable}
 .schedule-slot-section .schedule-times input:checked+span {background:#e4f4cb;border-color:var(--forest);box-shadow:inset 0 0 0 1px var(--forest)}
 @media(max-width:600px){.schedule-slot-section .schedule-times {grid-template-columns:repeat(3,minmax(0,1fr))}.schedule-slot-legend {gap:8px}}
 @media(max-width:320px){.schedule-slot-section .schedule-times {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Shared customer refinement: compact hierarchy, consistent controls and purpose-led widths. */
+:root {--radius:12px;--gap:clamp(14px,1.6vw,22px)}
+main.container {padding-top:clamp(20px,2.5vw,36px)}
+.page-heading {margin-bottom:20px}
+.page-heading h1 {font-size:clamp(1.65rem,3vw,2.4rem);line-height:1.16;margin-bottom:8px}
+.page-heading .eyebrow {letter-spacing:.08em;margin-bottom:6px}
+.page-heading p:last-child {font-size:.95rem;line-height:1.5}
+.panel {border-radius:var(--radius);box-shadow:none}
+.btn {border-radius:8px;min-height:44px;font-weight:650}
+.block {margin-top:clamp(24px,3vw,36px)}
+.section-head h2 {font-size:clamp(1.25rem,2vw,1.65rem)}
+.wizard {max-width:920px}
+.wizard:has(.schedule-form),.wizard:has(.court-offer) {max-width:1040px}
+.checkout-wizard {max-width:1100px}
+.checkout-layout {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.checkout-layout>.panel {margin:0;padding:clamp(16px,2vw,24px)}
+.checkout-payment .checkout-total {background:#edf4e6;border:1px solid #d4e2ce;border-radius:10px;padding:18px}
+.checkout-payment .price {font-size:2.25rem;margin:6px 0;color:var(--forest)}
+.checkout-payment .consent {font-size:.9rem;line-height:1.5}
+.checkout-payment .btn {width:100%}
+.checkout-review dl,.game-price-summary {gap:8px;font-size:.9rem;margin:0}
+.court-offer {padding:18px;display:grid;gap:8px}
+.court-offer h2,.court-offer p {margin:0}
+.court-meta,.court-single-note {color:var(--muted);font-size:.9rem}
+.court-offer .offer-bottom {border-top:1px solid var(--rule);padding-top:12px;margin-top:4px}
+.game-card .game-card-body {padding:18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.game-card .game-card-body p,.game-card .game-card-body h3 {margin:0}
+.game-card .game-card-body>.btn {margin-top:auto}
+.game-card-progress,.game-card-price {padding:10px 0;border-top:1px solid var(--rule)}
+.game-card progress {height:8px;margin:4px 0 8px}
+.game-card-deadline {font-size:.8rem;color:var(--muted)}
+.facility-card>.sport-photo {max-height:145px;object-fit:cover}
+.booking-summary,.notification-card {padding:16px 20px;gap:12px}
+.booking-summary h2,.notification-card p {margin-bottom:6px}
+.auth {max-width:460px}
+.auth>.panel,.narrow {padding:clamp(20px,3vw,32px)}
+.auth .btn {width:100%}
+.help-layout {gap:16px}
+.empty {border:1px dashed #aebfb2;background:#f7faf6;padding:20px;border-radius:10px}
+@media(max-width:760px){.checkout-layout {grid-template-columns:1fr;gap:12px}.checkout-payment .price {font-size:1.9rem}.court-offer .offer-bottom .btn {width:100%}.page-heading h1 {font-size:1.75rem}}
