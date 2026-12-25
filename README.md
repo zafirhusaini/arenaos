@@ -44,7 +44,7 @@ Before adding credentials, confirm that visiting `http://localhost/arenaos/inclu
 
    Enter your local MySQL password when prompted (press Enter if your own local installation uses an empty root password).
 
-The SQL includes the sanitized starting schema and the shared-game, seven-day community booking and hourly scheduling updates (004–006) in order. **Import it only once; no additional migrations are required.** It seeds five sports, nine game formats and thirteen facilities. It does not contain customer accounts, administrator passwords, bookings, participants, payment records or notifications.
+The SQL includes the sanitized starting schema and the shared-game, seven-day community booking and hourly scheduling updates (004–006) in order. **Import it only once; no additional migrations are required.** It seeds five sports, nine game formats and thirteen facilities. It includes three localhost assessment accounts listed below, with hashed passwords. It does not contain existing customer data, bookings, participants, payment records or notifications.
 
 If a fresh import fails, investigate the error and start again with a new empty database. Never drop or overwrite a database that contains real records. Existing installations must be backed up and upgraded separately; see the [development branch](https://github.com/zafirhusaini/arenaos/tree/dev/phase-4-professional-refinement) for historical migrations and upgrade notes.
 
@@ -89,13 +89,23 @@ This affects the entire MySQL instance. On a shared server, ask the administrato
 
 Open **http://localhost/arenaos/** in your browser. Register through the public interface to create a customer account.
 
-To create the first administrator, open Laragon Terminal in the project folder and run:
+The fresh SQL import includes these active assessment accounts:
+
+| Name | Role | Email | Password |
+|---|---|---|---|
+| ArenaOS Administrator | Administrator | admin@arenaos.com | 12345678 |
+| Adam Hakim | Customer | user1@arenaos.com | 12345678 |
+| Aiman Faris | Customer | user2@arenaos.com | 12345678 |
+
+**Localhost only:** these public passwords are intentionally weak. Change them before any shared or hosted deployment. The seeded administrator is an exception to the 12-character account creation policy; new administrator passwords must still meet that policy.
+
+To create an additional administrator, open Laragon Terminal in the project folder and run:
 
 ```bat
 php bin/create-account.php admin operator@example.com "ArenaOS Operator"
 ```
 
-Replace the email and name with your own. Enter a new password (at least 12 characters) when prompted. The password may be visible while typing in the terminal. There is no default administrator password. Sign in using the account you created. Customers use the normal public registration flow (minimum eight characters).
+Replace the email and name with your own. Enter a new password (at least 12 characters) when prompted. The password may be visible while typing in the terminal. Sign in using the account you created. Customers use the normal public registration flow (minimum eight characters).
 
 ## 7. Verify the installation
 
