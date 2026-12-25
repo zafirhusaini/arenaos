@@ -715,3 +715,25 @@ main.container {padding-top:clamp(20px,2.5vw,36px)}
 .notification-actions form {margin:0}
 .notification-actions .btn {font-size:.82rem;min-height:40px;padding:8px 12px;white-space:nowrap}
 @media(max-width:700px){.notification-row {grid-template-columns:36px minmax(0,1fr);gap:10px;padding:14px}.notification-symbol {width:36px;height:36px;align-self:start}.notification-actions {grid-column:2}.notification-actions .btn {min-height:44px;white-space:normal}.notification-meta {gap:6px}}
+
+/* Join game: focused two-column reservation layout. */
+.join-wizard {max-width:1060px;margin-inline:auto}
+.join-layout {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.join-layout>.panel {margin:0;padding:22px;min-width:0}
+.join-layout h2 {font-size:1.2rem;margin:0 0 16px}
+.join-layout h3 {font-size:1rem;margin:0 0 10px}
+.join-facts {display:grid;gap:10px;font-size:.9rem;color:var(--muted)}
+.join-facts span {display:flex;align-items:center;gap:8px}
+.join-facts svg,.join-policy svg {width:18px;height:18px;flex:none}
+.join-progress {border-top:1px solid var(--rule);margin-top:18px;padding-top:18px}
+.join-progress progress {width:100%;height:10px;accent-color:#31543f;display:block;margin:0 0 10px}
+.join-progress p {font-size:.9rem;margin:6px 0}
+.join-policy {display:flex;gap:10px;background:#f0f5ed;border-radius:8px;padding:12px;margin-top:18px;font-size:.85rem;line-height:1.5}
+.join-policy p {margin:4px 0 0;color:var(--muted)}
+.join-layout .game-price-summary {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:#f0f5ed;padding:14px;border-radius:9px;margin:0 0 16px}
+.join-layout .game-price-summary dd {margin:0;text-align:right;font-weight:700}
+.join-layout .game-price-summary dd:first-of-type {font-size:1.3rem;color:#193c2a}
+.join-layout .join-form {gap:12px;border-top:1px solid var(--rule);padding-top:14px}
+.join-layout .join-form p {margin:0;font-size:.85rem}
+.join-layout .join-form .btn {width:100%}
+@media(max-width:760px){.join-layout {grid-template-columns:minmax(0,1fr);gap:12px}.join-layout>.panel {padding:16px}}
