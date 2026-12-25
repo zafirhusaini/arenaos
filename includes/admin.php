@@ -58,15 +58,25 @@ function queryLink(string $text,array $args,string $page=''): string
 }
 function pagination(array $records): array
 {
+    $perPage=20;
     $total=count($records);
-    $pages=max(1,(int)ceil($total/12));
+    $pages=max(1,(int)ceil($total/$perPage));
     $n=min($pages,positive($_GET['p']??1));
-    $args=$_GET; unset($args['page'],$args['p']);
-    echo '<nav class="pager" aria-label="Results pages"><span>'.e($total).' records · Page '.$n.' of '.$pages.'</span>';
-    if ($n>1) echo queryLink('Previous',$args+['p'=>$n-1]);
-    if ($n<$pages) echo queryLink('Next',$args+['p'=>$n+1]);
+    $args=$_GET; unset($args['page'],$args['p'],$args['export']);
+    $first=$total?($n-1)*$perPage+1:0;
+    $last=min($n*$perPage,$total);
+    echo '<nav class="pager admin-list-pager" aria-label="Results pages"><span class="pager-summary">Showing '.$first.'–'.$last.' of '.$total.' records</span>';
+    if ($pages>1) {
+        echo '<div class="pager-controls">';
+        if ($n>1) echo queryLink('Previous',$args+['p'=>$n-1]);
+        else echo '<span class="pager-disabled" aria-disabled="true">Previous</span>';
+        echo '<span class="pager-current">Page '.$n.' of '.$pages.'</span>';
+        if ($n<$pages) echo queryLink('Next',$args+['p'=>$n+1]);
+        else echo '<span class="pager-disabled" aria-disabled="true">Next</span>';
+        echo '</div>';
+    }
     echo '</nav>';
-    return array_slice($records,($n-1)*12,12);
+    return array_slice($records,($n-1)*$perPage,$perPage);
 }
 function recordFilters(array $records,array $search,array $sort,array $filters=[],string $defaultDirection='asc',array $preserve=[]): array
 {
