@@ -50,10 +50,28 @@ $adminHtml=ob_get_clean();
 check(str_contains($adminHtml,'id="admin-navigation"'), 'Admin sidebar missing');
 check(!str_contains($adminHtml,'footer-grid'), 'Customer footer leaked into admin workspace');
 
-ob_start();
-bookingProgress(3,false);
-$progress=ob_get_clean();
-check(str_contains($progress,'aria-current="step"'), 'Booking progress not announced');
-check(str_contains($progress,'Time'), 'Booking progress label missing');
+$labels=['Sport','Schedule','Court','Review & Pay'];
+foreach ([false,true] as $community) {
+    foreach ($labels as $index=>$label) {
+        ob_start();
+        bookingProgress($index+1,$community);
+        $progress=ob_get_clean();
+        $dom=new DOMDocument();
+        check($dom->loadHTML('<!doctype html><html><body>'.$progress.'</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING), 'Booking progress markup invalid');
+        $xpath=new DOMXPath($dom);
+        $nav=$xpath->query('//nav[@class="booking-progress"]');
+        check($nav->length===1, 'Booking progress navigation missing');
+        check($nav->item(0)->getAttribute('aria-label')===($community?'Create a game':'Book a court').' progress', 'Booking progress accessible name incorrect');
+        $steps=$xpath->query('//nav[@class="booking-progress"]/ol/li');
+        check($steps->length===4, 'Booking progress step count incorrect');
+        foreach ($labels as $position=>$expected) {
+            $step=$steps->item($position);
+            check($xpath->evaluate('string(./span[last()])',$step)===$expected, "Booking progress label incorrect: $expected");
+            $state=$position===$index?'current':($position<$index?'complete':'upcoming');
+            check($step->getAttribute('class')==='step-'.$state, "Booking progress state incorrect: $expected");
+            check($step->getAttribute('aria-current')===($position===$index?'step':''), "Booking progress announcement incorrect: $expected");
+        }
+    }
+}
 
 echo "PASS: customer routes, renderer entry points, public/admin separation and progress semantics\n";
