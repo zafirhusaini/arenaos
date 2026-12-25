@@ -3025,9 +3025,3 @@ CREATE PROCEDURE `sp_create_booking` (IN `p_user_id` INT, IN `p_facility_id` INT
 END$$
 DELIMITER ;
 -- ===== END database/migrations/006_hourly_scheduling.sql =====
-
--- Localhost assessment accounts only. Change passwords before any shared deployment.
-INSERT INTO users (full_name,email,password_hash,role,status) VALUES
-('ArenaOS Administrator','admin@arenaos.com','$2y$12$dcUauZ/yoXXlvHBFgYyaveHkUcSDURX.AzzOujeZRaSfHN1.Ezth2','admin','active'),
-('Adam Hakim','user1@arenaos.com','$2y$12$1MyCNssA/0aQJkkelKASUuFXyXV4NYtKBbY6vvwxZxx6HMl8GDbM6','customer','active'),
-('Aiman Faris','user2@arenaos.com','$2y$12$ARFgJvNgWy1eRbwIg8CwCuaOdnBgYBgS3myjcnH4CJ6L64g/xzKSu','customer','active');
