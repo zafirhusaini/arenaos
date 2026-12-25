@@ -25,7 +25,7 @@ function sportTiles(string $route,array $args=[],bool $home=false): void
     if (!$options) { emptyState('No courts are open for booking right now. Please check again later.'); return; }
     echo '<div class="sports">';
     foreach ($options as $sport) {
-        echo '<a class="sport-link" href="'.e(url($route,$args+['sport'=>$sport['sport_id']])).'">'.sportImage($sport['sport_name']).
+        echo '<a class="sport-link" href="'.e(url($route,$args+['sport'=>$sport['sport_id']])).'">'.($home?homeSportImage($sport['sport_name']):sportImage($sport['sport_name'])).
             '<span><span>'.e($sport['sport_name']).'<small>From '.($home?homeHourlyRate($sport['rate']):money($sport['rate'])).'/hr</small></span>'.icon('arrow-up-right').'</span></a>';
     }
     echo '</div>';
@@ -48,16 +48,30 @@ function homeFacilityImage(array $facility): string
     return '<div class="home-court-placeholder" aria-hidden="true">'.icon('map-pin').'</div>';
 }
 
+function homeSportImage(string $sport): string
+{
+    $photos=[
+        'badminton'=>'photo-1626224583764-f87db24ac4ea',
+        'futsal'=>'photo-1574629810360-7efbbe195018',
+        
+        'basketball'=>'photo-1546519638-68e109498ffc',
+        'tennis'=>'photo-1595435934249-5df7ed86e1c0',
+    ];
+    $key=strtolower($sport);
+    if (!isset($photos[$key])) return sportImage($sport);
+    return '<img class="sport-photo home-online-photo" loading="lazy" referrerpolicy="no-referrer" src="https://images.unsplash.com/'.e($photos[$key]).'?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="">';
+}
+
 function home(?array $user): void
 {
     ?><div class="arena-home"><section class="court-hero">
-        <img src="<?=e(asset('images/court.jpg'))?>" alt="" fetchpriority="high">
+        <img src="https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&amp;fit=crop&amp;w=1600&amp;q=85" alt="" fetchpriority="high" referrerpolicy="no-referrer">
         <div class="hero-content">
-            <h1>More time playing.<br><span>Less time planning.</span></h1>
-            <p>Book a court, join a game or create your own.</p>
+            <p class="eyebrow">Book smarter. Play together.</p><h1>Your next game<br><span>starts here.</span></h1>
+            <p>Reserve a court for your group or find other players to share a game with.</p>
             <div class="hero-actions">
-                <a class="btn btn-lime" href="<?=e(url('play'))?>">Start playing <?=icon('arrow-right')?></a>
-                <a class="btn btn-hero-outline" href="<?=e(url('facilities'))?>">Explore facilities</a>
+                <a class="btn btn-lime" href="<?=e(url('book',['type'=>'private']))?>">Book a court <?=icon('arrow-right')?></a>
+                <a class="btn btn-hero-outline" href="<?=e(url('community'))?>">Find a game</a>
             </div>
         </div>
     </section><?php
@@ -66,23 +80,8 @@ function home(?array $user): void
         linkTo('booking','View booking','btn btn-ink',['id'=>$next['booking_id']]); echo '</section>';
     }
     echo '<section class="block"><div class="section-head"><div><h2>Explore sports</h2></div>';
-    echo '</div>'; sportTiles('play',[],true); echo '</section>';
-    echo '<section class="block"><div class="section-head"><div><h2>Featured courts</h2></div>';
-    linkTo('facilities','View all courts'); echo '</div>';
-    $featured=rows("SELECT f.facility_id,f.facility_name,f.sport_id,f.max_capacity,f.off_peak_rate,f.peak_rate,s.sport_name
-        FROM facilities f JOIN sports s USING(sport_id)
-        WHERE f.status='active' AND s.status='active'
-        ORDER BY f.facility_id LIMIT 3");
-    if (!$featured) emptyState('No facilities are available to browse right now.');
-    else {
-        echo '<div class="tiles">';
-        foreach ($featured as $f) {
-            echo '<article class="panel feature-facility">'.homeFacilityImage($f).'<div class="feature-facility-body"><p class="eyebrow">'.e($f['sport_name']).'</p><h3>'.e($f['facility_name']).'</h3><p>Up to '.e($f['max_capacity']).' players · From '.homeHourlyRate(min($f['off_peak_rate'],$f['peak_rate'])).'/hr</p>';
-            linkTo('facility','View facility details','back-link',['id'=>$f['facility_id']]);echo '</div></article>';
-        }
-        echo '</div>';
-    }
-    echo '</section><section class="block"><div class="section-head"><div><h2>Games looking for players</h2></div>';
+    echo '</div>'; sportTiles('book',['type'=>'private'],true); echo '</section>';
+    echo '<section class="block"><div class="section-head"><div><h2>Games looking for players</h2></div>';
     linkTo('community','Browse all games'); echo '</div>'; gameList(openGames([],3)); echo '</section>';
     ?><section class="block how"><div class="section-head"><div><h2>How ArenaOS works</h2></div></div><div class="steps-grid">
         <article><span class="step-number">01</span><?=icon('search')?><h3>Choose how to play</h3><p>Book a court for your group, find an open game or create your own.</p></article>
