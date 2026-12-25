@@ -815,3 +815,14 @@ main.container {padding-top:clamp(20px,2.5vw,36px)}
 .community-market .game-price-summary dd:first-of-type {font-size:1.1rem;color:#193c2a}
 .community-market .game-card-body>.btn {margin-top:auto;min-height:44px}
 @media(max-width:650px){.community-market .tiles,.community-market .tiles:has(>.game-card:nth-child(2):last-child) {grid-template-columns:minmax(0,1fr)}.community-market .community-filters {padding:12px}.community-market .game-date-filter {width:100%}.community-market .game-date-filter .field {max-width:none;flex:1 1 100%}}
+
+/* Sport-first facility directory */
+.discipline-market {max-width:1320px;margin-inline:auto}
+.discipline-market .discipline-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.discipline-market .discipline-card {margin:0}
+.discipline-market .discipline-card>.sport-photo {width:100%;max-height:180px;aspect-ratio:16/10;object-fit:cover}
+.discipline-market .discipline-card .facility-card-body {display:flex;flex-direction:column;gap:8px;padding:16px;flex:1}
+.discipline-market .discipline-card h3,.discipline-market .discipline-card p {margin:0}
+.discipline-market .discipline-card .btn {margin-top:auto;width:100%}
+.discipline-market .tiles {grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.discipline-market .discover-filters {padding:14px;gap:12px}
