@@ -1083,3 +1083,19 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .portal .table :is(th,td) {display:table-cell;padding:9px 10px}
 .admin-page .portal .table td::before {display:none;content:none}
 }
+
+/* Consistent centered administrative table presentation. */
+@media screen {
+.admin-page .portal .table-responsive {margin-inline:auto}
+.admin-page .portal .table :is(th,td),
+.admin-page .portal .danger-records .table :is(th,td),
+.admin-page .portal .table td[data-label] {text-align:center;vertical-align:middle}
+.admin-page .portal .table th .column-sort {justify-content:center}
+.admin-page .portal .table td[data-label="Actions"] {text-align:center}
+.admin-page .portal .table td[data-label="Actions"] .record-actions {margin-inline:auto}
+.admin-page .portal .table td small {text-align:center}
+.admin-page .portal .table :is(th,td) {padding:10px 12px}
+}
+@media screen and (max-width:767px) {
+.admin-page .portal .table :is(th,td) {padding:9px 10px}
+}
