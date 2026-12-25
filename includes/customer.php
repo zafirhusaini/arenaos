@@ -106,8 +106,9 @@ function paymentList(array $payments): void
     foreach ($payments as $p) {
         echo '<div class="ledger-row"><div><strong>'.e(label($p['transaction_type'])).' · '.money($p['amount']).'</strong><small>'.e(when($p['payment_date'])).' MYT · #'.e($p['booking_id']).'</small>';
         echo '<small class="transaction-reference">'.e($p['transaction_reference']).'</small>';
-        linkTo('receipt','View receipt','btn btn-outline-secondary',['id'=>$p['payment_id']]);
-        echo '</div>'.badge($p['payment_status']).'</div>';
+        echo '</div><div class="ledger-actions">'.badge($p['payment_status']);
+        linkTo('receipt','View receipt','btn btn-lime',['id'=>$p['payment_id']]);
+        echo '</div></div>';
     }
     echo '</section>';
 }
