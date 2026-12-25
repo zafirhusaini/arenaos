@@ -17,7 +17,7 @@ function credentials(string $action): never
         if ($password!==($_POST['confirm_password']??'')) fieldError('confirm_password','Passwords must match.');
         $name=trim((string)($_POST['name']??''));
         if ($name==='' || preg_match_all('/./us',$name)>100) fieldError('name','Enter your full name (up to 100 characters).');
-        if (preg_match_all('/./us',$password)<8 || strlen($password)>72) fieldError('password','Use at least 8 characters and a shorter password if it exceeds the supported length.');
+        if ($error=passwordPolicyError($password,'customer')) fieldError('password',$error);
         try {
             rows("INSERT INTO users(full_name,email,password_hash,role,status) VALUES(?,?,?,'customer','active')",[$name,$email,password_hash($password,PASSWORD_DEFAULT)]);
         } catch (PDOException $ex) {
@@ -52,7 +52,7 @@ function authPage(bool $register): void
     if ($register) field('Full name','name','text',$_POST['name']??'',true,['autocomplete'=>'name']);
     field('Email address','email','email',$_POST['email']??'',true,['autocomplete'=>'username']);
     if ($register) {
-        field('Password (minimum 8 characters)','password','password','',true,['autocomplete'=>'new-password','minlength'=>8]);
+        field('Password (minimum 8 characters)','password','password','',true,['autocomplete'=>'new-password','minlength'=>passwordMinimum('customer')]);
         field('Confirm password','confirm_password','password');
         echo '<small>Use at least 8 characters and choose a unique password.</small>';
     } else field('Password','password','password');
