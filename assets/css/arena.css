@@ -896,3 +896,36 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
     .admin-page .admin-nav-title {border:0;margin:0;padding:0 0 .6rem}
     .admin-page.sidebar-closed .portal > .side {width:72px}
 }
+
+/* Administrative shell: header in normal flow, independently scrolling workspace. */
+@media screen {
+.admin-page {height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.admin-page > .top {position:relative;inset:auto;flex:0 0 auto;z-index:1030}
+.admin-page .portal,.admin-page.sidebar-closed .portal,.admin-page:not(.sidebar-closed) .portal {position:relative;display:grid;grid-template-columns:var(--admin-sidebar-width) minmax(0,1fr);gap:0;padding:0;margin:0;max-width:none;width:100%;min-height:0;flex:1 1 0;overflow:hidden;transition:grid-template-columns .2s ease}
+.admin-page .portal > .side,.admin-page:has(.shell-toggle-close:not([hidden])) .portal > .side:not([hidden]) {position:relative;inset:auto;width:100%;height:100%;min-height:0;max-height:none;margin:0;border-radius:0;padding:10px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;box-shadow:none;z-index:1020}
+.admin-page .admin-nav {display:flex;flex-direction:column;flex:1;gap:4px;min-height:min-content}
+.admin-page .admin-nav-title {display:flex;justify-content:flex-end;padding:0;margin:0 0 6px;border:0}
+.admin-page .shell-toggle-close {width:40px;height:40px;min-height:40px;border:0;border-radius:8px}
+.admin-page .admin-nav a {display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;font-size:.9rem;font-weight:600;line-height:1.3;border-radius:8px;white-space:nowrap}
+.admin-page .admin-nav a svg {width:20px;height:20px;flex:0 0 20px}
+.admin-page .admin-nav a.selected {box-shadow:none;background:var(--lime);color:var(--forest)}
+.admin-page .admin-nav a:focus-visible,.admin-page .shell-toggle:focus-visible {outline:2px solid var(--lime);outline-offset:2px}
+.admin-page .admin-nav .danger-nav {margin-top:auto;padding:12px;border-top:1px solid #52645a;border-radius:8px;color:#ffc3c3}
+.admin-page .portal > main,.admin-page .portal:has(.overview-dashboard)>main {width:100%;max-width:none;min-width:0;min-height:0;overflow:auto;margin:0;padding:24px clamp(16px,2.5vw,40px) 32px;box-sizing:border-box}
+.admin-page .portal > main > * {max-width:1440px;margin-inline:auto}
+.admin-page .overview-dashboard {min-height:0;grid-template-rows:auto}
+.admin-page.sidebar-closed {--admin-sidebar-width:72px}
+.admin-page.sidebar-closed .admin-nav-title {justify-content:center}
+.admin-page.sidebar-closed .admin-nav a {justify-content:center;padding-inline:0}
+.admin-page.sidebar-closed .admin-nav .danger-nav {margin-top:auto;padding-inline:0}
+}
+@media screen and (max-width:991px) {
+.admin-page {--admin-sidebar-width:64px}
+.admin-page.sidebar-closed {--admin-sidebar-width:64px}
+.admin-page .portal,.admin-page:not(.sidebar-closed) .portal {grid-template-columns:64px minmax(0,1fr)}
+.admin-page .portal > .side,.admin-page:has(.shell-toggle-close:not([hidden])) .portal > .side:not([hidden]) {padding:8px;width:64px}
+.admin-page:not(.sidebar-closed) .portal > .side,.admin-page:not(.sidebar-closed):has(.shell-toggle-close:not([hidden])) .portal > .side:not([hidden]) {position:absolute;inset:0 auto 0 0;width:min(260px,85vw);box-shadow:0 0 0 100vmax #101c1766}
+.admin-page .portal > main,.admin-page .portal:has(.overview-dashboard)>main {padding:16px 12px 24px}
+.admin-page .admin-nav {flex-wrap:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.admin-page .portal {transition:none!important}}
