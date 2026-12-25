@@ -468,3 +468,30 @@ p,li {max-width:76ch}
   .tiles {grid-template-columns:minmax(0,1fr)}
   .top>.container,main.container,.footer>.container {padding-inline:16px}
 }
+
+/* Help Centre: readable FAQ column and contextual support links. */
+.help-centre {max-width:1240px;margin:0 auto 48px}
+.help-intro {background:#eaf1e8;border-radius:20px;padding:clamp(24px,4vw,48px);margin-bottom:24px}
+.help-intro h1 {font-size:clamp(2rem,3.5vw,3.25rem);letter-spacing:-.04em;margin-bottom:12px}
+.help-intro p:last-child {margin:0;color:var(--muted);max-width:65ch}
+.help-layout {display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:24px;align-items:start}
+.help-faq {padding:clamp(18px,2.5vw,30px)}
+.help-faq h2 {margin:0 0 18px;font-size:1.35rem}
+.help-faq details {border:0;border-top:1px solid var(--rule);padding:0;margin:0}
+.help-faq summary {list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:14px 0;cursor:pointer;font-weight:650}
+.help-faq summary::-webkit-details-marker {display:none}
+.help-faq summary::marker {content:""}
+.help-faq summary svg {width:19px;height:19px;flex-shrink:0;color:var(--accent)}
+.help-faq details[open] summary svg {transform:rotate(180deg)}
+.help-faq details[open] summary {color:#075f43}
+.help-faq details p {margin:0 0 18px;max-width:68ch;line-height:1.65;color:var(--muted)}
+.help-sidebar {display:grid;gap:16px;min-width:0}
+.help-sidebar .panel {margin:0;padding:24px}
+.help-sidebar .panel>svg {width:26px;height:26px;margin-bottom:12px;color:var(--accent)}
+.help-sidebar h2 {margin-bottom:10px}
+.help-sidebar .btn {width:100%;white-space:normal}
+.help-sidebar .help-play {background:#101c17;color:#fff;border-color:#101c17}
+.help-sidebar .help-play>svg {color:#c6f65b}
+.help-sidebar .help-play h2,.help-sidebar .help-play p {color:#fff}
+@media(max-width:850px){.help-layout {grid-template-columns:minmax(0,1fr)}.help-sidebar {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.help-sidebar {grid-template-columns:minmax(0,1fr)}.help-intro {border-radius:14px}.help-layout {gap:16px}}
