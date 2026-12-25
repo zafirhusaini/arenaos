@@ -22,8 +22,11 @@ function checkoutPage(int $uid): void
     }
     $q=quotes()[$key]??null;
     if (($q['version']??0)!==5 || $q['owner']!==$uid || !in_array($q['type'],['create','join'],true)) {
-        heading('Checkout','Your price has expired','Check My Bookings before choosing a new time or game.');
-        linkTo('my-bookings','My Bookings','back-link');linkTo('play','Return to Play','btn btn-ink');
+        echo '<section class="panel stack">';
+        heading('Checkout','Your booking session has expired','Your selection is no longer held. Check My Bookings to see whether your booking was completed, or return to Play to choose again.');
+        echo '<div class="d-flex flex-wrap gap-3 align-items-center">';
+        linkTo('play','Return to Play','btn btn-ink');linkTo('my-bookings','My Bookings','btn btn-outline-secondary');
+        echo '</div></section>';
         echo '</div>';return;
     }
     $joining=$q['type']==='join';
@@ -43,8 +46,10 @@ function checkoutPage(int $uid): void
             'settlement_deadline'=>(new DateTimeImmutable($q['start']))->modify('-90 minutes')->format('Y-m-d H:i:s')];
     }
     if (!$valid) {
-        heading('Checkout','This offer has changed','Check My Bookings or go back to choose an available court or game.');
-        linkTo('my-bookings','My Bookings','btn btn-ink'); echo '</div>';return;
+        echo '<section class="panel stack">';
+        heading('Checkout','Your selection has changed','The price or availability may have changed. Choose an available court or game to continue.');
+        echo '<div class="d-flex flex-wrap gap-3 align-items-center">';
+        linkTo('play','Return to Play','btn btn-ink');linkTo('my-bookings','My Bookings','btn btn-outline-secondary'); echo '</div></section>'; echo '</div>';return;
     }
     $shared=$joining || $q['booking_type']==='community';
     $due=$joining?$q['fee']:$q['share'];
