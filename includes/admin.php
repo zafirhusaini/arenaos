@@ -71,9 +71,8 @@ function pagination(array $records): array
 function recordFilters(array $records,array $search,array $sort,array $filters=[],string $defaultDirection='asc',array $preserve=[]): array
 {
     $booking=($_GET['page']??'')==='admin-bookings';
-    $payment=($_GET['page']??'')==='admin-payments';
-    if (!$payment) {
-    echo '<form method="get" class="panel filter-grid admin-filter-toolbar"'.($booking?' id="booking-filters"':'').'>';
+    echo '<form method="get" class="panel filter-grid admin-filter-toolbar"'.($booking?' id="booking-filters"':'').'>'; 
+    hidden('page',$_GET['page']??'admin');
     $filterTitle=match($_GET['page']??'admin') {
         'admin-bookings'=>'Booking filters','admin-facilities'=>'Facility filters','admin-sports'=>'Sport filters',
         'admin-formats'=>'Game format filters','admin-customers'=>'Customer filters','admin-payments'=>'Payment record filters',
@@ -89,12 +88,11 @@ function recordFilters(array $records,array $search,array $sort,array $filters=[
             echo '</select></label>';
         } else selectField($title,$column,[''=>'All']+$options,$_GET[$column]??'');
     }
-    }
     $q=trim((string)($_GET['q']??''));
     $order=$_GET['order']??array_key_first($sort);
     if (!isset($sort[$order]) || !in_array($_GET['direction']??$defaultDirection,['asc','desc'],true)) throw new DomainException('Choose a valid sort order.');
     $dir=($_GET['direction']??$defaultDirection)==='desc'?'desc':'asc';
-    if (!$payment) { hidden('order',$order); hidden('direction',$dir); adminFilterActions($_GET['page']??'admin',$preserve); echo '</form>'; }
+    hidden('order',$order); hidden('direction',$dir); adminFilterActions($_GET['page']??'admin',$preserve); echo '</form>';
     $_GET['order']=$order; $_GET['direction']=$dir;
     $result=array_filter($records,static function($r) use($filters,$search,$q){
         foreach ($filters as $column=>$unused) if (($_GET[$column]??'')!=='' && (string)$r[$column]!==$_GET[$column]) return false;
@@ -112,7 +110,7 @@ function rowActions(string $label,string $content): string
 {
     static $number=0;
     $id='admin-actions-'.(++$number);
-    return '<button type="button" class="btn booking-view-btn admin-actions-btn" data-dialog="'.e($id).'" aria-label="'.e('Actions for '.$label).'">'.icon('more-horizontal').' Actions</button><dialog class="chart-values-dialog admin-actions-dialog" id="'.e($id).'" aria-labelledby="'.e($id.'-title').'"><div class="chart-values-heading"><h2 id="'.e($id.'-title').'">'.e($label).'</h2><form method="dialog"><button class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="action-list">'.$content.'</div></dialog>';
+    return '<button type="button" class="btn booking-view-btn admin-actions-btn" aria-haspopup="dialog" data-dialog="'.e($id).'" aria-label="'.e('Actions for '.$label).'">'.icon('more-horizontal').' Actions</button><dialog class="chart-values-dialog admin-actions-dialog" id="'.e($id).'" aria-labelledby="'.e($id.'-title').'"><div class="chart-values-heading"><h2 id="'.e($id.'-title').'">'.e($label).'</h2><form method="dialog"><button class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="action-list">'.$content.'</div></dialog>';
 }
 
 function actionForm(string $action,array $args,string $text): string
@@ -130,7 +128,7 @@ function adminViewRecord(string $title,array $fields,string $actions=''): string
 {
     static $number=0;
     $id='admin-record-view-'.(++$number);
-    $html='<button type="button" class="btn booking-view-btn" data-dialog="'.e($id).'" aria-label="'.e('View '.$title).'">'.icon('eye').' View</button><dialog class="chart-values-dialog admin-record-dialog" id="'.e($id).'" aria-labelledby="'.e($id.'-title').'"><div class="chart-values-heading"><h2 id="'.e($id.'-title').'">'.e($title).'</h2><form method="dialog"><button class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><dl>';
+    $html='<button type="button" class="btn booking-view-btn" aria-haspopup="dialog" data-dialog="'.e($id).'" aria-label="'.e('View '.$title).'">'.icon('eye').' View</button><dialog class="chart-values-dialog admin-record-dialog" id="'.e($id).'" aria-labelledby="'.e($id.'-title').'"><div class="chart-values-heading"><h2 id="'.e($id.'-title').'">'.e($title).'</h2><form method="dialog"><button class="btn chart-values-close" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><dl>';
     foreach ($fields as $label=>$value) {
         $status=in_array(strtolower($label),['status','booking status','payment status','recovery status'],true);
         $key=str_replace(' ','_',strtolower((string)$value));
@@ -320,7 +318,7 @@ function adminBookings(): void
     }
     $data=rows("SELECT d.*,b.settlement_status,b.facility_id,b.user_id,f.sport_id FROM vw_booking_details d JOIN bookings b USING(booking_id) JOIN facilities f ON f.facility_id=b.facility_id");
     $counts=array_count_values(array_column($data,'status'));
-    $summary=['Total'=>count($data),'Confirmed'=>$counts['confirmed']??0,'Completed'=>$counts['completed']??0,'Cancelled'=>$counts['cancelled']??0];
+    $summary=['Total'=>count($data),'Confirmed'=>$counts['confirmed']??0,'Forming'=>$counts['forming']??0,'Completed'=>$counts['completed']??0,'Cancelled'=>$counts['cancelled']??0];
     $preserve=[];
     foreach (['customer'=>'user_id','facility'=>'facility_id'] as $key=>$column) if (isset($_GET[$key])) {
         $preserve[$key]=positive($_GET[$key]);
