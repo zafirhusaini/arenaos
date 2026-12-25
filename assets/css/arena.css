@@ -929,3 +929,35 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .admin-nav {flex-wrap:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.admin-page .portal {transition:none!important}}
+
+/* Shared data-first administrative components. */
+.admin-page .admin-list-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-block:12px}
+.admin-page .admin-list-heading h2 {font-size:1.125rem;margin:0}
+.admin-page .admin-record-summary {display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:10px 14px;margin-block:12px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.admin-page .admin-record-summary>div {display:flex;align-items:baseline;gap:8px}
+.admin-page .admin-record-summary dt,.admin-page .admin-financial-summary dt {font-size:.8rem;color:var(--muted);font-weight:500}
+.admin-page .admin-record-summary dd {font-weight:700;font-variant-numeric:tabular-nums;margin:0}
+.admin-page .admin-financial-summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-block:16px}
+.admin-page .admin-financial-summary>div {background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.admin-page .admin-financial-summary dd {font-size:clamp(1rem,1.6vw,1.5rem);font-weight:700;margin:8px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.admin-page .admin-filter-toolbar,.admin-page .danger-filters {padding:12px;gap:10px;margin-block:12px}
+.admin-page .admin-filter-toolbar .admin-filter-heading {margin:0}
+.admin-page .admin-filter-toolbar :is(input,select),.admin-page .danger-filters :is(input,select) {min-height:40px;border-radius:8px}
+.admin-page .table-responsive.panel {padding:0;max-width:100%;overflow-x:auto}
+.admin-page .table-responsive .table {margin:0}
+.admin-page .table th {font-size:.78rem;font-weight:650;white-space:nowrap;color:var(--forest)}
+.admin-page .table td {font-size:.875rem;vertical-align:middle}
+.admin-page .table td small {display:block;color:var(--muted);margin-top:3px}
+.admin-page .column-sort {display:inline-flex;align-items:center;gap:6px;color:inherit}
+.admin-page .column-sort svg {width:14px;height:14px}
+.admin-page th[aria-sort] .column-sort {color:#245c39}
+.admin-page .pager {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block:12px;font-size:.85rem}
+.admin-page .pager span {margin-right:auto;color:var(--muted)}
+.admin-page .pager a {padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.admin-page .empty {padding:24px 16px;text-align:center}
+.admin-page .admin-tabs {gap:6px;flex-wrap:wrap;margin-block:12px}
+.admin-page dialog {max-width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border-radius:12px}
+.admin-page :is(a,button,input,select,summary):focus-visible {outline:2px solid #39734b;outline-offset:2px}
+.admin-page .side :is(a,button):focus-visible {outline-color:var(--lime)}
+.admin-page [aria-busy=true] {cursor:progress}
+@media(max-width:760px){.admin-page .admin-financial-summary {grid-template-columns:repeat(2,minmax(0,1fr))}.admin-page .admin-record-summary {gap:8px 16px}.admin-page .admin-list-heading {align-items:flex-start}}
