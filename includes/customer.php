@@ -85,25 +85,28 @@ function bookingList(int $uid): void
 function bookingDetail(int $id,int $uid): void
 {
     $b=customerBooking($id,$uid);
-    linkTo('my-bookings','My Bookings','back-link');
+    echo '<div class="customer-booking-detail">';
+    linkTo('my-bookings','Back to My Bookings','back-link');
     heading('Booking #'.$id,$b['facility_name'],$b['sport_name'].' · '.label($b['booking_type']));
-    echo '<div class="split booking-detail"><section class="panel"><h2>Booking overview</h2>';
+    echo '<div class="split booking-detail"><section class="panel booking-overview"><h2>Booking overview</h2>';
     bookingOutcome($b);
     if (canCancel($b)) {
-        echo '<p>Cancel before '.e(cutoff($b['start_datetime'])).' for a refund.</p>';
+        echo '<div class="booking-management"><h3>Manage booking</h3><p>Cancel before '.e(cutoff($b['start_datetime'])).' for a refund.</p>';
         cancellationReview($b,$uid);
+        echo '</div>';
     } elseif (in_array($b['status'],['confirmed','forming'],true)) echo '<p>Cancellation is closed for this booking.</p>';
     echo '</section>';
     paymentList(rows('SELECT * FROM payments WHERE booking_id=? AND user_id=? ORDER BY payment_id DESC',[$id,$uid]));
-    echo '</div>';
+    echo '</div></div>';
 }
 function paymentList(array $payments): void
 {
-    echo '<section class="panel payment-history"><h2>Payments and refunds</h2><p class="muted">Transactions are simulated. Select a reference to view a receipt.</p>';
+    echo '<section class="panel payment-history"><h2>Payments and refunds</h2><p class="muted">View your payment and refund records. Transactions are simulated.</p>';
     if (!$payments) emptyState('No transactions yet.');
     foreach ($payments as $p) {
         echo '<div class="ledger-row"><div><strong>'.e(label($p['transaction_type'])).' · '.money($p['amount']).'</strong><small>'.e(when($p['payment_date'])).' MYT · #'.e($p['booking_id']).'</small>';
-        linkTo('receipt',$p['transaction_reference'],'back-link',['id'=>$p['payment_id']]);
+        echo '<small class="transaction-reference">'.e($p['transaction_reference']).'</small>';
+        linkTo('receipt','View receipt','btn btn-outline-secondary',['id'=>$p['payment_id']]);
         echo '</div>'.badge($p['payment_status']).'</div>';
     }
     echo '</section>';
