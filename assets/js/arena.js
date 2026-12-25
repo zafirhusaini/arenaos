@@ -501,12 +501,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('canvas[data-overview-chart]').forEach(canvas => {
         const {labels,series,unit,type} = JSON.parse(canvas.dataset.overviewChart);
         const donut = type==='doughnut', horizontal=type==='horizontal', line=type==='line';
-        const format = v => unit==='RM'?money.format(v):number.format(v);
+        const format = v => unit==='RM'?money.format(v):number.format(v)+(unit==='%'?'%':unit==='hours'?' h':'');
         const colors=['#24583b','#2563b5'];
         const display=labels.map(v=>/^\d{4}-\d{2}$/.test(v)?new Intl.DateTimeFormat('en-MY',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(v+'-01T00:00:00Z')):v);
         const datasets=Object.entries(series).map(([label,data],i)=>({
             label,data,borderColor:donut?'#fff':colors[i%2],
-            backgroundColor:donut?labels.map(v=>status[v]||'#71837a'):unit==='RM'?data.map(v=>v<0?'#b34d50':'#39734e'):colors[i%2],
+            backgroundColor:donut?labels.map(v=>status[v]||['#24583b','#2563b5','#638f36','#b96c24','#7862a3','#147d78','#687780'][labels.indexOf(v)%7]):unit==='RM'?data.map(v=>v<0?'#b34d50':'#39734e'):colors[i%2],
             borderWidth:donut?2:line?2:0,borderDash:line&&i===1?[6,3]:[],pointStyle:i===1?'rectRot':'circle',
             pointRadius:line?3:0,pointHoverRadius:5,tension:0,borderRadius:line||donut?0:4
         }));
@@ -516,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
             responsive:true,maintainAspectRatio:false,indexAxis:horizontal?'y':'x',animation:matchMedia('(prefers-reduced-motion: reduce)').matches?false:{},
             interaction:{mode:line?'index':'nearest',intersect:false},
             scales:donut?{}:horizontal?{x:axis,y:category}:{x:category,y:axis},
-            plugins:{legend:{display:donut||line,position:'bottom',labels:{usePointStyle:true,boxWidth:9,font:{size:11},color:'#294637'}},
+            plugins:{legend:{display:donut||line||datasets.length>1,position:'bottom',labels:{usePointStyle:true,boxWidth:9,font:{size:11},color:'#294637'}},
                 tooltip:{callbacks:{label:item=>{
                     const total=donut?item.dataset.data.reduce((a,b)=>a+Number(b),0):0;
                     return (donut?item.label:item.dataset.label)+': '+format(item.raw)+(total?' ('+number.format(Math.round(1000*item.raw/total)/10)+'%)':'');
