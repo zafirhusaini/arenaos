@@ -2,8 +2,8 @@
 function adminPage(string $page): void
 {
     $title=label(str_replace('admin-','',$page));
-    $titles=['admin'=>'Overview','admin-danger'=>'Danger Zone','admin-bookings'=>'Booking','admin-facilities'=>'Facility','admin-customers'=>'Customer','admin-payments'=>'Payment','admin-formats'=>'Game Formats'];
-    $descriptions=['admin'=>'Bookings, collections and system status.','admin-facilities'=>'Manage court availability, rates and operating hours.','admin-sports'=>'Manage sports offered at the centre.','admin-formats'=>'Configure player requirements by sport.','admin-bookings'=>'Review reservations and their participants.','admin-customers'=>'Manage customer accounts and booking history.','admin-payments'=>'Review simulated transactions and settlement.','admin-reports'=>'Generate, print and export operational reports.'];
+    $titles=['admin'=>'Overview','admin-danger'=>'Danger Zone','admin-bookings'=>'Bookings','admin-facilities'=>'Facilities','admin-customers'=>'Customers','admin-payments'=>'Payments','admin-formats'=>'Game Formats'];
+    $descriptions=['admin'=>'Monitor upcoming bookings, community games and operational activity.','admin-facilities'=>'Manage court availability, rates and operating hours.','admin-sports'=>'Manage sports offered at the centre.','admin-formats'=>'Configure player requirements by sport.','admin-bookings'=>'Review reservations and their participants.','admin-customers'=>'Manage customer accounts and booking history.','admin-payments'=>'Review simulated transactions and settlement.','admin-reports'=>'Generate, print and export operational reports.'];
     heading('ADMINISTRATOR',$titles[$page]??$title,$descriptions[$page]??'');
     if (in_array($page,['admin-facilities','admin-sports','admin-formats'],true)) {
         echo '<nav class="admin-tabs facility-tabs" aria-label="Facility management">';
