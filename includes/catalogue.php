@@ -153,7 +153,7 @@ function priceRange(array $s): void
         echo '<p>Fixed size · <strong>'.money($s['upfront_price_per_player']).' per spot</strong> now. All spots must be filled.</p>';
         return;
     }
-    echo '<p>Pay <strong>'.money($s['upfront_price_per_player']).' per spot</strong> now.<br>Final price per spot if the game goes ahead: '.money($s['estimated_price_per_player']).' – '.money($s['upfront_price_per_player']).'.</p>';
+    echo '<dl class="game-price-summary"><dt>Pay now / spot</dt><dd>'.money($s['upfront_price_per_player']).'</dd><dt>Final price / spot</dt><dd>'.money($s['estimated_price_per_player']).' – '.money($s['upfront_price_per_player']).'</dd></dl>';
 }
 
 function gameList(array $games): void
@@ -164,14 +164,14 @@ function gameList(array $games): void
     }
     echo '<div class="tiles">';
     foreach ($games as $s) {
-        echo '<article class="panel game-card">'.sportImage($s['sport_name']).'<div class="game-card-body">'
+        echo '<article class="panel game-card"><div class="game-card-body">'
             .'<p class="eyebrow">'.e($s['sport_name']).'</p><h3>'.e($s['format_name']).'</h3>'
             .'<p class="game-card-when">'.icon('map-pin').' '.e($s['facility_name']).'</p>'
             .'<p class="game-card-when">'.icon('calendar-days').' '.e(when($s['start_datetime'])).'–'.e(when($s['end_datetime'],'H:i')).' MYT</p>';
         echo '<div class="game-card-progress">';gameProgress($s);echo '</div>';
         echo '<div class="game-card-price">';priceRange($s);echo '</div>';
         echo '<p class="game-card-deadline">'.icon('clock').' Join before '.e(joinDeadline($s)).'</p>';
-        linkTo('join','View game and join','btn btn-ink',['id'=>$s['booking_id']]+array_intersect_key($_GET,['sport'=>1,'date'=>1]));
+        linkTo('join','View game and join','btn btn-lime',['id'=>$s['booking_id']]+array_intersect_key($_GET,['sport'=>1,'date'=>1]));
         echo '</div></article>';
     }
     echo '</div>';
