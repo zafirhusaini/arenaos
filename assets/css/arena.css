@@ -961,3 +961,49 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .side :is(a,button):focus-visible {outline-color:var(--lime)}
 .admin-page [aria-busy=true] {cursor:progress}
 @media(max-width:760px){.admin-page .admin-financial-summary {grid-template-columns:repeat(2,minmax(0,1fr))}.admin-page .admin-record-summary {gap:8px 16px}.admin-page .admin-list-heading {align-items:flex-start}}
+
+/* Administrative detail, form and reporting presentation. */
+.admin-page .workspace-path {display:flex;align-items:center;gap:6px;font-size:.8rem;margin-bottom:12px;color:var(--muted)}
+.admin-page .workspace-path svg {width:14px;height:14px}
+.admin-page .page-heading {margin:0 auto 20px}
+.admin-page .page-heading .eyebrow {font-size:.7rem;letter-spacing:.08em;margin-bottom:4px}
+.admin-page .page-heading .muted {margin-bottom:0}
+.admin-page .account-display-name {display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap}
+.admin-page .booking-detail {display:grid;gap:16px}
+.admin-page .booking-detail-header,.admin-page .booking-detail-heading,.admin-page .report-result-header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-page .booking-detail-header h2,.admin-page .booking-detail-heading h2,.admin-page .report-result-header h2 {font-size:1.25rem;margin:0 0 6px}
+.admin-page .booking-detail-panel {padding:18px}
+.admin-page .booking-detail-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:16px;margin:12px 0 0}
+.admin-page .booking-detail-grid dt,.admin-page .admin-record-field dt {font-size:.8rem;color:var(--muted);font-weight:500}
+.admin-page .booking-detail-grid dd,.admin-page .admin-record-field dd {margin:4px 0 0;font-weight:600;overflow-wrap:anywhere}
+.admin-page .booking-detail-note {font-size:.8rem;margin:12px 0 0}
+.admin-page .booking-detail-history h2,.admin-page .account-section h2 {font-size:1.125rem}
+.admin-page .account-section h2 svg {width:20px;height:20px}
+.admin-page .account-edit {padding:20px}
+.admin-page .account-section .muted {font-size:.875rem;margin:0}
+.admin-page .account-fields .field {margin:0}
+.admin-page .report-result-header {margin-block:18px 8px}
+.admin-page .report-context {font-size:.8rem;color:var(--muted);margin:4px 0}
+.admin-page .report-kpis {gap:12px;margin-block:16px}
+.admin-page .report-kpis>div {padding:14px;text-align:left;min-width:0}
+.admin-page .report-kpis strong {display:block;text-align:left;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.admin-page .chart-values-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
+.admin-page .chart-values-heading h2 {font-size:1.125rem;margin:0;overflow-wrap:anywhere}
+.admin-page .chart-values-body {padding:16px}
+.admin-page .admin-record-field {padding:10px 0;border-bottom:1px solid var(--line)}
+.admin-page .admin-record-field:last-child {border:0}
+.admin-page .action-list {display:grid;gap:8px;padding:12px}
+.admin-page .action-list :is(a,button) {min-height:44px}
+.admin-page dialog[id^="master-"] {width:min(620px,calc(100vw - 24px));padding:20px}
+.admin-page dialog[id^="master-"] .stack {display:grid;gap:12px}
+.admin-page dialog[id^="master-"] .stack>strong {font-size:.875rem;padding-top:10px;border-top:1px solid var(--line)}
+.admin-page dialog[id^="master-"] h2 {font-size:1.25rem}
+.admin-page .danger-unlock {max-width:480px;padding:24px;margin-inline:auto}
+.admin-page .danger-unlock h2 {font-size:1.25rem}
+.admin-page .danger-security {gap:12px;flex-wrap:wrap}
+.admin-page .danger-notice {font-size:.875rem;line-height:1.5}
+.admin-page .operational-grid .table-responsive.panel {border:0;border-radius:0}
+.admin-page .operational-grid .section-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.admin-page .overview-bottom {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){.admin-page .account-display-name {max-width:110px}.admin-page .booking-detail-panel,.admin-page .account-edit {padding:14px}.admin-page .report-export {flex-wrap:wrap}.admin-page .report-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print {.admin-page {height:auto;overflow:visible;display:block}.admin-page .portal,.admin-page .portal>main {display:block;height:auto;overflow:visible;max-width:none;padding:0}.admin-page .portal>.side,.admin-page>.top,.admin-page .workspace-path {display:none!important}}
