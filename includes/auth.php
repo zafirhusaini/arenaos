@@ -10,7 +10,7 @@ function credentials(string $action): never
 {
     $email = strtolower(trim((string)($_POST['email']??'')));
     $password = (string)($_POST['password']??'');
-    if (strlen($password)>72 && $action==='login') throw new DomainException('Unable to sign in. Check your email and password or contact the centre.');
+    if (strlen($password)>72 && $action==='login') throw new DomainException('We could not sign you in. Check your email and password, then try again.');
     if (!filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>150) fieldError('email','Enter a valid email address.');
     if (($_SESSION['login_retry']??0)>time()) throw new DomainException('Please wait a few seconds, then try again.');
     if ($action==='register') {
@@ -28,7 +28,7 @@ function credentials(string $action): never
     $user=row("SELECT user_id,password_hash,role,status FROM users WHERE email=?",[$email]);
     if (!$user || !password_verify($password,$user['password_hash']) || $user['status']!=='active') {
         $_SESSION['login_retry']=time()+3;
-        fieldError('password','Unable to sign in. Check your email and password or contact the centre.');
+        fieldError('password','We could not sign you in. Check your email and password, then try again.');
     }
     $next=$_SESSION['after_login']??null;
     // Carry only the selected guest quote across the session boundary.
@@ -43,11 +43,12 @@ function credentials(string $action): never
     if ($next && $user['role']==='customer') go($next[0],$next[1]);
     go($user['role']==='admin'?'admin':'');
 }
-function authPage(bool $register): void
+function authPage(bool $register, ?string $error=null): void
 {
     echo '<div class="auth"><div class="panel">';
     heading('WELCOME TO ARENAOS',$register?'Create your account':'Welcome back',$register?'Create an account to book courts and join community games.':'Sign in to continue your booking or manage your games.');
     if (isset($_SESSION['after_login'][1]['quote'])) echo '<p class="notice" role="status">Your court or game is ready for review after you sign in. No payment has been made.</p>';
+    if ($error && empty($GLOBALS['fieldErrors'])) echo '<p class="alert alert-warning" role="alert">'.e($error).'</p>';
     formOpen($register?'register':'login','stack');
     if ($register) field('Full name','name','text',$_POST['name']??'',true,['autocomplete'=>'name']);
     field('Email address','email','email',$_POST['email']??'',true,['autocomplete'=>'username']);
