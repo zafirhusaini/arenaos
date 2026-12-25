@@ -413,3 +413,25 @@ p,li {max-width:76ch}
 @media (max-width:991px) {
     .navbar-collapse .nav-links a:focus-visible {outline-offset:0}
 }
+
+
+/* Homepage refinement: keep shared customer components unchanged. */
+.arena-home .court-hero h1 {font-size:clamp(2.2rem,4.6vw,4.15rem);margin-bottom:16px}
+.arena-home .court-hero p {margin-bottom:22px}
+.arena-home .block {margin-top:clamp(30px,3.5vw,48px)}
+.arena-home .section-head {align-items:center}
+.arena-home .sport-link:hover {transform:none}
+.arena-home .home-court-placeholder {aspect-ratio:1.72;display:grid;place-items:center;background:#e7ece6;color:#53675b}
+.arena-home .home-court-placeholder svg {width:40px;height:40px}
+.arena-home .feature-facility-body {padding:18px 20px}
+.arena-home .feature-facility-body .back-link {min-height:44px;display:inline-flex;align-items:center}
+.arena-home a:focus-visible {outline:3px solid #52751c;outline-offset:3px}
+.arena-home .court-hero a:focus-visible {outline-color:var(--lime)}
+@media (min-width:992px) {
+    .arena-home .sports {grid-template-columns:repeat(5,minmax(0,1fr))}
+    .arena-home .court-hero img {width:68%}
+    .arena-home .court-hero:before {background:linear-gradient(90deg,#101c17 28%,rgb(16 28 23 / .97) 36%,rgb(16 28 23 / .75) 50%,rgb(16 28 23 / .08) 78%,transparent 100%)}
+}
+@media (max-width:767px) {
+    .arena-home .court-hero h1 {font-size:clamp(1.9rem,6.5vw,2.8rem)}
+}
