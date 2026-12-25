@@ -115,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const match = form.elements.confirm_password;
         if (match) {
             form.addEventListener('input', () => {
-                match.setCustomValidity(match.value && match.value !== form.elements.password.value ? 'Passwords must match.' : '');
+                match.setCustomValidity(match.value && match.value !== (form.elements.new_password || form.elements.password).value ? 'Passwords must match.' : '');
             });
         }
         const validate = field => {
