@@ -34,7 +34,7 @@ function cancellationReview(array $b,int $uid): void
 {
     $private=$b['booking_type']==='private';
     $count=$private?1:(int)$b['spots'];
-    echo '<details id="withdraw"'.(isset($_GET['cancel'])?' open':'').'><summary>'.($private?'Cancel booking':'Leave game or withdraw spots').'</summary>';
+    echo '<details id="withdraw"'.(isset($_GET['cancel'])?' open':'').'><summary class="btn btn-outline-secondary withdraw-toggle">'.($private?'Cancel booking':'Leave game or withdraw spots').'</summary>';
     echo '<form method="get" action="#withdraw" class="stack">';
     hidden('id',$b['booking_id']); hidden('cancel',1);
     if (!$private && $count>1) field('Spots to withdraw (up to '.$count.')','spots','number',$_GET['spots']??$count,true,['max'=>$count]);
