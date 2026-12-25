@@ -1007,3 +1007,20 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .overview-bottom {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:760px){.admin-page .account-display-name {max-width:110px}.admin-page .booking-detail-panel,.admin-page .account-edit {padding:14px}.admin-page .report-export {flex-wrap:wrap}.admin-page .report-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print {.admin-page {height:auto;overflow:visible;display:block}.admin-page .portal,.admin-page .portal>main {display:block;height:auto;overflow:visible;max-width:none;padding:0}.admin-page .portal>.side,.admin-page>.top,.admin-page .workspace-path {display:none!important}}
+
+/* Shared compact account settings */
+.account-settings.account-compact {width:100%;max-width:760px;margin-inline:auto;display:grid;gap:16px}
+.account-compact .account-summary {display:flex;align-items:center;gap:16px;padding:20px;min-width:0}
+.account-compact .account-avatar {display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:#e7efdf;color:#101c17}
+.account-compact .account-avatar svg {width:26px;height:26px}
+.account-compact h2 {font-size:1.15rem;margin:0 0 6px}
+.account-compact h2 svg {width:20px;height:20px;vertical-align:middle}
+.account-compact h3 {font-size:1rem;margin:0 0 6px}
+.account-compact p {margin:0 0 8px;overflow-wrap:anywhere}
+.account-compact .account-role {font-size:.8rem;font-weight:600;color:#506158}
+.account-compact .account-edit {padding:20px}
+.account-compact .account-form {display:grid;gap:12px;margin-top:14px}
+.account-compact .account-form .field {margin:0}
+.account-compact .account-save {display:flex;justify-content:flex-end;margin-top:4px;padding-top:12px;border-top:1px solid #d8e0db}
+.account-compact .account-password-heading {border-top:1px solid #d8e0db;margin-top:20px;padding-top:20px}
+@media(max-width:480px){.account-compact .account-edit,.account-compact .account-summary {padding:14px}.account-compact .account-save .btn {width:100%}}
