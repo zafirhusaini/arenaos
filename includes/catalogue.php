@@ -207,7 +207,9 @@ function catalogue(bool $community): void
 
 function helpCentre(): void
 {
-    echo '<div class="help-centre"><header class="help-intro"><p class="eyebrow">ArenaOS support</p><h1>How can we help?</h1><p>Find answers about booking courts, joining games, payments and refunds.</p></header><div class="help-layout"><section class="panel help-faq" aria-labelledby="help-questions"><h2 id="help-questions">Frequently asked questions</h2>';
+    echo '<div class="help-centre">';
+    heading('HELP','How can we help?','Find answers about booking courts, joining games, payments and refunds.');
+    echo '<div class="help-layout"><section class="panel help-faq" aria-labelledby="help-questions"><h2 id="help-questions">Frequently asked questions</h2>';
     foreach ([
         'How do I reserve a private court?'=>'Choose Play, then Book a court. Choose your sport, day and available time. Review the full rental before paying. Book 15 minutes to 14 days ahead.',
         'How do shared games work?'=>'Choose Create a game 3 hours to 3 days ahead, or Find a game to join one. One spot covers one person. Include yourself and any guests. The limit includes everyone, even players taking turns.',
@@ -216,7 +218,7 @@ function helpCentre(): void
         'Can I cancel?'=>'Open My Bookings and select View booking more than two hours before play. Cancel a private court or withdraw your own spots for a refund. Even the person who created the game can only withdraw their own spots. The game closes if everyone leaves.',
         'Where is my refund?'=>'All payments are simulated. Open My Bookings and view your booking for the transaction history. If a refund is pending or failed, contact the centre with your booking number before retrying.'
     ] as $q=>$a) echo '<details><summary><span>'.e($q).'</span>'.icon('chevron-down').'</summary><p>'.e($a).'</p></details>';
-    echo '</section><aside class="help-sidebar" aria-label="Useful links"><section class="panel">'.icon('book-open').'<h2>Booking policies</h2><p>Check booking windows, cancellation rules and refund conditions.</p>'; linkTo('policies','Read booking policies','btn btn-outline-secondary'); echo '</section><section class="panel help-play">'.icon('calendar-days').'<h2>Ready to play?</h2><p>Reserve a court or find a game to join.</p>'; linkTo('play','Go to Play','btn btn-lime'); echo '</section></aside></div></div>';
+    echo '</section><aside class="help-sidebar" aria-label="Useful links"><section class="panel">'.icon('book-open').'<h2>Booking policies</h2><p>Check booking windows, cancellation rules and refund conditions.</p>'; linkTo('policies','Read booking policies','btn btn-outline-secondary'); echo '</section><section class="panel help-play">'.icon('calendar-days').'<h2>Ready to play?</h2><p>Reserve a court or find a game to join.</p>'; linkTo('play','Go to Play','btn btn-ink'); echo '</section></aside></div></div>';
 }
 
 
