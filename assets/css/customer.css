@@ -764,3 +764,27 @@ main.container {padding-top:clamp(20px,2.5vw,36px)}
 .notification-link [data-unread]:empty {display:none}
 .notification-row.is-unread .notification-state::before {content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#527b36;margin-right:6px;vertical-align:middle}
 @media(max-width:760px){.payment-result-layout {grid-template-columns:1fr}.payment-result {grid-template-columns:44px minmax(0,1fr);padding:16px;gap:12px}.payment-result-icon {width:44px;height:44px}.payment-result-amount {grid-column:1/-1;border-left:0;border-top:1px solid var(--rule);padding:12px 0 0;text-align:left}.payment-result-layout>.panel {padding:16px}}
+
+/* Customer booking details and refund review */
+.customer-booking-detail {max-width:1120px;margin-inline:auto}
+.customer-booking-detail>.back-link {margin:0 0 10px;min-height:44px}
+.customer-booking-detail .page-heading {margin-bottom:18px}
+.customer-booking-detail .booking-detail {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.customer-booking-detail .booking-detail>.panel {margin:0;padding:22px;min-width:0}
+.booking-overview h2,.payment-history h2 {font-size:1.2rem;margin:0 0 14px}
+.booking-overview p {margin:9px 0;font-size:.9rem;line-height:1.55}
+.booking-overview progress {display:block;width:100%;height:10px;accent-color:#31543f;margin:14px 0 8px}
+.booking-management {border-top:1px solid var(--rule);padding-top:16px;margin-top:18px}
+.booking-management h3 {font-size:1rem;margin:0 0 6px}
+#withdraw>.withdraw-toggle {display:inline-flex;align-items:center;justify-content:center;gap:12px;list-style:none;min-height:44px;color:#982e32;border:1px solid #c98e90;background:#fff;padding:10px 14px;border-radius:8px;font-size:.9rem;cursor:pointer}
+#withdraw>.withdraw-toggle::-webkit-details-marker {display:none}
+#withdraw>.withdraw-toggle::after {content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}
+#withdraw[open]>.withdraw-toggle::after {transform:rotate(225deg);margin-top:4px}
+#withdraw>.withdraw-toggle:hover {background:#fff4f4}
+#withdraw>form {margin-top:12px;padding:14px;background:#f7f8f6;border:1px solid var(--rule);border-radius:8px}
+.payment-history>.muted {font-size:.85rem;margin:0 0 12px}
+.payment-history .ledger-row {align-items:flex-start;gap:10px;border:1px solid var(--rule);border-radius:9px;padding:14px;margin-top:10px}
+.payment-history .ledger-row>div {flex:1;min-width:0}
+.payment-history .ledger-row small {color:var(--muted);font-size:.78rem;margin-top:5px;overflow-wrap:anywhere}
+.payment-history .ledger-row .btn {margin-top:10px;font-size:.82rem;min-height:44px}
+@media(max-width:760px){.customer-booking-detail .booking-detail {grid-template-columns:minmax(0,1fr)}.customer-booking-detail .booking-detail>.panel {padding:16px}#withdraw>.withdraw-toggle {width:100%}}
