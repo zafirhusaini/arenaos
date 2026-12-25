@@ -826,3 +826,13 @@ main.container {padding-top:clamp(20px,2.5vw,36px)}
 .discipline-market .discipline-card .btn {margin-top:auto;width:100%}
 .discipline-market .tiles {grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
 .discipline-market .discover-filters {padding:14px;gap:12px}
+
+/* Shared public/customer page heading rhythm; hero and confirmation remain purpose-built. */
+body>main.container, body>main.container:has(.help-centre) {padding-top:clamp(24px,3vw,36px)}
+body>main.container .page-heading {margin:0 0 24px;display:grid;gap:6px;justify-items:start}
+body>main.container .page-heading>.eyebrow {font-size:.75rem;font-weight:750;letter-spacing:.08em;line-height:1.4;margin:0}
+body>main.container .page-heading>h1 {font-size:clamp(1.75rem,2.8vw,2.25rem);line-height:1.18;letter-spacing:-.035em;max-width:none;margin:0;text-wrap:pretty;overflow-wrap:anywhere}
+body>main.container .page-heading>.muted {font-size:.95rem;line-height:1.55;max-width:76ch;margin:0}
+body>main.container .auth .page-heading>h1 {font-size:clamp(1.65rem,2.8vw,2rem)}
+body>main.container .back-link:has(+.page-heading) {margin:0 0 12px;min-height:44px}
+@media(max-width:760px){body>main.container,body>main.container:has(.help-centre){padding-top:20px}body>main.container .page-heading{margin-bottom:18px}body>main.container .page-heading>h1{font-size:1.75rem}}
