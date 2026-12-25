@@ -290,7 +290,8 @@ function facilityDetails(int $id): void
 
 function aboutArena(): void
 {
-    heading('ABOUT ARENAOS','More play, less planning','One simple place to discover sports facilities, reserve courts and play together.');
+    echo '<div class="about-page">';
+    heading('ARENAOS','About Us','One simple place to book courts, discover games and play together.');
     echo '<section class="about-intro"><div><p class="eyebrow">Book smarter. Play together.</p><h2>Made for the way people play</h2><p>Whether you have a full group or are looking for people to join, ArenaOS brings court reservations and community games together in a clear booking experience.</p></div>'
         .'<div class="about-image"><img src="'.e(asset('images/court.jpg')).'" alt="Sports court"></div></section>';
     echo '<section class="block"><div class="section-head"><h2>Three ways to play</h2></div><div class="steps-grid">'
@@ -298,23 +299,25 @@ function aboutArena(): void
         .'<article>'.icon('users').'<h3>Find a Game</h3><p>Join an open game and reserve spots for yourself or guests.</p></article>'
         .'<article>'.icon('circle-plus').'<h3>Create a Game</h3><p>Start a shared booking and let others help fill the places.</p></article>'
         .'</div></section><section class="block"><div class="section-head"><h2>Explore our sports</h2></div>';
-    sportTiles('play');echo '</section><div class="block actions">';linkTo('play','Find your next game','btn btn-ink');linkTo('help','Get help','btn btn-outline-secondary');echo '</div>';
+    sportTiles('play');echo '</section><div class="block actions">';linkTo('play','Find your next game','btn btn-ink');linkTo('help','Get help','btn btn-outline-secondary');echo '</div></div>';
 }
 
 function bookingPolicies(): void
 {
-    heading('IMPORTANT INFORMATION','Booking and refund policies','Clear rules before you commit. All times below are Malaysia time (MYT).');
-    echo '<div class="policy-layout"><section class="panel"><h2>Booking windows</h2><dl>'
+    echo '<div class="policy-page">';
+    linkTo('help','Back to Help Centre','back-link');
+    heading('HELP CENTRE','Booking and refund policies','Know the booking rules, cancellation deadlines and refund terms. All times are MYT.');
+    echo '<div class="policy-layout"><section class="panel"><h2>'.icon('calendar-days').' Booking windows</h2><dl>'
         .'<dt>Private court</dt><dd>15 minutes to 14 days before play</dd>'
         .'<dt>Community creation</dt><dd>3 hours to 7 days before play</dd>'
         .'<dt>Community joining</dt><dd>Until 90 minutes before play, subject to available spots</dd></dl>'
         .'<p>Operating hours, court capacity, game formats and actual prices depend on the selected facility.</p></section>'
-        .'<section class="panel"><h2>Cancellations</h2><p>You can cancel a private booking or withdraw your own community spots more than two hours before play, subject to the booking status. After that, customer cancellation is closed.</p>'
+        .'<section class="panel"><h2>'.icon('calendar-x').' Cancellations</h2><p>You can cancel a private booking or withdraw your own community spots more than two hours before play, subject to the booking status. After that, customer cancellation is closed.</p>'
         .'<p>A community game creator cannot cancel other customers’ reservations. If all participants leave, the game closes.</p></section>'
-        .'<section class="panel"><h2>Community game payments</h2><p>You pay the upfront amount shown at checkout. When joining closes 90 minutes before play, the final cost is shared across paid spots.</p>'
+        .'<section class="panel"><h2>'.icon('users').' Community game payments</h2><p>You pay the upfront amount shown at checkout. When joining closes 90 minutes before play, the final cost is shared across paid spots.</p>'
         .'<p>If enough players have joined, your final share may be lower and the difference is refunded. If the minimum is not met, the game is cancelled and eligible successful payments are refunded in full. You will not be charged extra.</p>'
         .'<p>Fixed-size games must fill all required spots.</p></section>'
-        .'<section class="panel"><h2>Payment records and refunds</h2><p>Payments and refunds in ArenaOS are simulated; no real money is transferred. Each transaction has a reference and a status. A pending or failed refund should not be treated as completed.</p>'
+        .'<section class="panel"><h2>'.icon('receipt').' Payment records and refunds</h2><p>Payments and refunds in ArenaOS are simulated; no real money is transferred. Each transaction has a reference and a status. A pending or failed refund should not be treated as completed.</p>'
         .'<p>Check My Bookings and Payments for the latest record. Contact the sports centre with your booking reference if a transaction needs review.</p></section></div>';
-    echo '<div class="block actions">';linkTo('play','Start a booking','btn btn-ink');linkTo('help','Help Centre','btn btn-outline-secondary');echo '</div>';
+    echo '<div class="block actions">';linkTo('play','Start a booking','btn btn-lime');linkTo('help','Help Centre','btn btn-outline-secondary');echo '</div></div>';
 }
