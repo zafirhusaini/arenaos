@@ -150,15 +150,15 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<main id="content" class="container" tabindex="-1"><p class="notice" id="connection" role="status" hidden></p>';
         return;
     }
-    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title"><span>Navigation</span><button type="button" hidden class="shell-toggle shell-toggle-close" aria-controls="admin-navigation" aria-expanded="true" aria-label="Hide navigation">'.icon('panel-left-close').'</button></div>';
-    $items=['admin'=>['layout-dashboard','Overview'],'admin-bookings'=>['calendar','Booking'],'admin-facilities'=>['map-pin','Facility'],'admin-customers'=>['users','Customer'],'admin-payments'=>['wallet','Payment'],'admin-reports'=>['chart-column','Reports']];
+    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title"><button type="button" hidden class="shell-toggle shell-toggle-close" aria-controls="admin-navigation" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation">'.icon('panel-left-close').'</button></div>';
+    $items=['admin'=>['layout-dashboard','Overview'],'admin-bookings'=>['calendar','Bookings'],'admin-facilities'=>['map-pin','Facilities'],'admin-customers'=>['users','Customers'],'admin-payments'=>['wallet','Payments'],'admin-reports'=>['chart-column','Reports']];
     $page=$_GET['page']??'admin';
     $section=in_array($page,['admin-sports','admin-formats'],true)?'admin-facilities':$page;
     foreach ($items as $key=>[$symbol,$label]) {
         $selected=$section===$key;
         echo '<a'.($page===$key?' aria-current="page"':($selected?' aria-current="location"':'')).' class="'.($selected?'selected':'').'" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
     }
-    echo '<a class="danger-nav'.($page==='admin-danger'?' selected':'').'"'.($page==='admin-danger'?' aria-current="page"':'').' href="'.e(url('admin-danger')).'">'.icon('lock').' Danger Zone</a>';
+    echo '<a class="danger-nav'.($page==='admin-danger'?' selected':'').'"'.($page==='admin-danger'?' aria-current="page"':'').' href="'.e(url('admin-danger')).'" title="Danger Zone" aria-label="Danger Zone">'.icon('lock').' <span class="admin-nav-label">Danger Zone</span></a>';
     $current=isset($_GET['account']) && $page==='admin'?'Account settings':($items[$page][1]??($page==='admin-danger'?'Danger Zone':($page==='admin-formats'?'Game Formats':label(substr($page,6)))));
     echo '</nav></aside><main id="content" tabindex="-1"><nav class="workspace-path" aria-label="Breadcrumb"><a href="'.e(url('admin')).'">Workspace</a>'.icon('chevron-right').'<span aria-current="page">'.e($current).'</span></nav>';
 }
