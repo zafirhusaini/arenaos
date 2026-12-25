@@ -208,9 +208,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!period) return;
     const sync = () => {
         form.querySelectorAll('[data-overview-period]').forEach(group => {
-            const active = group.dataset.overviewPeriod === period.value;
+            const active = group.dataset.overviewPeriod.split(' ').includes(period.value);
             group.hidden = !active;
-            group.querySelectorAll('input').forEach(input => { input.disabled = !active; input.required = active; });
+            group.querySelectorAll('input,select').forEach(input => { input.disabled = !active; input.required = active; });
         });
     };
     period.addEventListener('change', sync);
