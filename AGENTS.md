@@ -110,7 +110,7 @@ Single sports centre, two roles only. Support badminton, futsal, pickleball, bas
 | Rule | Default |
 |---|---|
 | Private booking advance window | 15 minutes to 14 days |
-| Community creation advance window | 3 hours to 3 days |
+| Community creation advance window | 3 hours to 7 days |
 | Temporary unpaid reservation/spot expiry, if used | 5 minutes |
 | Customer cancellation cutoff | 2 hours before start |
 | Recovery warning and player-search phase | 2 hours before start |
