@@ -22,7 +22,7 @@ function bookingQuote(array $input): array
     $end=bookingTime($date,(string)($input['end']??''));
     $now=new DateTimeImmutable();
     $minimum=$type==='private'?'+15 minutes':'+3 hours';
-    $maximum=$type==='private'?'+14 days':'+3 days';
+    $maximum=$type==='private'?'+14 days':'+7 days';
     if ($start<$now->modify($minimum) || $start>$now->modify($maximum) || $end<=$start) {
         throw new DomainException('Choose a valid same-day interval within the booking window.');
     }
