@@ -869,7 +869,7 @@ CREATE PROCEDURE `sp_create_booking` (IN `p_user_id` INT, IN `p_facility_id` INT
     ELSEIF p_type = 'community' THEN
 
         IF p_start < DATE_ADD(NOW(),INTERVAL 3 HOUR)
-           OR p_start > DATE_ADD(NOW(),INTERVAL 3 DAY) THEN
+           OR p_start > DATE_ADD(NOW(),INTERVAL 7 DAY) THEN
 
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Outside community booking window';
