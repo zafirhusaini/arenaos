@@ -261,70 +261,24 @@ function reportDisplayRow(array $titles,array $record): array
 function overviewDashboard(array $data): void
 {
     $m=$data['metrics'];
-    $states=$data['charts']['Community session outcomes'];
-    $total=array_sum($states);
-    $successRate=$total?number_format(100*$states['successful']/$total,1).'%':'—';
-    $failureRate=$total?number_format(100*$states['failed']/$total,1).'%':'—';
-    echo '<section class="overview-dashboard" aria-label="Overview dashboard">';
-    echo '<header class="overview-header"><div class="overview-filter-heading"><div class="overview-filter-title">'.icon('calendar').'<strong>Dashboard filters</strong></div><p class="overview-filter-range"><span>Reporting period</span> '.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div>';
-    echo '<form method="get" class="overview-period">'; hidden('page','admin');
-    echo '<div class="overview-filter-group overview-filter-dimensions">';
-    selectField('Sport','sport',[''=>'All sports']+array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id'),$_GET['sport']??'');
-    selectField('Facility','facility',[''=>'All facilities']+array_column(rows('SELECT facility_id,facility_name FROM facilities ORDER BY facility_name'),'facility_name','facility_id'),$_GET['facility']??'');
-    $statuses=['pending_payment','forming','at_risk','confirmed','completed','expired','cancelled'];
-    selectField('Booking status','status',[''=>'All statuses']+array_combine($statuses,array_map('label',$statuses)),$_GET['status']??'');
-    echo '</div><div class="overview-filter-group overview-filter-dates">';
-    $period=$_GET['overview_period']??'all';
-    selectField('Period','overview_period',['all'=>'All time','yearly'=>'Yearly'],$period);
-    echo '<div class="overview-period-fields" data-overview-period="yearly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" step="1" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
-    echo '</div>'; adminFilterActions('admin'); echo '</form></header>';
-    echo '<div class="overview-kpis">';
-    $cards=[
-        ['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],
-        ['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],
-        ['wallet','Net simulated collections',money($m['Net simulated RM']),'admin-payments'],
-        ['activity','Community sessions',$m['Community sessions'],'admin-reports'],
-        ['check-circle','Confirmed',$m['Confirmed'],'admin-bookings'],
-        ['calendar-check','Completed',$m['Completed'],'admin-bookings'],
-        ['x-circle','Cancelled',$m['Cancelled'],'admin-bookings'],
-        ['rotate-ccw','Refunds',money($m['Refunds RM']),'admin-payments'],
-    ];
-    foreach ($cards as $i=>[$symbol,$name,$value,$route]) echo '<a class="overview-kpi tone-'.['blue','purple','teal','purple','green','green','red','amber'][$i].'" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
-    echo '</div>';
-    echo '<div class="overview-charts">';
-    $charts=['Bookings by month'=>'Booking trend','Net simulated RM by month'=>'Net collections (RM)','Bookings by sport'=>'Sports popularity','Booking status'=>'Booking status','Booked utilization % (estimate)'=>'Estimated facility utilization (%)','Community session outcomes'=>'Community session outcomes'];
-    foreach ($charts as $key=>$title) {
-        $series=$data['charts'][$key];
-        if ($key==='Community session outcomes') $series=array_filter($series,static fn($value)=>$value>0);
-        $type=str_contains($key,'by month')?'line':($key==='Booking status'?'doughnut':($key==='Community session outcomes'?'pie':'bar'));
-        $options=match($key) {
-            'Bookings by month'=>['color'=>'#3569A8','unit'=>'count','month'=>true],
-            'Net simulated RM by month'=>['color'=>'#148579','unit'=>'RM','month'=>true],
-            'Booking status'=>['semantic'=>true,'unit'=>'count'],
-            'Booked utilization % (estimate)'=>['color'=>'#148579','unit'=>'%','horizontal'=>true],
-            'Community session outcomes'=>['semantic'=>true,'unit'=>'count'],
-            default=>['color'=>'#7862A3','unit'=>'count','horizontal'=>true],
-        };
-        if (!empty($options['month'])) {
-            // Preserve real calendar spacing; missing months have no matching transactions/bookings.
-            $cursor=new DateTimeImmutable(substr($data['range'][0],0,7).'-01');
-            $last=new DateTimeImmutable(substr($data['range'][1],0,7).'-01');
-            if ($cursor->diff($last)->y<10) {
-                $months=[];
-                while ($cursor<=$last) { $month=$cursor->format('Y-m'); $months[$month]=$series[$month]??0; $cursor=$cursor->modify('+1 month'); }
-                $series=$months;
-            } else { ksort($series); $type='bar'; }
-        }
-        if (!empty($options['horizontal'])) arsort($series,SORT_NUMERIC);
-        if (!empty($options['semantic'])) {
-            $options['statusKeys']=array_keys($series);
-            $series=array_combine(array_map('label',array_keys($series)),array_values($series));
-        }
-        chart($title,$series,$type,$options);
+    echo '<section class="overview-dashboard operational-overview" aria-label="Operational overview"><header class="overview-header"><form method="get" class="overview-period">'; hidden('page','admin');
+    selectField('Period','overview_period',['all'=>'All time','yearly'=>'Yearly'],$_GET['overview_period']??'all');
+    echo '<div class="overview-period-fields" data-overview-period="yearly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
+    adminFilterActions('admin'); echo '</form></header><div class="overview-kpis">';
+    foreach ([['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],['wallet','Net simulated collections',money($m['Net simulated RM']),'admin-payments'],['activity','Community sessions',$m['Community sessions'],'admin-bookings']] as [$symbol,$name,$value,$route]) {
+        echo '<a class="overview-kpi" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
     }
-    echo '</div><p class="overview-note muted">Bookings use session dates; collections use transaction dates. Active customers are current accounts, independent of filters. Utilization uses current operating hours. All collections are simulated.</p><div class="overview-bottom"><div class="overview-summary"><span>Gross simulated <strong>'.e(money($m['Gross simulated RM'])).'</strong></span><span>Community success rate <strong>'.e($successRate).'</strong></span><span>Community failure rate <strong>'.e($failureRate).'</strong></span></div>';
-    linkTo('admin-reports','Full reports','btn btn-ink'); echo '</div></section>';
+    echo '</div><p class="muted">Bookings use session dates; collections use transaction dates. Active customers reflect current accounts. All collections are simulated.</p>';
+    $upcoming=rows("SELECT b.booking_id,b.start_datetime,b.booking_type,b.status,f.facility_name FROM bookings b JOIN facilities f ON f.facility_id=b.facility_id WHERE b.start_datetime>=NOW() AND b.status IN ('confirmed','forming','at_risk','pending_payment') ORDER BY b.start_datetime,b.booking_id LIMIT 8");
+    $attention=rows("SELECT b.booking_id,b.start_datetime,b.status,f.facility_name FROM bookings b JOIN facilities f ON f.facility_id=b.facility_id WHERE b.booking_type='community' AND b.status IN ('forming','at_risk') AND b.start_datetime<=DATE_ADD(NOW(),INTERVAL 2 HOUR) ORDER BY b.start_datetime LIMIT 8");
+    echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Next eight reservations · MYT · independent of reporting period</p>';
+    table(['Booking','Facility','Starts','Type','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),e(label($b['booking_type'])),badge($b['status'])],$upcoming));
+    echo '</section><section class="panel"><h2>Community games to monitor</h2><p class="muted">Open games starting within two hours or awaiting settlement.</p>';
+    if (!$attention) emptyState('No community games require attention in this window.');
+    else table(['Booking','Facility','Starts','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),badge($b['status'])],$attention));
+    echo '</section></div><div class="overview-bottom"><p class="muted">Historical trends, facility utilization and financial breakdowns are available in Reports.</p>'; linkTo('admin-reports','View reports','btn btn-lime'); echo '</div></section>';
 }
+
 function exportReport(): never
 {
     $type=reportChoice();
