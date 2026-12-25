@@ -347,16 +347,24 @@ function adminCustomers(): void
     }
     table(['Customer','Initiated bookings','Status','Actions'],$data,['full_name','bookings','status']);
 }
+function shortPaymentReference(string $reference): string
+{
+    return strlen($reference)>22?substr($reference,0,12).'…'.substr($reference,-8):$reference;
+}
+function paymentReferenceDisplay(string $reference): string
+{
+    return '<span class="payment-reference" title="'.e($reference).'">'.e(shortPaymentReference($reference)).'</span>';
+}
 function adminPayments(): void
 {
     $range=dateRange();
     $transactions=rows("SELECT p.*,original.transaction_reference original_reference FROM payments p
         LEFT JOIN payments original ON p.original_payment_id=original.payment_id
         WHERE p.payment_date>=? AND p.payment_date<DATE_ADD(?,INTERVAL 1 DAY) ORDER BY p.payment_id DESC",$range);
-    $ledger=rows("SELECT v.*,b.settlement_status,b.start_datetime<=NOW()+INTERVAL 90 MINUTE due,
+    $ledger=rows("SELECT v.*,b.booking_type,u.full_name customer_name,b.settlement_status,b.start_datetime<=NOW()+INTERVAL 90 MINUTE due,
         (SELECT COALESCE(SUM(participant_fee),0) FROM participants WHERE booking_id=b.booking_id AND status='active') expected,
         EXISTS(SELECT 1 FROM payments WHERE booking_id=b.booking_id AND payment_status='pending') uncertain
-        FROM vw_payment_summary v JOIN bookings b USING(booking_id)
+        FROM vw_payment_summary v JOIN bookings b USING(booking_id) JOIN users u ON u.user_id=b.user_id
         WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY)",$range);
     $gross=$refund=$review=0;
     foreach ($transactions as $r) if ($r['payment_status']==='successful') {
@@ -376,20 +384,21 @@ function adminPayments(): void
     }
     unset($r);
     dateFilter($range);
-    metrics(['Gross simulated'=>money($gross/100),'Refunds'=>money($refund/100),'Net simulated'=>money(($gross-$refund)/100),'Bookings to review'=>$review]);
-    $tabs=['reconciliation'=>'Booking reconciliation','transactions'=>'Transaction history','refunds'=>'Refund history'];
+    metrics(['Total collections'=>money($gross/100),'Total refunds'=>money($refund/100),'Net collections'=>money(($gross-$refund)/100),'Bookings to review'=>$review]);
+    echo '<p class="muted">Financial figures reflect simulated transactions. Collections use payment dates; booking balances use session dates.</p>';
+    $tabs=['reconciliation'=>'Booking payments','transactions'=>'Transactions','refunds'=>'Refunds'];
     $tab=$_GET['tab']??'reconciliation';
     if (!isset($tabs[$tab])) throw new DomainException('Invalid payment section.');
     $period=array_intersect_key($_GET,array_flip(['period','from','to']));
     echo '<nav class="admin-tabs" aria-label="Payment sections">'; foreach ($tabs as $k=>$v) echo '<a'.($k===$tab?' aria-current="page"':'').' href="'.e(url('admin-payments',['tab'=>$k]+$period)).'">'.e($v).'</a>'; echo '</nav><h2>'.e($tabs[$tab]).'</h2>';
     if ($tab==='reconciliation') {
         echo '<p class="muted">Booking start dates determine this list. Balances include all successful movements for each booking.</p>';
-        $list=recordFilters($ledger,['booking_id','booking_status','review'],['booking_id'=>'Booking','booking_status'=>'Status','total_paid'=>'Charges','total_refunded'=>'Refunds','net_payment'=>'Net amount','review'=>'Review'],['review'=>['Reconciliation',['Review'=>'Review','Within expected range'=>'Within expected range']]],'desc',['tab'=>$tab]+$period);
-        table(['Booking','Status','Charges','Refunds','Net','Review','Actions'],array_map(static fn($r)=>[queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),badge($r['booking_status']),money($r['total_paid']),money($r['total_refunded']),money($r['net_payment']),$r['review']==='Review'?'<strong class="text-danger">Review</strong>':e($r['review']),adminViewRecord('Booking #'.$r['booking_id'].' reconciliation',['Booking status'=>label($r['booking_status']),'Charges'=>money($r['total_paid']),'Refunds'=>money($r['total_refunded']),'Net'=>money($r['net_payment']),'Review'=>$r['review']])],pagination($list)),['booking_id','booking_status','total_paid','total_refunded','net_payment','review']);
+        $list=recordFilters($ledger,['booking_id','customer_name','booking_type','booking_status','review'],['booking_id'=>'Booking','booking_status'=>'Status','total_paid'=>'Charges','total_refunded'=>'Refunds','net_payment'=>'Net amount','review'=>'Review'],['review'=>['Reconciliation',['Review'=>'Review','Within expected range'=>'Within expected range']]],'desc',['tab'=>$tab]+$period);
+        table(['Booking','Customer','Type','Status','Booking amount','Net paid','Review','Actions'],array_map(static fn($r)=>[queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),e($r['customer_name']),e(label($r['booking_type'])),badge($r['booking_status']),money($r['total_amount']),money($r['net_payment']),$r['review']==='Review'?'<strong class="text-danger">Review</strong>':e($r['review']),adminViewRecord('Booking #'.$r['booking_id'].' reconciliation',['Booking status'=>label($r['booking_status']),'Charges'=>money($r['total_paid']),'Refunds'=>money($r['total_refunded']),'Net'=>money($r['net_payment']),'Review'=>$r['review']])],pagination($list)),['booking_id',null,null,'booking_status',null,'net_payment','review']);
     } else {
         if ($tab==='refunds') $transactions=array_filter($transactions,static fn($p)=>$p['transaction_type']==='refund');
         $list=recordFilters($transactions,['transaction_reference','original_reference','booking_id','transaction_type'],['payment_date'=>'Date','amount'=>'Amount','booking_id'=>'Booking','transaction_reference'=>'Reference','transaction_type'=>'Type','payment_status'=>'Status'],['payment_status'=>['Status',['successful'=>'Successful','failed'=>'Failed','pending'=>'Pending']]],'desc',['tab'=>$tab]+$period);
-        table(['Reference / original charge','Booking','Date','Type','Amount','Status','Actions'],array_map(static fn($r)=>[e($r['transaction_reference']).($r['original_reference']?'<small>Original '.queryLink($r['original_reference'],['tab'=>'transactions','period'=>'all','q'=>$r['original_reference']]).'</small>':''),queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),e(when($r['payment_date'],'j M Y, H:i')),e(label($r['transaction_type'])),money($r['amount']),badge($r['payment_status']),adminViewRecord('Transaction details',['Reference'=>$r['transaction_reference'],'Original reference'=>$r['original_reference']??'—','Booking'=>'#'.$r['booking_id'],'Date'=>when($r['payment_date'],'j M Y, H:i'),'Type'=>label($r['transaction_type']),'Amount'=>money($r['amount']),'Status'=>label($r['payment_status'])])],pagination($list)),['transaction_reference','booking_id','payment_date','transaction_type','amount','payment_status']);
+        table(['Reference / original payment','Booking','Date','Type','Amount','Status','Actions'],array_map(static fn($r)=>[paymentReferenceDisplay($r['transaction_reference']).($r['original_reference']?'<small>Original '.queryLink(shortPaymentReference($r['original_reference']),['tab'=>'transactions','period'=>'all','q'=>$r['original_reference']]).'</small>':''),queryLink('#'.$r['booking_id'],['id'=>$r['booking_id']],'admin-bookings'),e(when($r['payment_date'],'j M Y, H:i')),e($r['transaction_type']==='initial'?'Booking payment':label($r['transaction_type'])),($r['transaction_type']==='refund'?'−':'').money($r['amount']),badge($r['payment_status']),adminViewRecord('Transaction details',['Reference'=>$r['transaction_reference'],'Original reference'=>$r['original_reference']??'—','Booking'=>'#'.$r['booking_id'],'Date'=>when($r['payment_date'],'j M Y, H:i'),'Type'=>$r['transaction_type']==='initial'?'Booking payment':label($r['transaction_type']),'Amount'=>money($r['amount']),'Status'=>label($r['payment_status'])])],pagination($list)),['transaction_reference','booking_id','payment_date','transaction_type','amount','payment_status']);
     }
 }
 function systemStatus(): void
