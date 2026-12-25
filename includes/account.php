@@ -7,14 +7,16 @@ function accountSettings(array $user): void
         $user['email']=$_POST['email']??$user['email'];
         $user['phone']=$_POST['phone']??$user['phone'];
     }
-    echo '<div class="panel narrow">'; formOpen('profile','stack');
+    echo '<div class="account-settings"><div class="panel account-edit">'; formOpen('profile','account-form');
+    echo '<div class="account-fields"><section class="account-section"><h2>'.icon('user-round').' Personal details</h2><p class="muted">Manage your contact information.</p>';
     field('Full name','name','text',$user['full_name'],true,['autocomplete'=>'name']); field('Email','email','email',$user['email'],true,['autocomplete'=>'email']);
-    field('Phone (optional)','phone','tel',$user['phone'],false,['autocomplete'=>'tel']); echo '<p class="muted">For your security, confirm changes using your current password.</p>'; field('Current password','password','password');
-    field('New password (optional, at least 12 characters)','new_password','password','',false,['minlength'=>12]);
-    cta('Save profile','btn btn-ink'); echo '</form>';
+    field('Phone (optional)','phone','tel',$user['phone'],false,['autocomplete'=>'tel']); echo '</section><section class="account-section"><h2>'.icon('lock-keyhole').' Password and security</h2><p class="muted">Enter your current password to save any changes.</p>'; field('Current password','password','password','',true,['autocomplete'=>'current-password']);
+    field('New password (optional, at least 12 characters)','new_password','password','',false,['minlength'=>12,'autocomplete'=>'new-password']);
+    echo '<p class="muted">Leave the new password blank to keep your existing password.</p></section></div><div class="account-save">';
+    cta('Save changes','btn btn-lime'); echo '</div></form></div>';
     if ($user['role']==='customer') {
-        echo '<form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token());
-        cta('Sign out','btn btn-outline-secondary mt-3'); echo '</form>';
+        echo '<div class="panel account-session"><div><h2>'.icon('log-out').' Sign out</h2><p class="muted">End your current session on this device.</p></div><form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token());
+        cta('Sign out','btn btn-outline-secondary'); echo '</form></div>';
     }
     echo '</div>';
 }
