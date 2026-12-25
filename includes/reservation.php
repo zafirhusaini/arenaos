@@ -3,7 +3,7 @@ function availableTimes(array $courts,string $date,int $duration,bool $shared): 
 {
     $now=new DateTimeImmutable();
     $earliest=$now->modify($shared?'+3 hours':'+15 minutes');
-    $latest=$now->modify($shared?'+3 days':'+14 days');
+    $latest=$now->modify($shared?'+7 days':'+14 days');
     $busy=[];
     foreach (rows("SELECT facility_id,TIME(start_datetime) begins,TIME(end_datetime) ends FROM bookings
         WHERE start_datetime>=? AND start_datetime<DATE_ADD(?,INTERVAL 1 DAY)
@@ -70,6 +70,7 @@ function bookPage(): void
     $step=$_GET['step']??'date';
     $date=$_GET['date']??date('Y-m-d',strtotime('+1 day'));
     bookingTime($date,'00:00');
+    if ($date<date('Y-m-d') || $date>date('Y-m-d',strtotime($shared?'+7 days':'+14 days'))) throw new DomainException('Choose a date within the booking window.');
     $duration=positive($_GET['duration']??60);
     $durations=[30=>'30 minutes',60=>'1 hour',90=>'1 hour 30 minutes',120=>'2 hours',150=>'2 hours 30 minutes',180=>'3 hours'];
     if (!isset($durations[$duration])) throw new DomainException('Choose a listed duration.');
@@ -90,7 +91,7 @@ function bookPage(): void
     $start=$_GET['start']??'';
     if (in_array($step,['date','time','schedule'],true)) {
         bookingProgress(2,$shared);
-        heading($title,'Choose your session',$name.' · '.($shared?'Book 3 hours to 3 days ahead.':'Book 15 minutes to 14 days ahead.'));
+        heading($title,'Choose your session',$name.' · '.($shared?'Book 3 hours to 7 days ahead.':'Book 15 minutes to 14 days ahead.'));
         if ($preferred) { echo '<p>'.e($courts[0]['facility_name']).' · ';linkTo('book','Compare all courts','',array_diff_key($args,['facility'=>1]));echo '</p>'; }
         echo '<form method="get" class="panel stack schedule-form">';
         foreach ($args as $key=>$value) hidden($key,$value);
@@ -100,17 +101,17 @@ function bookPage(): void
                 [$gmin,$glow,$gmax]=gameLimits($courts,$g);
                 echo '<label><input type="radio" name="format" value="'.e($g['format_id']).'"'.($formatId==$g['format_id']?' checked':'').'><span><strong>'.e($g['format_name']).'</strong><small>'.e($gmin).' paid spots needed · Up to '.e($gmax).' players</small></span></label>';
             }
-            echo '</div></fieldset><p class="muted">Your game goes ahead when the minimum number of spots is paid. Refresh times after changing format.</p>';
+            echo '</div></fieldset><p class="muted">Your game goes ahead when the minimum number of spots is paid. </p>';
         }
-        echo '<fieldset><legend>Date</legend><div class="schedule-dates">';
-        for ($i=0;$i<=($shared?3:14);$i++) {
+        echo '<fieldset><legend>Date · MYT</legend><div class="schedule-date-nav"><button type="button" class="btn btn-outline-secondary" data-date-prev aria-label="Previous dates">'.icon('chevron-left').'</button><div class="schedule-dates">';
+        for ($i=0;$i<=($shared?7:14);$i++) {
             $day=date('Y-m-d',strtotime("+$i days"));
             echo '<button type="button" class="btn btn-outline-secondary" data-schedule-date="'.e($day).'" aria-pressed="'.($day===$date?'true':'false').'">'.e(when($day,'D, j M')).'</button>';
         }
-        echo '</div></fieldset><div class="inputs">';
-        field('Calendar','date','date',$date,true,['min'=>date('Y-m-d'),'max'=>date('Y-m-d',strtotime($shared?'+3 days':'+14 days'))]);
+        echo '</div><button type="button" class="btn btn-outline-secondary" data-date-next aria-label="Next dates">'.icon('chevron-right').'</button></div></fieldset><div class="inputs">';
+        hidden('date',$date);
         selectField('Duration','duration',$durations,$duration);echo '</div>';
-        echo '<button type="submit" name="step" value="schedule" class="btn btn-outline-secondary" formnovalidate>Refresh available times</button>';
+        echo '<p class="schedule-status" role="status" aria-live="polite"></p><noscript><button type="submit" name="step" value="schedule" class="btn btn-outline-secondary" formnovalidate>Update schedule</button></noscript>';
         $available=array_filter($courts,fn($c)=>!$shared || $c['max_capacity']>=$min);
         $times=availableTimes($available,$date,$duration,$shared);
         echo '<fieldset><legend>Available times · '.e(when($date,'D, j M')).' · MYT</legend><p class="muted">Prices are the lowest available whole-court rental for this duration.</p><div class="pick schedule-times">';
