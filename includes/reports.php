@@ -40,9 +40,15 @@ function overviewDateRange(): array
             UNION ALL SELECT CURRENT_DATE,CURRENT_DATE) dates");
         return [$bounds['first_day'],$bounds['last_day']];
     }
-    if ($period!=='yearly') throw new DomainException('Unknown overview period.');
+    if (!in_array($period,['yearly','monthly'],true)) throw new DomainException('Unknown overview period.');
     $year=$_GET['overview_year']??date('Y');
     if (!is_string($year) || !preg_match('/^[1-9][0-9]{3}$/D',$year) || $year==='9999') throw new DomainException('Choose a valid year.');
+    if ($period==='monthly') {
+        $month=$_GET['overview_month']??date('m');
+        if (!is_string($month)||!preg_match('/^(0?[1-9]|1[0-2])$/D',$month)) throw new DomainException('Choose a valid month.');
+        $first=sprintf('%s-%02d-01',$year,(int)$month);
+        return [$first,date('Y-m-t',strtotime($first))];
+    }
     return [$year.'-01-01',$year.'-12-31'];
 }
 function dateFilter(array $range, array $reportColumns=[]): void
@@ -201,7 +207,8 @@ function filteredReport(array $data,string $type): array
 function overviewAnalytics(array $range): array
 {
     $yearly=(int)substr($range[1],0,4)-(int)substr($range[0],0,4)>=5;
-    $format=$yearly?'%Y':'%Y-%m';
+    $daily=($_GET['overview_period']??'all')==='monthly';
+    $format=$daily?'%Y-%m-%d':($yearly?'%Y':'%Y-%m');
     $bookingRows=rows("SELECT DATE_FORMAT(b.start_datetime,'$format') period,b.booking_type,b.status,COUNT(*) n
         FROM bookings b WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY)
         GROUP BY period,b.booking_type,b.status ORDER BY period",$range);
@@ -213,12 +220,12 @@ function overviewAnalytics(array $range): array
         FROM payments WHERE payment_status='successful' AND payment_date>=? AND payment_date<DATE_ADD(?,INTERVAL 1 DAY)
         GROUP BY period ORDER BY period",$range);
     $private=$community=$net=$status=$sport=[];
-    $cursor=new DateTimeImmutable($yearly?substr($range[0],0,4).'-01-01':substr($range[0],0,7).'-01');
+    $cursor=new DateTimeImmutable($daily?$range[0]:($yearly?substr($range[0],0,4).'-01-01':substr($range[0],0,7).'-01'));
     $end=new DateTimeImmutable($range[1]);
     while ($cursor<=$end) {
-        $key=$cursor->format($yearly?'Y':'Y-m');
+        $key=$cursor->format($daily?'Y-m-d':($yearly?'Y':'Y-m'));
         $private[$key]=$community[$key]=$net[$key]=0;
-        $cursor=$cursor->modify($yearly?'+1 year':'+1 month');
+        $cursor=$cursor->modify($daily?'+1 day':($yearly?'+1 year':'+1 month'));
     }
     foreach ($bookingRows as $r) {
         $n=(int)$r['n']; $key=$r['period'];
@@ -232,7 +239,7 @@ function overviewAnalytics(array $range): array
         'Active customers (current)'=>row("SELECT COUNT(*) n FROM users WHERE role='customer' AND status='active'")['n'],
         'Net collections RM'=>array_sum($net)],
         'private'=>$private,'community'=>$community,'net'=>$net,'status'=>$status,'sport'=>$sport,
-        'has_cash'=>(bool)$cash,'granularity'=>$yearly?'Yearly':'Monthly'];
+        'has_cash'=>(bool)$cash,'granularity'=>$daily?'Daily':($yearly?'Yearly':'Monthly')];
 }
 function overviewChart(string $id,string $title,string $description,string $type,array $series,bool $hasData,string $unit='count'): void
 {
@@ -335,7 +342,7 @@ function overviewList(string $predicate,string $key): array
 function overviewPager(string $key,int $page,int $total,string $label): void
 {
     $pages=max(1,(int)ceil($total/8));
-    $args=array_intersect_key($_GET,array_flip(['overview_period','overview_year','upcoming_page','monitor_page']));
+    $args=array_intersect_key($_GET,array_flip(['overview_period','overview_year','overview_month','upcoming_page','monitor_page']));
     $first=$total?($page-1)*8+1:0;
     echo '<nav class="pager overview-pager" aria-label="'.e($label.' pagination').'"><small>'.$first.'–'.min($page*8,$total).' of '.$total.'</small><div class="overview-page-controls">';
     foreach (['Previous'=>$page-1,'Next'=>$page+1] as $name=>$target) {
@@ -352,8 +359,10 @@ function overviewDashboard(array $data): void
 {
     $m=$data['metrics'];
     echo '<section class="overview-dashboard operational-overview" aria-label="Operational overview"><header class="overview-header"><form method="get" class="overview-period">'; hidden('page','admin');
-    selectField('Period','overview_period',['all'=>'All time','yearly'=>'Yearly'],$_GET['overview_period']??'all');
-    echo '<div class="overview-period-fields" data-overview-period="yearly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
+    selectField('Period','overview_period',['all'=>'All time','yearly'=>'Yearly','monthly'=>'Monthly'],$_GET['overview_period']??'all');
+    echo '<div class="overview-period-fields" data-overview-period="yearly monthly"><label>Year<input type="number" name="overview_year" min="1000" max="9998" value="'.e($_GET['overview_year']??date('Y')).'"></label></div>';
+    echo '<div class="overview-period-fields" data-overview-period="monthly">';
+    selectField('Month','overview_month',array_combine(range(1,12),array_map(static fn($m)=>date('F',mktime(0,0,0,$m,1,2026)),range(1,12))),(string)(int)($_GET['overview_month']??date('m'))); echo '</div>';
     adminFilterActions('admin'); echo '</form></header><div class="overview-kpis">';
     foreach ([['calendar','Total bookings',$m['Total bookings'],'admin-bookings'],['users','Active customers (current)',$m['Active customers (current)'],'admin-customers'],['wallet','Net collections',money($m['Net collections RM']),'admin-payments'],['activity','Community sessions',$m['Community sessions'],'admin-bookings']] as [$symbol,$name,$value,$route]) {
         echo '<a class="overview-kpi" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
