@@ -533,3 +533,17 @@ p,li {max-width:76ch}
 @media screen and (max-width:991px) {
   body>main.container {min-height:calc(100vh - 64px);min-height:calc(100dvh - 64px)}
 }
+
+/* Homepage how-it-works: compact, balanced three-step presentation. */
+.arena-home .how {padding:clamp(20px,2.5vw,32px);border-radius:18px;background:#eaf0e9}
+.arena-home .how .section-head {margin-bottom:20px;align-items:center;gap:12px}
+.arena-home .how .section-head h2 {font-size:clamp(1.4rem,2vw,1.85rem)}
+.arena-home .how .section-head .btn {background:var(--forest);color:#fff;border-color:var(--forest);padding:9px 18px;min-height:44px;text-decoration:none}
+.arena-home .how .section-head .btn:hover {background:#294338;color:#fff}
+.arena-home .how .steps-grid {gap:clamp(12px,2vw,24px)}
+.arena-home .how .steps-grid article {background:#fff;border:1px solid var(--rule);border-radius:12px;padding:18px 20px;min-width:0}
+.arena-home .how .steps-grid svg {box-sizing:content-box;width:23px;height:23px;padding:9px;background:#eaf0e9;border-radius:10px;margin-bottom:12px}
+.arena-home .how .step-number {margin-top:10px;color:#52705a}
+.arena-home .how .steps-grid h3 {margin:0 0 8px;font-size:1.1rem}
+.arena-home .how .steps-grid p {margin:0;line-height:1.55}
+@media(max-width:760px){.arena-home .how .section-head {margin-bottom:14px}.arena-home .how .steps-grid article {padding:16px}.arena-home .how .section-head .btn {white-space:normal}}
