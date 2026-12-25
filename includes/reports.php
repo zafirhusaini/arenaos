@@ -268,15 +268,18 @@ function overviewList(string $predicate,string $key): array
 }
 function overviewPager(string $key,int $page,int $total,string $label): void
 {
-    if ($total<=8) return;
-    $pages=(int)ceil($total/8);
+    $pages=max(1,(int)ceil($total/8));
     $args=array_intersect_key($_GET,array_flip(['overview_period','overview_year','upcoming_page','monitor_page']));
-    echo '<nav class="pager overview-pager" aria-label="'.e($label.' pagination').'"><small>'.(($page-1)*8+1).'–'.min($page*8,$total).' of '.$total.'</small><span>Page '.$page.' of '.$pages.'</span>';
+    $first=$total?($page-1)*8+1:0;
+    echo '<nav class="pager overview-pager" aria-label="'.e($label.' pagination').'"><small>'.$first.'–'.min($page*8,$total).' of '.$total.'</small><div class="overview-page-controls">';
     foreach (['Previous'=>$page-1,'Next'=>$page+1] as $name=>$target) {
-        if ($target<1 || $target>$pages) echo '<span class="btn btn-outline-secondary disabled" aria-disabled="true">'.e($name).'</span>';
-        else echo '<a class="btn btn-outline-secondary overview-page-link" href="'.e(url('admin',array_replace($args,[$key=>$target]))).'">'.e($name).'</a>';
+        if ($name==='Next') echo '<span class="overview-page-count">Page '.$page.' of '.$pages.'</span>';
+        $symbol=$name==='Previous'?'chevron-left':'chevron-right';
+        $content=$name==='Previous'?icon($symbol).e($name):e($name).icon($symbol);
+        if ($target<1 || $target>$pages) echo '<span class="overview-page-disabled" aria-disabled="true">'.$content.'</span>';
+        else echo '<a class="overview-page-link" href="'.e(url('admin',array_replace($args,[$key=>$target]))).'">'.$content.'</a>';
     }
-    echo '</nav>';
+    echo '</div></nav>';
 }
 
 function overviewDashboard(array $data): void
@@ -292,12 +295,14 @@ function overviewDashboard(array $data): void
     echo '</div><p class="muted">Bookings use session dates; collections use transaction dates. Active customers reflect current accounts. All collections are simulated.</p>';
     [$upcoming,$upcomingPage,$upcomingTotal]=overviewList("b.start_datetime>=NOW() AND b.status IN ('confirmed','forming','at_risk','pending_payment')",'upcoming_page');
     [$attention,$attentionPage,$attentionTotal]=overviewList("b.booking_type='community' AND b.status IN ('forming','at_risk') AND b.start_datetime<=DATE_ADD(NOW(),INTERVAL 24 HOUR)",'monitor_page');
-    echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Upcoming reservations · MYT · independent of reporting period</p>';
+    echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Upcoming reservations · MYT · independent of reporting period</p><div class="overview-table-slot">';
     table(['Booking','Facility','Starts','Type','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),e(label($b['booking_type'])),badge($b['status'])],$upcoming));
+    echo '</div>';
     overviewPager('upcoming_page',$upcomingPage,$upcomingTotal,'Upcoming bookings');
-    echo '</section><section class="panel"><h2>Community games to monitor</h2><p class="muted">Open games starting within 24 hours or awaiting settlement · ordered by start time.</p>';
+    echo '</section><section class="panel"><h2>Community games to monitor</h2><p class="muted">Open games starting within 24 hours or awaiting settlement · ordered by start time.</p><div class="overview-table-slot">';
     if (!$attention) emptyState('No community games require attention in this window.');
     else table(['Booking','Facility','Starts','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),badge($b['status'])],$attention));
+    echo '</div>';
     overviewPager('monitor_page',$attentionPage,$attentionTotal,'Community games');
     echo '</section></div><div class="overview-bottom"><p class="muted">Historical trends, facility utilization and financial breakdowns are available in Reports.</p>'; linkTo('admin-reports','View reports','btn btn-lime'); echo '</div></section>';
 }
