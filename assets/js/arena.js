@@ -453,3 +453,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.querySelectorAll('.schedule-form').forEach(bindSchedule);
 });
+
+
+// Preserve the administrative workspace position on server-side table sorting.
+// Bookings already uses an in-place request; only persist when the document leaves.
+(() => {
+    const main = document.querySelector('.admin-page .portal > main');
+    if (!main) return;
+    const key = 'arena-admin-sort-position';
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+        sessionStorage.removeItem(key);
+        if (saved && saved.url === location.href) {
+            const restore = () => {
+                main.scrollTop = saved.top;
+                window.scrollTo(0, saved.windowTop);
+                const region = main.querySelectorAll('.table-responsive')[saved.table];
+                if (region) region.scrollLeft = saved.left;
+                const link = region?.querySelector('th[aria-sort] .column-sort');
+                link?.focus({preventScroll:true});
+            };
+            restore();
+            requestAnimationFrame(restore);
+        }
+    } catch (_) {}
+    let pending = null;
+    document.addEventListener('click', event => {
+        pending = null;
+        const link = event.target.closest('a.column-sort');
+        if (!link || !main.contains(link) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const region = link.closest('.table-responsive');
+        pending = {url:link.href,top:main.scrollTop,windowTop:window.scrollY,
+            table:Array.from(main.querySelectorAll('.table-responsive')).indexOf(region),left:region?.scrollLeft || 0};
+    }, true);
+    window.addEventListener('pagehide', () => {
+        if (pending) try { sessionStorage.setItem(key,JSON.stringify(pending)); } catch (_) {}
+    });
+})();
