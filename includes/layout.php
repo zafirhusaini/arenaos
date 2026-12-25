@@ -117,7 +117,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(versionedAsset($admin?'css/arena.css':'css/customer.css'))?>">
     <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><?php if ($admin): ?><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><?php endif; ?><script defer src="<?=e(versionedAsset('js/arena.js'))?>"></script></head><body<?= $admin ? ' class="admin-page"' : '' ?>>
     <a href="#content" class="skip-link">Skip to content</a>
-    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation">and($admin ? 'admin' : ''); ?>
+    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php brand($admin ? 'admin' : ''); ?>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?><?= $admin?'':' Menu' ?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
