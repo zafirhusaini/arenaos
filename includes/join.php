@@ -1,13 +1,14 @@
 <?php
 function joinPage(int $id): void
 {
+    if (alreadyJoined($id)) {
+        go('booking',['id'=>$id]);
+        return;
+    }
     echo '<div class="wizard join-wizard">';
     linkTo('community','Back to games','back-link',array_intersect_key($_GET,['sport'=>1,'date'=>1]));
     $s=row('SELECT * FROM vw_community_sessions WHERE booking_id=? AND '.JOINABLE,[$id]);
-    if (alreadyJoined($id)) {
-        heading('My games','You already have spots in this game');
-        linkTo('booking','View booking','btn btn-ink',['id'=>$id]);
-    } elseif (!$s) {
+    if (!$s) {
         heading('Find a game','This game is no longer available','It may be full or registration may have closed.');
         linkTo('community','Find another game','btn btn-ink');
     } else {
