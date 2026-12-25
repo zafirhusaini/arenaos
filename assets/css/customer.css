@@ -435,3 +435,15 @@ p,li {max-width:76ch}
 @media (max-width:767px) {
     .arena-home .court-hero h1 {font-size:clamp(1.9rem,6.5vw,2.8rem)}
 }
+
+/* Homepage: compact editorial layout, scoped to the landing page. */
+.arena-home .court-hero {background:#101c17;min-height:clamp(350px,36vw,460px)}
+.arena-home .court-hero .hero-content {position:relative;max-width:560px}
+.arena-home .court-hero h1 {letter-spacing:-.045em;line-height:1.06}
+.arena-home .hero-actions {display:flex;flex-wrap:wrap;gap:12px}
+.arena-home .sport-link {background:#fff;border-radius:12px}
+.arena-home .sport-link img {aspect-ratio:1.55;background:#e7ece6}
+.arena-home .sport-link>span {min-height:76px}
+.arena-home .section-head h2 {letter-spacing:-.025em}
+.arena-home .block {margin-top:clamp(28px,4vw,48px)}
+@media(max-width:767px){.arena-home .court-hero {min-height:0;padding-top:200px}.arena-home .hero-actions .btn {flex:1 1 150px}.arena-home .sport-link>span {min-height:68px}}
