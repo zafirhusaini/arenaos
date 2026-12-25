@@ -161,12 +161,15 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', () => {
     const toggle = document.querySelector('.shell-toggle-close');
     if (!toggle) return;
+    const nav = document.getElementById('admin-navigation');
+    const main = document.querySelector('.admin-page .portal > main');
     const desktop = matchMedia('(min-width: 992px)');
     let compact = false;
     try { compact = localStorage.getItem('arena-admin-sidebar') === 'closed'; } catch {}
     const display = expanded => {
         document.body.classList.toggle('sidebar-closed', !expanded);
         toggle.setAttribute('aria-expanded', String(expanded));
+        if (main) main.inert = !desktop.matches && expanded;
         const label = expanded ? 'Collapse navigation' : 'Expand navigation';
         toggle.setAttribute('aria-label', label);
         toggle.title = label;
@@ -186,6 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     desktop.addEventListener('change', reset);
     document.addEventListener('click', event => {
+        if (!desktop.matches && !document.body.classList.contains('sidebar-closed') && !nav.contains(event.target)) { display(false); toggle.focus(); }
         document.querySelectorAll('.record-actions[open]').forEach(menu => {
             if (!menu.contains(event.target)) menu.open = false;
         });
@@ -194,6 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.key !== 'Escape') return;
         const menu = event.target.closest('.record-actions[open]');
         if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+        else if (!desktop.matches && !document.body.classList.contains('sidebar-closed')) { display(false); toggle.focus(); }
     });
 });
 
