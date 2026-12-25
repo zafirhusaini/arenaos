@@ -520,3 +520,24 @@ p,li {max-width:76ch}
   body:has(.help-centre) .footer-column a {min-height:28px}
   body:has(.help-centre) .footer-bottom {padding-block:10px}
 }
+
+/* Fit the collapsed Help Centre and complete footer on typical desktop viewports. */
+@media screen and (min-width:992px) {
+  main.container:has(.help-centre) {padding-block:12px}
+  .help-intro {padding:12px 22px;margin-bottom:12px;background:transparent}
+  .help-intro h1 {font-size:clamp(1.7rem,2.2vw,2.15rem);margin-bottom:4px}
+  .help-intro .eyebrow {margin-bottom:3px}
+  .help-layout {gap:16px}
+  .help-faq {padding:12px 20px}
+  .help-faq h2 {margin-bottom:6px}
+  .help-faq summary {min-height:44px;padding-block:7px}
+  .help-sidebar {gap:10px}
+  .help-sidebar .panel {padding:12px 16px}
+  .help-sidebar .panel>svg {float:left;margin:2px 8px 0 0}
+  .help-sidebar h2 {margin-bottom:5px}
+  .help-sidebar p {margin-bottom:8px}
+  body:has(.help-centre) .footer-grid {padding-block:12px 8px;gap:20px}
+  body:has(.help-centre) .footer-intro .brand {margin-bottom:4px}
+  body:has(.help-centre) .footer-intro p {margin-bottom:3px}
+  body:has(.help-centre) .footer-bottom {padding-block:6px}
+}
