@@ -20,7 +20,12 @@ function availableTimes(array $courts,string $date,int $duration,bool $shared): 
             foreach ($busy[$court['facility_id']]??[] as $period) {
                 if ($time->format('H:i:s')<$period['ends'] && $end->format('H:i:s')>$period['begins']) continue 2;
             }
-            $times[$time->format('H:i')]=$end->format('H:i');
+            $key=$time->format('H:i');
+            rows('CALL sp_calculate_price(?,?,?,@total)',[$court['facility_id'],$time->format('Y-m-d H:i:s'),$end->format('Y-m-d H:i:s')]);
+            $price=row('SELECT @total AS amount')['amount'];
+            $peak=max(0,min($end->getTimestamp(),bookingTime($date,substr($court['peak_end'],0,5))->getTimestamp())-max($time->getTimestamp(),bookingTime($date,substr($court['peak_start'],0,5))->getTimestamp()));
+            $band=$peak===0?'Off-peak':($peak>=($duration*60)?'Peak':'Mixed');
+            if (!isset($times[$key]) || $price<$times[$key]['price']) $times[$key]=['price'=>$price,'band'=>$band];
         }
     }
     ksort($times);
@@ -29,7 +34,7 @@ function availableTimes(array $courts,string $date,int $duration,bool $shared): 
 
 function bookingProgress(int $step,bool $community): void
 {
-    $labels=['Sport','Date','Time','Court'];
+    $labels=['Sport','Schedule','Court','Review & Pay'];
     echo '<nav class="booking-progress" aria-label="'.($community?'Create a game':'Book a court').' progress"><ol>';
     foreach ($labels as $number=>$label) {
         $index=$number+1;
@@ -80,54 +85,50 @@ function bookPage(): void
         if (!$format) throw new DomainException('This format needs a larger court. Choose another format.');
         [$min,$low,$max]=gameLimits($courts,$format);
     }
-    if ($step==='date') {
-        bookingProgress(2,$shared);
-        heading($title.' · Step 2 of 4',$name,$shared?'Start a game 3 hours to 3 days ahead.':'Reserve the entire court 15 minutes to 14 days ahead.');
-        if ($preferred) { echo '<p>'.e($courts[0]['facility_name']).' · ';linkTo('book','Compare all courts','',array_diff_key($args,['facility'=>1]));echo '</p>'; }
-        echo '<form method="get" class="panel stack">';
-        foreach ($args as $key=>$value) hidden($key,$value);
-        hidden('step','time');
-        if (isset($_GET['start'])) hidden('start',$_GET['start']);
-        if ($shared) foreach (['limit','spots'] as $key) if (isset($_GET[$key])) hidden($key,positive($_GET[$key]));
-        if ($shared) {
-            $choices=[];
-            foreach ($formats as $g) $choices[$g['format_id']]=$g['format_name'].' · minimum '.$g['min_players'].' spots';
-            selectField('Game format','format',$choices,$formatId);
-            echo '<small>The minimum is the number of paid spots needed for the game to go ahead.</small>';
-        }
-        echo '<div class="inputs">';
-        field('Date','date','date',$date,true,['min'=>date('Y-m-d'),'max'=>date('Y-m-d',strtotime($shared?'+3 days':'+14 days'))]);
-        selectField('Duration','duration',$durations,$duration); echo '</div>';
-        cta('Show available times','btn btn-ink');echo '</form></div>';return;
-    }
-    $args+=['date'=>$date,'duration'=>$duration];
-    if ($shared) $args['format']=$formatId;
     $limit=$shared?positive($_GET['limit']??$max):1;
     $spots=$shared?positive($_GET['spots']??1):1;
     $start=$_GET['start']??'';
-    if ($step==='time') {
-        bookingProgress(3,$shared);
-        heading($title.' · Step 3 of 4','Choose a start time',$name.' · '.when($date,'D, j M Y').' · '.$durations[$duration].' · MYT');
-        linkTo('book','Change date or duration','back-link',$args+array_intersect_key($_GET,['start'=>1,'limit'=>1,'spots'=>1]));
+    if (in_array($step,['date','time','schedule'],true)) {
+        bookingProgress(2,$shared);
+        heading($title,'Choose your session',$name.' · '.($shared?'Book 3 hours to 3 days ahead.':'Book 15 minutes to 14 days ahead.'));
+        if ($preferred) { echo '<p>'.e($courts[0]['facility_name']).' · ';linkTo('book','Compare all courts','',array_diff_key($args,['facility'=>1]));echo '</p>'; }
+        echo '<form method="get" class="panel stack schedule-form">';
+        foreach ($args as $key=>$value) hidden($key,$value);
+        if ($shared) {
+            echo '<fieldset><legend>Game format</legend><div class="format-options">';
+            foreach ($formats as $g) {
+                [$gmin,$glow,$gmax]=gameLimits($courts,$g);
+                echo '<label><input type="radio" name="format" value="'.e($g['format_id']).'"'.($formatId==$g['format_id']?' checked':'').'><span><strong>'.e($g['format_name']).'</strong><small>'.e($gmin).' paid spots needed · Up to '.e($gmax).' players</small></span></label>';
+            }
+            echo '</div></fieldset><p class="muted">Your game goes ahead when the minimum number of spots is paid. Refresh times after changing format.</p>';
+        }
+        echo '<fieldset><legend>Date</legend><div class="schedule-dates">';
+        for ($i=0;$i<=($shared?3:14);$i++) {
+            $day=date('Y-m-d',strtotime("+$i days"));
+            echo '<button type="button" class="btn btn-outline-secondary" data-schedule-date="'.e($day).'" aria-pressed="'.($day===$date?'true':'false').'">'.e(when($day,'D, j M')).'</button>';
+        }
+        echo '</div></fieldset><div class="inputs">';
+        field('Calendar','date','date',$date,true,['min'=>date('Y-m-d'),'max'=>date('Y-m-d',strtotime($shared?'+3 days':'+14 days'))]);
+        selectField('Duration','duration',$durations,$duration);echo '</div>';
+        echo '<button type="submit" name="step" value="schedule" class="btn btn-outline-secondary" formnovalidate>Refresh available times</button>';
         $available=array_filter($courts,fn($c)=>!$shared || $c['max_capacity']>=$min);
         $times=availableTimes($available,$date,$duration,$shared);
-        if (!$times) { emptyState('No available times for this day. Change the date or try a shorter session.'); echo '</div>';return; }
-        echo '<form method="get" class="panel stack">';
-        foreach ($args as $key=>$value) hidden($key,$value);
-        hidden('step','courts');
-        echo '<fieldset><legend>Available times</legend><div class="pick">';
-        foreach ($times as $time=>$end) echo '<label><input type="radio" name="start" value="'.e($time).'" required'.($start===$time?' checked':'').'><span>'.e($time).'</span></label>';
+        echo '<fieldset><legend>Available times · '.e(when($date,'D, j M')).' · MYT</legend><p class="muted">Prices are the lowest available whole-court rental for this duration.</p><div class="pick schedule-times">';
+        foreach ($times as $time=>$offer) echo '<label><input type="radio" name="start" value="'.e($time).'" required'.($start===$time?' checked':'').'><span><strong>'.e($time).'</strong><small>'.money($offer['price']).' · '.e($offer['band']).'</small></span></label>';
         echo '</div></fieldset>';
-        if ($shared) gameInputs($format,$min,$low,$max,$spots,$limit);
-        cta('Compare courts','btn btn-ink');echo '</form></div>';return;
+        if (!$times) emptyState('No available times. Try another date or shorter duration.');
+        if ($shared) gameInputs($format,$min,$low,$max,min($spots,$max),max($low,min($limit,$max)));
+        echo '<button type="submit" name="step" value="courts" class="btn btn-lime"'.(!$times?' disabled':'').'>Choose a court</button></form></div>';return;
     }
+    $args+=['date'=>$date,'duration'=>$duration];
+    if ($shared) $args['format']=$formatId;
     if ($step!=='courts') throw new DomainException('Choose a booking step.');
     $end=bookingTime($date,$start)->modify("+$duration minutes")->format('H:i');
     $args+=['start'=>$start,'end'=>$end];
     if ($shared) $args+=['spots'=>$spots,'limit'=>$limit];
-    bookingProgress(4,$shared);
-    heading($title.' · Step 4 of 4','Choose a court',$name.' · '.when($date,'D, j M').' · '.$start.'–'.$end.' MYT');
-    linkTo('book',$shared?'Change time or spots':'Change time','back-link',$args+['step'=>'time']);
+    bookingProgress(3,$shared);
+    heading($title.' · Step 3 of 4','Choose a court',$name.' · '.when($date,'D, j M').' · '.$start.'–'.$end.' MYT');
+    linkTo('book',$shared?'Change time or spots':'Change time','back-link',$args+['step'=>'schedule']);
     try { $offers=bookingQuote($args); }
     catch (DomainException $ex) { echo '<p class="notice" role="alert">'.e($ex->getMessage()).'</p></div>';return; }
     if ($preferred) $offers=array_filter($offers,fn($f)=>$f['facility_id']==$preferred);
@@ -145,7 +146,7 @@ function bookPage(): void
             echo '<p>'.e($format['format_name']).' · '.$min.' minimum · '.$limit.' maximum · '.$spots.' for you</p>';
             priceRange($offer);
         }
-        echo '<div class="spread offer-bottom"><strong>Due now '.money($offer['share']).'</strong>';linkTo('checkout','Review booking','btn btn-ink',['quote'=>$key]);echo '</div></article>';
+        echo '<div class="spread offer-bottom"><strong>Due now '.money($offer['share']).'</strong>';linkTo('checkout','Review booking','btn btn-lime',['quote'=>$key]);echo '</div></article>';
     }
     echo '</div></div>';
 }
