@@ -117,7 +117,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <link rel="stylesheet" href="<?=e(asset('vendor/bootstrap.min.css'))?>"><link rel="stylesheet" href="<?=e(versionedAsset($admin?'css/arena.css':'css/customer.css'))?>">
     <script defer src="<?=e(asset('vendor/bootstrap.bundle.min.js'))?>"></script><script defer src="<?=e(asset('vendor/lucide.min.js'))?>"></script><?php if ($admin): ?><script defer src="<?=e(asset('vendor/chart.umd.min.js'))?>"></script><?php endif; ?><script defer src="<?=e(versionedAsset('js/arena.js'))?>"></script></head><body<?= $admin ? ' class="admin-page"' : '' ?>>
     <a href="#content" class="skip-link">Skip to content</a>
-    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation"><?php if ($admin): ?><button type="button" hidden class="shell-toggle shell-toggle-open" aria-controls="admin-navigation" aria-expanded="true" aria-label="Show navigation"><?=icon('panel-left-open')?></button><?php endif; brand($admin ? 'admin' : ''); ?>
+    <header class="top"><nav class="container navbar navbar-expand-lg" aria-label="Main navigation">and($admin ? 'admin' : ''); ?>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?><?= $admin?'':' Menu' ?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
@@ -156,7 +156,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     $section=in_array($page,['admin-sports','admin-formats'],true)?'admin-facilities':$page;
     foreach ($items as $key=>[$symbol,$label]) {
         $selected=$section===$key;
-        echo '<a'.($page===$key?' aria-current="page"':($selected?' aria-current="location"':'')).' class="'.($selected?'selected':'').'" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
+        echo '<a'.($page===$key?' aria-current="page"':($selected?' aria-current="location"':'')).' class="'.($selected?'selected':'').'" href="'.e(url($key)).'" title="'.e($label).'" aria-label="'.e($label).'">'.icon($symbol).' <span class="admin-nav-label">'.e($label).'</span></a>';
     }
     echo '<a class="danger-nav'.($page==='admin-danger'?' selected':'').'"'.($page==='admin-danger'?' aria-current="page"':'').' href="'.e(url('admin-danger')).'" title="Danger Zone" aria-label="Danger Zone">'.icon('lock').' <span class="admin-nav-label">Danger Zone</span></a>';
     $current=isset($_GET['account']) && $page==='admin'?'Account settings':($items[$page][1]??($page==='admin-danger'?'Danger Zone':($page==='admin-formats'?'Game Formats':label(substr($page,6)))));
