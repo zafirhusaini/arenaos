@@ -1,2 +1,8 @@
 /config/app.php
+/.agents/
+/.codex/
+.env
+.env.*
 *.log
+*.bak
+*.sql.gz

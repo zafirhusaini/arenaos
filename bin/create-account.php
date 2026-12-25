@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 require __DIR__.'/../includes/bootstrap.php';
+require __DIR__.'/../includes/password-policy.php';
 
 [$script,$role,$email,$name]=array_pad($argv,4,'');
 if (!in_array($role,['admin','customer'],true) || !filter_var($email,FILTER_VALIDATE_EMAIL)
@@ -15,8 +16,8 @@ if (!in_array($role,['admin','customer'],true) || !filter_var($email,FILTER_VALI
 }
 fwrite(STDOUT,"Enter a new password (input may be visible in this terminal): ");
 $password=rtrim((string)fgets(STDIN),"\r\n");
-if (strlen($password)<12 || strlen($password)>72 || str_contains($password,"\0")) {
-    fwrite(STDERR,"Use a password between 12 and 72 bytes.\n");
+if ($error=passwordPolicyError($password,$role)) {
+    fwrite(STDERR,$error."\n");
     exit(1);
 }
 try {

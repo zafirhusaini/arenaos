@@ -1,59 +1,144 @@
 # ArenaOS
 
-**Book smarter. Play together.** ArenaOS is an IMS560 sports facility booking and player matching application for a single sports centre. Customers initiate reservations, MySQL processes them, and administrators oversee operations.
+**Book smarter. Play together.**
 
-## Getting started locally
+ArenaOS is a database-driven sports facility booking and player matching system for a single sports centre. Customers book courts, create or join community games, and manage their reservations. Administrators manage facilities, sports, game formats, customers, payments and reports. Payments are simulated; no real funds are transferred.
 
-1. Download this branch (or main after merge) and extract its contents into `D:\app\laragon\www\arenaos`. The root should contain `index.php`. Include all hidden `.htaccess` files. For an existing Git checkout, switch branches or update after merge. Preserve your private `config/app.php`. When updating by ZIP, use a clean folder and copy your existing private configuration into it to avoid stale entry points.
-2. Start Apache and MySQL in Laragon. Use supported PHP 8.2+ with PDO MySQL and MySQL 8.x. The project targets MySQL 8.4.3, InnoDB and utf8mb4.
-3. For an **existing migrated database**, keep the database and both applied migrations as they are. For a **fresh installation**, create an empty database called `arenaos`, select it in phpMyAdmin and import these files once in order:
-   1. `database/arenaos.sql`
-   2. `database/migrations/001_booking_integrity.sql`
-   3. `database/migrations/002_scheduler_timezone.sql`
+This `main` branch is the streamlined localhost distribution. It includes the complete application, bundled frontend libraries and a single clean-install SQL file. The development branch retains engineering notes, migration history and extended QA materials.
 
-   Use a database owner for installation. Check routine/event definers and scheduled writes on the target host. If migration state is uncertain, inspect `SHOW CREATE PROCEDURE sp_create_booking`, `SHOW COLUMNS FROM bookings LIKE 'recovery_arrangement'`, and `SHOW EVENTS` before applying SQL.
-4. For a new configuration, copy `config/app.example.php` to `config/app.php`. Set MySQL host, port, database, username and password locally. An empty `base_url` discovers the install path automatically. A previous custom-domain value can be cleared. A fixed path such as `/arenaos` or an HTTPS application URL can also be configured.
-5. Open **http://localhost/arenaos/**. Existing account passwords work. Public registration creates a customer. To provision a new administrator from Laragon Terminal, use an unused email and enter a password at the prompt:
-   ```bat
-   php bin/create-account.php admin operator@example.com "ArenaOS Operator"
+## 1. Requirements
+
+- Laragon (Windows) or an equivalent local Apache 2.4 and PHP environment.
+- PHP 8.2 or newer with PDO and `pdo_mysql` enabled.
+- MySQL 8.x (8.4.3 is the project's local reference version; MariaDB is not the tested target).
+- Apache `mod_rewrite`, `mod_dir` and `mod_authz_core`, with project-level `.htaccess` overrides enabled.
+- A modern browser. No Composer, npm, Node.js, build step or external payment account is required.
+
+## 2. Download and extract
+
+1. Open the [ArenaOS repository](https://github.com/zafirhusaini/arenaos) on the `main` branch and select **Code → Download ZIP**.
+2. Extract the ZIP into Laragon's document root (usually `C:\laragon\www\`).
+3. Rename the extracted folder to `arenaos`. The path must be `<Laragon>\www\arenaos\index.php`, not a nested `arenaos-main\arenaos\index.php`.
+4. Keep all hidden `.htaccess` files. Start Apache and MySQL in Laragon.
+
+Before adding credentials, confirm that visiting `http://localhost/arenaos/includes/` and `http://localhost/arenaos/database/arenaos.sql` returns **403 Forbidden**. If not, fix Apache overrides before continuing. PHP's built-in server does not enforce these rules.
+
+## 3. Install the database
+
+**Fresh installations only.** Do not import this file into a database containing existing ArenaOS data.
+
+1. Open phpMyAdmin using Laragon, or your local MySQL client.
+2. Create a new database named `arenaos` with character set `utf8mb4`. For example:
+
+   ```sql
+   CREATE DATABASE arenaos CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
    ```
 
-### Apache and hosting requirements
+3. Select the new database and import [`database/arenaos.sql`](database/arenaos.sql). Use the database owner (for example, the local MySQL root account) to create tables, foreign keys, views, procedures and events. Allow the import to finish and stop if any errors occur. Do not use an option that ignores SQL errors.
 
-The supported root layout requires Apache 2.4 with PHP, mod_dir, mod_rewrite, mod_authz_core and working project-level overrides for access, options, rewrites and directory index. The included rules disable listings and deny private directories, hidden paths, backups and SQL. Before placing credentials or an export on a new or shared host, verify a harmless probe such as `/arenaos/includes/layout.php` returns 403, and verify directory listing is denied. If overrides are ignored, keep private files outside the served tree until equivalent server protections are available. PHP's built-in file server ignores these rules.
+   Alternatively, from Laragon Terminal (Command Prompt) in the project folder:
 
-For online hosting, verify HTTPS, session cookies, PDO MySQL, REST GET/POST with JSON and headers, transactions, row locks, foreign keys, views, stored procedures and migration privileges. Confirm database event support or private CLI cron capabilities with the provider, including InfinityFree. The web account needs scoped reads and account/master-data writes, notification read updates and EXECUTE on customer-facing routines. Reserve DDL, event management, internal payment helpers and scheduler privileges for trusted accounts.
+   ```bat
+   mysql -u root -p arenaos < database\arenaos.sql
+   ```
 
-Use Asia/Kuala_Lumpur in PHP, +08:00 database sessions and MYR. Keep AutoRecover's event disabled pending scheduled lifecycle verification. Expiry and completion can run through database events or the private `bin/run-scheduler.php` runner. The existing runner requires both event definitions visible and disabled, takes a database lock and runs expiry and completion only. A host that cannot store event definitions needs a compatible database service. `ARENAOS_CLI_CONFIG` selects a private configuration for CLI commands.
+   Enter your local MySQL password when prompted (press Enter if your own local installation uses an empty root password).
 
-## Application
+The SQL includes the sanitized starting schema and the shared-game, seven-day community booking and hourly scheduling updates (004–006) in order. **Import it only once; no additional migrations are required.** It seeds five sports, nine game formats and thirteen facilities. It does not contain customer accounts, administrator passwords, bookings, participants, payment records or notifications.
 
-- **AutoBook, AutoPrice and AutoFlex** validate private or community bookings, calculate prorated rates and recommend the cheapest eligible court. Customers confirm server-issued quotes and pay through the simulator.
-- **AutoMatch and AutoRecover** handle shared spots, exact settlement, cancellations, refunds and eligible recovery offers. The supported reduced arrangement is two paid badminton doubles spots converted to recreational singles. Customer pages include receipts, profile and notifications.
-- **Administration** supports master data, customer status, booking and payment oversight, read-only scheduler status on the dashboard, nine charts, and seven printable/exportable reports. All time is the default. It spans the earliest to latest booking, transaction or current date. Filters include date presets, custom dates, sport, facility and booking status. Reports support row search and sorting by a selected column. The preview, print view and CSV use the same ordering. Administrators can open Account Settings from the header and confirm changes with their current password. Print supports the browser's Save as PDF option.
-- **REST API** uses the same customer sessions, quotes and procedures. The booking form fetches facilities when the sport changes. Customer navigation fetches the live unread notification count. See [API.md](API.md).
-- **Stack** uses HTML5, custom CSS3, vanilla JavaScript, native PHP, PDO and MySQL. Bootstrap 5, Chart.js and Lucide Icons are bundled locally with their licenses. No application build or package installation is required.
+If a fresh import fails, investigate the error and start again with a new empty database. Never drop or overwrite a database that contains real records. Existing installations must be backed up and upgraded separately; see the [development branch](https://github.com/zafirhusaini/arenaos/tree/dev/phase-4-professional-refinement) for historical migrations and upgrade notes.
 
-Customers return to the homepage after sign-in. The account menu provides settings, booking history, receipts and sign-out. The five local sport images are illustrative, including generated scenes. The carousel rotates every three seconds and starts paused when reduced motion is requested.
+## 4. Configure the PHP application
 
-Administrators can permanently delete an unused facility if the web database account has DELETE on facilities. Referenced courts can be deactivated.
+Copy `config/app.example.php` to `config/app.php`. Edit the copy with your own database settings. Example for a private local Laragon installation with root access and no configured password:
+
+```php
+<?php
+return [
+    'base_url' => '',
+    'host' => '127.0.0.1',
+    'port' => 3306,
+    'database' => 'arenaos',
+    'username' => 'root',
+    'password' => '',
+];
+```
+
+Use your actual username, password and port. For a shared or hosted environment, use a dedicated restricted application account, never root. An empty `base_url` detects the app path automatically. Your `config/app.php` is ignored by Git; do not commit it or share it.
+
+## 5. Enable automatic scheduling
+
+ArenaOS uses MySQL events to expire reservations, complete bookings and settle community games. Open the SQL tab on your `arenaos` database as its owner and run:
+
+```sql
+SHOW VARIABLES LIKE 'event_scheduler';
+SELECT EVENT_NAME, STATUS, TIME_ZONE
+FROM information_schema.EVENTS
+WHERE EVENT_SCHEMA = DATABASE();
+```
+
+Expected: `evt_complete_bookings`, `evt_expire_bookings` and `evt_settle_games` are enabled; `evt_auto_recover` is disabled. All four use `+08:00` (Malaysia time). If the scheduler is OFF on your own local MySQL server, enable it:
+
+```sql
+SET GLOBAL event_scheduler = ON;
+```
+
+This affects the entire MySQL instance. On a shared server, ask the administrator instead. To persist it on your own local server, configure `event_scheduler=ON` under `[mysqld]` in MySQL's configuration and restart MySQL when appropriate. Do not run the CLI scheduler while the three MySQL events are enabled. If events are unavailable, the protected `bin/run-scheduler.php` supports a separate once-per-minute CLI setup with all four events disabled; consult the development branch's scheduler guide.
+
+## 6. Create accounts and open ArenaOS
+
+Open **http://localhost/arenaos/** in your browser. Register through the public interface to create a customer account.
+
+To create the first administrator, open Laragon Terminal in the project folder and run:
+
+```bat
+php bin/create-account.php admin operator@example.com "ArenaOS Operator"
+```
+
+Replace the email and name with your own. Enter a new password (at least 12 characters) when prompted. The password may be visible while typing in the terminal. There is no default administrator password. Sign in using the account you created. Customers use the normal public registration flow (minimum eight characters).
+
+## 7. Verify the installation
+
+From the same project folder:
+
+```bat
+php bin/check-rules.php
+php bin/check-integrity.php
+```
+
+The integrity check is read-only and requires database metadata visibility, including routine parameters and events. Run it using a trusted local database owner configuration if using a restricted application account. The CLI can select a separate private configuration with `ARENAOS_CLI_CONFIG`.
+
+Check that these workflows work in your local browser:
+
+- Register a customer and sign in. Make a private court booking using the simulated checkout.
+- Create and join a community game from separate customer accounts.
+- Review booking history, payment receipts, cancellation and refund records.
+- Sign in as the administrator. Open Overview, master-data pages, bookings, payments and reports.
+- Confirm scheduled processing and check the database integrity again.
+
+These checks are a starting point, not proof of commercial production readiness. Use a separate test database for destructive, load or integration testing.
 
 ## Structure
 
-| Location | Purpose |
+| File or folder | Purpose |
 |---|---|
-| Root PHP pages | Homepage, facilities, community, register, login and POST logout |
-| `customer/`, `admin/` | Named portal pages |
-| `api/` | Eight JSON endpoints |
-| `includes/` | Shared page handlers, authentication, PDO, booking, reporting and layout |
-| `assets/` | CSS, JavaScript, imagery and licensed libraries |
-| `config/`, `bin/` | Private settings and CLI operations |
-| `database/` | Original baseline and the two existing migrations |
+| Root PHP files | Homepage, Play, facilities, policies, authentication and public pages |
+| `customer/` | Customer booking, checkout, payments and account pages |
+| `admin/` | Administrator interface and reports |
+| `api/` | JSON endpoints |
+| `includes/` | Shared PHP logic, database access and rendering |
+| `assets/` | Styles, scripts, sports imagery and bundled library licenses |
+| `config/` | Local configuration template and access protection |
+| `database/arenaos.sql` | Complete, sanitized fresh-install database |
+| `bin/` | Account creation, scheduler and installation checks |
 
-## Database and reporting
+## System notes
 
-The baseline export contains eight tables and 66 columns. The migrated schema adds nullable `bookings.recovery_arrangement` for 67 columns. The five views, twelve procedures and three event definitions are retained. Migration 001 makes booking and joining quote-aware, supports idempotent payment and cancellation, and freezes recovery terms. Migration 002 aligns event time zones and completion notifications. No Phase 2 migration is required.
+- Eight physical database tables: users, sports, game formats, facilities, bookings, participants, payments and notifications.
+- Malaysian Ringgit (RM) and Malaysia time (MYT, UTC+08:00).
+- Private reservations: 15 minutes to 14 days ahead. Community game creation: 3 hours to 7 days ahead. Whole-hour starts and 1–3 hour durations; operating hours and availability apply.
+- Community participants pay their maximum per-spot price up front. The system settles 90 minutes before play; it refunds excess when the minimum is reached, or cancels and refunds if the minimum is not reached.
+- Reports use actual booking and payment records. Successful refunds reduce net collections.
+- Built with native PHP, PDO, MySQL, HTML, CSS, JavaScript, Bootstrap, Chart.js and Lucide. The frontend libraries and their licenses are included.
 
-Booking demand uses session start dates. Financial reports use transaction dates and count only successful movements in simulated collections. Utilization estimates confirmed/completed minutes against current opening hours. Participation counts active spots at query time. Recovery outcomes use recorded statuses. The active-customer KPI is a current snapshot. These historical records cannot establish attendance or a reliable recovery-entry denominator.
-
-For an IMS560 demo, compare a mixed-rate quote, join a community game from a second account, cancel one guest spot and inspect the linked refund. Use the same filters in an admin report and its CSV. Compare `EXPLAIN` for availability and reporting queries against the facility/status/time and payment-status/date indexes. See [TESTING.md](TESTING.md) for verification and environment limitations.
+Source baseline: development commit [`5d92633`](https://github.com/zafirhusaini/arenaos/commit/5d926331708e05670ccb135cd74fdfec833d5734). This is a localhost installation distribution, not a live-payment or production-deployment certification.
