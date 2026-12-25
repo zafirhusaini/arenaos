@@ -258,6 +258,27 @@ function reportDisplayRow(array $titles,array $record): array
     }
     return $result;
 }
+function overviewList(string $predicate,string $key): array
+{
+    $total=(int)(row("SELECT COUNT(*) AS total FROM bookings b WHERE $predicate")['total']??0);
+    $page=min(max(1,(int)($_GET[$key]??1)),max(1,(int)ceil($total/8)));
+    $offset=($page-1)*8;
+    $records=rows("SELECT b.booking_id,b.start_datetime,b.booking_type,b.status,f.facility_name FROM bookings b JOIN facilities f ON f.facility_id=b.facility_id WHERE $predicate ORDER BY b.start_datetime,b.booking_id LIMIT 8 OFFSET $offset");
+    return [$records,$page,$total];
+}
+function overviewPager(string $key,int $page,int $total,string $label): void
+{
+    if ($total<=8) return;
+    $pages=(int)ceil($total/8);
+    $args=array_intersect_key($_GET,array_flip(['overview_period','overview_year','upcoming_page','monitor_page']));
+    echo '<nav class="pager overview-pager" aria-label="'.e($label.' pagination').'"><small>'.(($page-1)*8+1).'–'.min($page*8,$total).' of '.$total.'</small><span>Page '.$page.' of '.$pages.'</span>';
+    foreach (['Previous'=>$page-1,'Next'=>$page+1] as $name=>$target) {
+        if ($target<1 || $target>$pages) echo '<span class="btn btn-outline-secondary disabled" aria-disabled="true">'.e($name).'</span>';
+        else echo '<a class="btn btn-outline-secondary overview-page-link" href="'.e(url('admin',array_replace($args,[$key=>$target]))).'">'.e($name).'</a>';
+    }
+    echo '</nav>';
+}
+
 function overviewDashboard(array $data): void
 {
     $m=$data['metrics'];
@@ -269,13 +290,15 @@ function overviewDashboard(array $data): void
         echo '<a class="overview-kpi" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
     }
     echo '</div><p class="muted">Bookings use session dates; collections use transaction dates. Active customers reflect current accounts. All collections are simulated.</p>';
-    $upcoming=rows("SELECT b.booking_id,b.start_datetime,b.booking_type,b.status,f.facility_name FROM bookings b JOIN facilities f ON f.facility_id=b.facility_id WHERE b.start_datetime>=NOW() AND b.status IN ('confirmed','forming','at_risk','pending_payment') ORDER BY b.start_datetime,b.booking_id LIMIT 8");
-    $attention=rows("SELECT b.booking_id,b.start_datetime,b.status,f.facility_name FROM bookings b JOIN facilities f ON f.facility_id=b.facility_id WHERE b.booking_type='community' AND b.status IN ('forming','at_risk') AND b.start_datetime<=DATE_ADD(NOW(),INTERVAL 24 HOUR) ORDER BY b.start_datetime,b.booking_id LIMIT 8");
-    echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Next eight reservations · MYT · independent of reporting period</p>';
+    [$upcoming,$upcomingPage,$upcomingTotal]=overviewList("b.start_datetime>=NOW() AND b.status IN ('confirmed','forming','at_risk','pending_payment')",'upcoming_page');
+    [$attention,$attentionPage,$attentionTotal]=overviewList("b.booking_type='community' AND b.status IN ('forming','at_risk') AND b.start_datetime<=DATE_ADD(NOW(),INTERVAL 24 HOUR)",'monitor_page');
+    echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Upcoming reservations · MYT · independent of reporting period</p>';
     table(['Booking','Facility','Starts','Type','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),e(label($b['booking_type'])),badge($b['status'])],$upcoming));
-    echo '</section><section class="panel"><h2>Community games to monitor</h2><p class="muted">Open games starting within 24 hours or awaiting settlement · next eight by start time.</p>';
+    overviewPager('upcoming_page',$upcomingPage,$upcomingTotal,'Upcoming bookings');
+    echo '</section><section class="panel"><h2>Community games to monitor</h2><p class="muted">Open games starting within 24 hours or awaiting settlement · ordered by start time.</p>';
     if (!$attention) emptyState('No community games require attention in this window.');
     else table(['Booking','Facility','Starts','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),badge($b['status'])],$attention));
+    overviewPager('monitor_page',$attentionPage,$attentionTotal,'Community games');
     echo '</section></div><div class="overview-bottom"><p class="muted">Historical trends, facility utilization and financial breakdowns are available in Reports.</p>'; linkTo('admin-reports','View reports','btn btn-lime'); echo '</div></section>';
 }
 
