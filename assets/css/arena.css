@@ -1196,3 +1196,42 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .operational-overview .overview-period input[name="overview_year"] {width:100px}
 .admin-page .operational-overview .overview-period .admin-filter-actions {flex:0 0 auto;margin-left:auto;gap:8px}
 @media(max-width:600px){.admin-page .operational-overview .overview-period .admin-filter-actions {flex:1 0 100%;justify-content:flex-end}}
+
+/* Reports: compact analysis workspace and complete printed dataset. */
+@media screen {
+.admin-page .report-workspace {gap:12px;container-type:inline-size}
+.admin-page .report-filter-toolbar {display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;padding:14px}
+.admin-page .report-filter-toolbar > .field {flex:0 1 190px;min-width:130px;margin:0}
+.admin-page .report-filter-toolbar > .field:has([name="report"]) {flex-basis:240px}
+.admin-page .report-filter-toolbar > .advanced {flex:1 0 100%;order:2;border-top:1px solid #d8e0db;padding-top:8px}
+.admin-page .report-filter-toolbar .advanced .filter-grid {padding:8px 0 0;gap:10px}
+.admin-page .report-filter-toolbar .admin-filter-actions {margin-left:auto;flex:0 0 auto}
+.admin-page .report-result-header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0}
+.admin-page .report-result-header h2 {font-size:1.35rem;margin:0}
+.admin-page .report-result-header p,.admin-page .report-context {margin:0;font-size:.82rem;color:#506158}
+.admin-page .report-export {display:flex;gap:8px;flex-wrap:wrap}
+.admin-page .report-export .btn {min-height:36px;font-size:.82rem;padding:6px 10px}
+.admin-page .report-kpis {margin:0;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.admin-page .report-kpis>div {border:1px solid #d8e0db;padding:14px}
+.admin-page .report-analytics {margin:0}
+.admin-page .report-table-heading {font-size:1.05rem;margin:8px 0 0}
+.admin-page .report-screen {min-width:0}
+.admin-page .report-screen .table td:is([data-label$=" RM"],[data-label$="hours"],[data-label$=" %"]) {text-align:right;font-variant-numeric:tabular-nums}
+}
+@media print {
+@page {size:A4 landscape;margin:12mm}
+.admin-page:has(.report-workspace) .page-heading {display:none!important}
+.admin-page .report-workspace {color:#101c17;font-size:10pt}
+.admin-page .report-workspace .report-result-header {border-bottom:2px solid #24583b;padding-bottom:10pt;margin-bottom:8pt}
+.admin-page .report-workspace .report-result-header h2 {font-size:20pt;margin:4pt 0}
+.admin-page .report-workspace .report-print {display:block!important}
+.admin-page .report-workspace .report-analytics,.admin-page .report-workspace .report-filter-toolbar,.admin-page .report-workspace .report-export,.admin-page .report-workspace .report-screen {display:none!important}
+.admin-page .report-workspace .report-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8pt;break-inside:avoid}
+.admin-page .report-workspace .report-kpis>div {padding:8pt;border:1px solid #aaa}
+.admin-page .report-workspace .report-kpis strong {font-size:14pt}
+.admin-page .report-workspace .table-responsive {overflow:visible!important;border:0}
+.admin-page .report-workspace .table {width:100%;table-layout:auto;font-size:9pt}
+.admin-page .report-workspace .table :is(th,td) {padding:5pt;border-bottom:1px solid #bbb;overflow-wrap:anywhere}
+.admin-page .report-workspace .table thead {display:table-header-group}
+.admin-page .report-workspace .table tr {break-inside:avoid}
+}
