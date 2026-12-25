@@ -295,11 +295,11 @@ function overviewDashboard(array $data): void
     echo '</div><p class="muted">Bookings use session dates; collections use transaction dates. Active customers reflect current accounts. All collections are simulated.</p>';
     [$upcoming,$upcomingPage,$upcomingTotal]=overviewList("b.start_datetime>=NOW() AND b.status IN ('confirmed','forming','at_risk','pending_payment')",'upcoming_page');
     [$attention,$attentionPage,$attentionTotal]=overviewList("b.booking_type='community' AND b.status IN ('forming','at_risk') AND b.start_datetime<=DATE_ADD(NOW(),INTERVAL 24 HOUR)",'monitor_page');
-    echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Upcoming reservations · MYT · independent of reporting period</p><div class="overview-table-slot">';
+    echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Upcoming reservations, ordered by start time.</p><div class="overview-table-slot">';
     table(['Booking','Facility','Starts','Type','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),e(label($b['booking_type'])),badge($b['status'])],$upcoming));
     echo '</div>';
     overviewPager('upcoming_page',$upcomingPage,$upcomingTotal,'Upcoming bookings');
-    echo '</section><section class="panel"><h2>Community games to monitor</h2><p class="muted">Open games starting within 24 hours or awaiting settlement · ordered by start time.</p><div class="overview-table-slot">';
+    echo '</section><section class="panel"><div class="section-head"><h2>Community games to monitor</h2></div><p class="muted">Open games within 24 hours or awaiting settlement.</p><div class="overview-table-slot">';
     if (!$attention) emptyState('No community games require attention in this window.');
     else table(['Booking','Facility','Starts','Status'],array_map(static fn($b)=>[queryLink('#'.$b['booking_id'],['id'=>$b['booking_id']],'admin-bookings'),e($b['facility_name']),e(when($b['start_datetime'],'d M, H:i')),badge($b['status'])],$attention));
     echo '</div>';
