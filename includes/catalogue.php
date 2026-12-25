@@ -182,15 +182,10 @@ function catalogue(bool $community): void
     echo $community?'<div class="community-market">':'<div class="discipline-market">';
     heading($community?'COMMUNITY':'FACILITIES',$community?'Find a game':'Find your court',$community?'Discover open games, check the price and choose how many spots you need.':'Explore courts by sport, check prices and opening hours, then choose an available time.');
     if ($community) {
-        echo '<div class="panel community-filters"><div class="game-sport-group"><span class="game-filter-label">Sport</span><nav class="game-sport-filters" aria-label="Filter by sport">';
-        foreach ([''=>'All sports']+array_column(sports(),'sport_name','sport_id') as $id=>$label) {
-            $selected=(string)$id===(string)($_GET['sport']??'');
-            echo '<a class="btn '.($selected?'btn-ink':'btn-outline-secondary').'"'.($selected?' aria-current="true"':'').' href="'.e(url('community',array_filter(['sport'=>$id,'date'=>$_GET['date']??'']))).'">'.e($label).'</a>';
-        }
-        echo '</nav></div><form method="get" class="game-date-filter" aria-label="Filter by date">';
-        if (!empty($_GET['sport'])) hidden('sport',positive($_GET['sport']));
+        echo '<form method="get" class="panel community-filters community-filter-form" aria-label="Filter open games">';
+        selectField('Sport','sport',[''=>'All sports']+array_column(sports(),'sport_name','sport_id'),$_GET['sport']??'');
         field('Date (optional)','date','date',$_GET['date']??'',false,['min'=>date('Y-m-d')]);
-        echo '<div class="game-filter-actions">';cta('Apply','btn btn-ink');linkTo('community','Reset','btn btn-outline-secondary');echo '</div></form></div>';
+        echo '<div class="game-filter-actions">';cta('Apply','btn btn-ink');linkTo('community','Reset','btn btn-outline-secondary');echo '</div></form>';
     } else {
     if (!empty($_GET['sport'])) linkTo('facilities','Back to all sports','back-link');
     echo '<form method="get" class="panel inputs discover-filters" aria-label="'.($community?'Filter community games':'Filter facilities').'">';
