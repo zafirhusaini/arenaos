@@ -82,8 +82,15 @@ try {
     foreach ($events as $event) {
         echo implode(' ', $event)."\n";
         if ($event['TIME_ZONE']!=='+08:00' ||
-            ($event['EVENT_NAME']==='evt_auto_recover' && $event['STATUS']!=='DISABLED')) $failed=true;
+            ($event['STATUS']!==($event['EVENT_NAME']==='evt_auto_recover'?'DISABLED':'ENABLED') && !($event['EVENT_NAME']!=='evt_auto_recover' && $event['STATUS']==='DISABLED'))) $failed=true;
     }
+    $active=array_filter($events,static fn($e)=>$e['EVENT_NAME']!=='evt_auto_recover');
+    $enabled=count(array_filter($active,static fn($e)=>$e['STATUS']==='ENABLED'));
+    if ($enabled!==0 && $enabled!==3) { echo "REVIEW mixed scheduler event configuration\n"; $failed=true; }
+    if ($enabled===3 && strtoupper((string)db()->query('SELECT @@global.event_scheduler')->fetchColumn())!=='ON') {
+        echo "REVIEW MySQL event scheduler is not ON\n"; $failed=true;
+    }
+    if ($enabled===0) echo "REVIEW external CLI scheduler execution separately\n";
     exit($failed?1:0);
 } catch (Throwable $ex) {
     fwrite(STDERR,"Check failed. Verify database access, migrations and object visibility.\n");
