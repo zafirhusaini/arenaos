@@ -53,7 +53,6 @@ function bookingOutcome(array $b): void
             echo '<p>Registration is closed. Your game is awaiting a payment check. Contact the centre if confirmation is delayed.</p>';
         } else {
             echo '<p>At '.e(joinDeadline($s)).' we will confirm your game and refund any extra, or refund you in full if too few people join. Check Notifications for the result.</p>';
-            if ($s['remaining_spots'] && $s['eligible']) linkTo('join','Game link to share','back-link',['id'=>$id]);
         }
     } elseif ($b['settlement_status']==='settled') {
         echo '<p>Final cost for your spots: <strong>'.money($b['participant_fee']).'</strong> · '.e($s['joined_players']).' paid spots overall.</p>';
