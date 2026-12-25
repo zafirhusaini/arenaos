@@ -144,12 +144,14 @@ function bookPage(): void
         emptyState($shared?'No court fits this time and game size. Choose another time or limit.':'No court is available. Choose another time.');
         if ($preferred) linkTo('book','Compare all courts','btn btn-ink',array_diff_key($args,['facility'=>1])+['step'=>'courts']);
     }
+    if (count($offers)===1) echo '<p class="court-single-note">'.icon('check-circle').' One eligible court is available for your session.</p>';
     echo '<div class="flow-list">';
+    $distinctPrices=array_unique(array_column($offers,'amount'));
     foreach ($offers as $offer) {
         $key=saveQuote('create',$offer+['back'=>$args+['step'=>'courts']]);
         echo '<article class="panel court-offer"><div class="spread"><h2>'.e($offer['facility_name']).'</h2>';
-        if ($offer['recommended']) echo '<span class="tag">Lowest price</span>';
-        echo '</div><p>Capacity '.e($offer['max_capacity']).' · Whole court '.money($offer['amount']).'</p>';
+        if ($offer['recommended'] && count($distinctPrices)>1) echo '<span class="tag">Lowest price</span>';
+        echo '</div><p class="court-meta">'.icon('users').' Up to '.e($offer['max_capacity']).' people · Whole court '.money($offer['amount']).'</p>';
         if ($shared) {
             echo '<p>'.e($format['format_name']).' · '.$min.' minimum · '.$limit.' maximum · '.$spots.' for you</p>';
             priceRange($offer);
