@@ -121,13 +121,12 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?><?= $admin?'':' Menu' ?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
-    elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('facilities','Facilities'); linkTo('community','Community'); linkTo('help','Help'); }
+    elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('community','Community'); linkTo('help','Help'); }
     else {
         $currentPage=(string)($_GET['page']??'');
         foreach ([
             ''=>['Home',['']],
-            'play'=>['Play',['play','book']],
-            'facilities'=>['Facilities',['facilities','facility']],
+            'play'=>['Play',['play','book','facility']],
             'community'=>['Community',['community','join']],
             'help'=>['Help',['help','policies']],
         ] as $destination=>[$name,$routes]) {
