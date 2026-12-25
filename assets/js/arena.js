@@ -490,3 +490,37 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pending) try { sessionStorage.setItem(key,JSON.stringify(pending)); } catch (_) {}
     });
 })();
+
+
+// Overview analytics are independent of the detailed report chart renderer.
+document.addEventListener('DOMContentLoaded', () => {
+    if (!window.Chart) return;
+    const number = new Intl.NumberFormat('en-MY');
+    const money = new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR',currencyDisplay:'narrowSymbol'});
+    const status = {'Confirmed':'#39734e','Completed':'#147d78','Forming':'#71973d','At risk':'#b96c24','Pending payment':'#b38b28','Cancelled':'#b34d50','Expired':'#687780'};
+    document.querySelectorAll('canvas[data-overview-chart]').forEach(canvas => {
+        const {labels,series,unit,type} = JSON.parse(canvas.dataset.overviewChart);
+        const donut = type==='doughnut', horizontal=type==='horizontal', line=type==='line';
+        const format = v => unit==='RM'?money.format(v):number.format(v);
+        const colors=['#24583b','#638f36'];
+        const display=labels.map(v=>/^\d{4}-\d{2}$/.test(v)?new Intl.DateTimeFormat('en-MY',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(v+'-01T00:00:00Z')):v);
+        const datasets=Object.entries(series).map(([label,data],i)=>({
+            label,data,borderColor:donut?'#fff':colors[i%2],
+            backgroundColor:donut?labels.map(v=>status[v]||'#71837a'):unit==='RM'?data.map(v=>v<0?'#b34d50':'#39734e'):colors[i%2],
+            borderWidth:donut?2:line?2:0,borderDash:line&&i===1?[6,3]:[],pointStyle:i===1?'rectRot':'circle',
+            pointRadius:line?3:0,pointHoverRadius:5,tension:0,borderRadius:line||donut?0:4
+        }));
+        const axis={beginAtZero:true,ticks:{precision:unit==='count'?0:undefined,callback:format,color:'#506158',font:{size:11}},grid:{color:'#e4eae5'}};
+        const category={ticks:{autoSkip:!horizontal,maxRotation:0,color:'#506158',font:{size:11}},grid:{display:false}};
+        new Chart(canvas,{type:horizontal?'bar':type,data:{labels:display,datasets},options:{
+            responsive:true,maintainAspectRatio:false,indexAxis:horizontal?'y':'x',animation:matchMedia('(prefers-reduced-motion: reduce)').matches?false:{},
+            interaction:{mode:line?'index':'nearest',intersect:false},
+            scales:donut?{}:horizontal?{x:axis,y:category}:{x:category,y:axis},
+            plugins:{legend:{display:donut||line,position:'bottom',labels:{usePointStyle:true,boxWidth:9,font:{size:11},color:'#294637'}},
+                tooltip:{callbacks:{label:item=>{
+                    const total=donut?item.dataset.data.reduce((a,b)=>a+Number(b),0):0;
+                    return (donut?item.label:item.dataset.label)+': '+format(item.raw)+(total?' ('+number.format(Math.round(1000*item.raw/total)/10)+'%)':'');
+                }}}}
+        }});
+    });
+});
