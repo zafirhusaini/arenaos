@@ -197,11 +197,77 @@ function filteredReport(array $data,string $type): array
     }
     return [$titles,$records];
 }
+// Overview uses bounded aggregate queries rather than loading detailed report rows.
+function overviewAnalytics(array $range): array
+{
+    $yearly=(int)substr($range[1],0,4)-(int)substr($range[0],0,4)>=5;
+    $format=$yearly?'%Y':'%Y-%m';
+    $bookingRows=rows("SELECT DATE_FORMAT(b.start_datetime,'$format') period,b.booking_type,b.status,COUNT(*) n
+        FROM bookings b WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY)
+        GROUP BY period,b.booking_type,b.status ORDER BY period",$range);
+    $sports=rows("SELECT s.sport_name,COUNT(*) n FROM bookings b JOIN facilities f USING(facility_id)
+        JOIN sports s USING(sport_id) WHERE b.start_datetime>=? AND b.start_datetime<DATE_ADD(?,INTERVAL 1 DAY)
+        GROUP BY s.sport_id,s.sport_name ORDER BY n DESC,s.sport_name",$range);
+    $cash=rows("SELECT DATE_FORMAT(payment_date,'$format') period,
+        SUM(CASE WHEN transaction_type='refund' THEN -amount ELSE amount END) net
+        FROM payments WHERE payment_status='successful' AND payment_date>=? AND payment_date<DATE_ADD(?,INTERVAL 1 DAY)
+        GROUP BY period ORDER BY period",$range);
+    $private=$community=$net=$status=$sport=[];
+    $cursor=new DateTimeImmutable($yearly?substr($range[0],0,4).'-01-01':substr($range[0],0,7).'-01');
+    $end=new DateTimeImmutable($range[1]);
+    while ($cursor<=$end) {
+        $key=$cursor->format($yearly?'Y':'Y-m');
+        $private[$key]=$community[$key]=$net[$key]=0;
+        $cursor=$cursor->modify($yearly?'+1 year':'+1 month');
+    }
+    foreach ($bookingRows as $r) {
+        $n=(int)$r['n']; $key=$r['period'];
+        if ($r['booking_type']==='private') $private[$key]+=$n; else $community[$key]+=$n;
+        $status[$r['status']]=($status[$r['status']]??0)+$n;
+    }
+    foreach ($sports as $r) $sport[$r['sport_name']]=(int)$r['n'];
+    foreach ($cash as $r) $net[$r['period']]=(float)$r['net'];
+    $total=array_sum($private)+array_sum($community);
+    return ['range'=>$range,'metrics'=>['Total bookings'=>$total,'Community sessions'=>array_sum($community),
+        'Active customers (current)'=>row("SELECT COUNT(*) n FROM users WHERE role='customer' AND status='active'")['n'],
+        'Net collections RM'=>array_sum($net)],
+        'private'=>$private,'community'=>$community,'net'=>$net,'status'=>$status,'sport'=>$sport,
+        'has_cash'=>(bool)$cash,'granularity'=>$yearly?'Yearly':'Monthly'];
+}
+function overviewChart(string $id,string $title,string $description,string $type,array $series,bool $hasData,string $unit='count'): void
+{
+    echo '<section class="overview-analytic panel"><h3>'.e($title).'</h3><p class="muted">'.e($description).'</p>';
+    if (!$hasData) { emptyState('No matching records for this period.'); echo '</section>'; return; }
+    $labels=array_keys(reset($series));
+    $payload=['labels'=>$labels,'series'=>array_map('array_values',$series),'unit'=>$unit,'type'=>$type];
+    echo '<div class="overview-chart-canvas"><canvas role="img" aria-label="'.e($title.'; exact values available below').'" data-overview-chart="'.e(json_encode($payload,JSON_THROW_ON_ERROR)).'"></canvas></div>';
+    echo '<details class="overview-chart-values"><summary>View chart values</summary><div class="overview-values-scroll">';
+    $records=[];
+    foreach ($labels as $key) {
+        $record=[e($key)];
+        foreach ($series as $values) $record[]=e($unit==='RM'?money($values[$key]):number_format($values[$key]));
+        $records[]=$record;
+    }
+    table(['Period / category',...array_keys($series)],$records);
+    echo '</div></details></section>';
+}
+function overviewAnalyticsSection(array $data): void
+{
+    $total=$data['metrics']['Total bookings'];
+    $statuses=[]; foreach ($data['status'] as $key=>$value) $statuses[label($key)]=$value;
+    echo '<section class="overview-analytics" aria-label="Performance analytics"><div class="overview-analytics-heading"><h2>Performance analytics</h2><p class="muted">'.e($data['granularity']).' trends · '.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div><div class="overview-analytics-grid">';
+    overviewChart('booking-trend','Booking trends','Private and community bookings by session start.','line',['Private'=>$data['private'],'Community'=>$data['community']],$total>0);
+    overviewChart('sport','Bookings by sport','All booking statuses, ranked by booking count.','horizontal',['Bookings'=>$data['sport']],$total>0);
+    overviewChart('net','Net collection trends','Successful simulated collections less refunds, by transaction date.','bar',['Net collections'=>$data['net']],$data['has_cash'],'RM');
+    overviewChart('status','Booking status distribution','Current status of bookings in the selected period.','doughnut',['Bookings'=>$statuses],$total>0);
+    echo '</div></section>';
+}
+
 function adminReport(): void
 {
     $reportPage=($_GET['page']??'')==='admin-reports';
-    $data=reportData($reportPage?dateRange():overviewDateRange());
-    if (!$reportPage) { overviewDashboard($data); return; }
+    if (!$reportPage) { overviewDashboard(overviewAnalytics(overviewDateRange())); return; }
+    $data=reportData(dateRange());
     echo '<section class="report-workspace">';
     dateFilter($data['range'],$data['reports'][reportChoice()][0]);
     if ($reportPage) {
@@ -293,6 +359,7 @@ function overviewDashboard(array $data): void
         echo '<a class="overview-kpi" href="'.e(url($route)).'">'.icon($symbol).'<span>'.e($name).'</span><strong>'.e($value).'</strong></a>';
     }
     echo '</div><p class="muted">Bookings use session dates; collections use transaction dates. Active customers reflect current accounts. All collections are simulated.</p>';
+    overviewAnalyticsSection($data);
     [$upcoming,$upcomingPage,$upcomingTotal]=overviewList("b.start_datetime>=NOW() AND b.status IN ('confirmed','forming','at_risk','pending_payment')",'upcoming_page');
     [$attention,$attentionPage,$attentionTotal]=overviewList("b.booking_type='community' AND b.status IN ('forming','at_risk') AND b.start_datetime<=DATE_ADD(NOW(),INTERVAL 24 HOUR)",'monitor_page');
     echo '<div class="operational-grid"><section class="panel"><div class="section-head"><h2>Upcoming bookings</h2>'; linkTo('admin-bookings','All bookings','btn btn-outline-secondary'); echo '</div><p class="muted">Upcoming reservations, ordered by start time.</p><div class="overview-table-slot">';
