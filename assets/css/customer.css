@@ -737,3 +737,5 @@ main.container {padding-top:clamp(20px,2.5vw,36px)}
 .join-layout .join-form p {margin:0;font-size:.85rem}
 .join-layout .join-form .btn {width:100%}
 @media(max-width:760px){.join-layout {grid-template-columns:minmax(0,1fr);gap:12px}.join-layout>.panel {padding:16px}}
+
+.account-display-name {display:inline-block;max-width:clamp(90px,12vw,180px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
