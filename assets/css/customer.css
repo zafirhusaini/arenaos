@@ -635,3 +635,23 @@ html.sport-dialog-open {overflow:hidden;scrollbar-gutter:stable}
 .schedule-times input:disabled+span small {color:#66716a}
 .schedule-times input:checked:not(:disabled)+span {background:#eaf5d7;border-color:var(--forest);box-shadow:inset 0 0 0 1px var(--forest)}
 @media(max-width:540px){.schedule-times {grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Compact chronological slot picker: five equal columns on desktop. */
+.schedule-slot-section {min-width:0;margin:0;padding:0;border:0}
+.schedule-slot-section legend {font-size:1.05rem;font-weight:700;margin-bottom:6px}
+.schedule-slot-meta {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.85rem;color:var(--muted)}
+.schedule-slot-legend {display:flex;gap:12px;flex-wrap:wrap;font-size:.75rem}
+.schedule-slot-legend span {display:inline-flex;align-items:center;gap:5px}
+.schedule-slot-legend span::before {content:'';width:11px;height:11px;border:1px solid #b8c6bc;border-radius:3px;background:white}
+.schedule-slot-legend span:nth-child(2)::before {background:#e4f4cb;border-color:#52705a}
+.schedule-slot-legend span:nth-child(3)::before {background:#e5e9e5}
+.schedule-price-note {font-size:.82rem;margin:8px 0 12px}
+.schedule-slot-section .schedule-times {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.schedule-slot-section .schedule-times label {margin:0;min-width:0}
+.schedule-slot-section .schedule-times label>span {min-height:58px;padding:9px 5px;gap:3px;border-radius:8px;line-height:1.25;box-shadow:none}
+.schedule-slot-section .schedule-times strong {font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums}
+.schedule-slot-section .schedule-times small {font-size:.8rem;font-weight:500;font-variant-numeric:tabular-nums}
+.schedule-slot-section .schedule-times label:hover input:not(:disabled):not(:checked)+span {border-color:var(--forest);background:#f5f8f3}
+.schedule-slot-section .schedule-times input:checked+span {background:#e4f4cb;border-color:var(--forest);box-shadow:inset 0 0 0 1px var(--forest)}
+@media(max-width:600px){.schedule-slot-section .schedule-times {grid-template-columns:repeat(3,minmax(0,1fr))}.schedule-slot-legend {gap:8px}}
+@media(max-width:320px){.schedule-slot-section .schedule-times {grid-template-columns:repeat(2,minmax(0,1fr))}}
