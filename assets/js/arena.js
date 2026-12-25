@@ -377,3 +377,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+// Native modal preserves scroll position and provides keyboard focus containment.
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-sport-dialog]').forEach(link => {
+        const dialog = document.getElementById(link.dataset.sportDialog);
+        if (!dialog || typeof dialog.showModal !== 'function') return;
+        link.setAttribute('aria-haspopup', 'dialog');
+        link.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            dialog.showModal();
+            document.documentElement.classList.add('sport-dialog-open');
+        });
+        dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+        dialog.addEventListener('close', () => {
+            document.documentElement.classList.remove('sport-dialog-open');
+            link.focus({preventScroll:true});
+        });
+    });
+});
