@@ -45,10 +45,10 @@ function credentials(string $action): never
 }
 function authPage(bool $register, ?string $error=null): void
 {
-    echo '<div class="auth"><div class="panel">';
+    echo '<div class="auth auth-refined"><div class="panel"><div class="auth-symbol">'.icon($register?'user-plus':'user-round').'</div>';
     heading('WELCOME TO ARENAOS',$register?'Create your account':'Welcome back',$register?'Create an account to book courts and join community games.':'Sign in to continue your booking or manage your games.');
     if (isset($_SESSION['after_login'][1]['quote'])) echo '<p class="notice" role="status">Your court or game is ready for review after you sign in. No payment has been made.</p>';
-    if ($error && empty($GLOBALS['fieldErrors'])) echo '<p class="alert alert-warning" role="alert">'.e($error).'</p>';
+    if ($error && empty($GLOBALS['fieldErrors'])) echo '<p class="auth-feedback" role="alert">'.e($error).'</p>';
     formOpen($register?'register':'login','stack');
     if ($register) field('Full name','name','text',$_POST['name']??'',true,['autocomplete'=>'name']);
     field('Email address','email','email',$_POST['email']??'',true,['autocomplete'=>'username']);
@@ -59,6 +59,6 @@ function authPage(bool $register, ?string $error=null): void
     } else field('Password','password','password');
     cta($register?'Create account':'Sign in','btn btn-ink'); echo '</form><p class="auth-toggle">';
     $register?linkTo('login','Already have an account? Sign in'):linkTo('register','New to ArenaOS? Create an account');
-    echo '</p></div></div>';
+    echo '</p><p class="auth-help">Need a hand? '; linkTo('help','Visit Help'); echo '</p></div></div>';
 }
 
