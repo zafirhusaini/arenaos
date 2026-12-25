@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let pending = null;
     document.addEventListener('click', event => {
         pending = null;
-        const link = event.target.closest('a.column-sort');
+        const link = event.target.closest('a.column-sort, .pager a');
         if (!link || !main.contains(link) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         const region = link.closest('.table-responsive');
         pending = {url:link.href,top:main.scrollTop,windowTop:window.scrollY,
