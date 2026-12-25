@@ -6,16 +6,19 @@ function markRead(int $uid,int $id): void
 }
 function notificationList(int $uid): void
 {
-    heading('NOTIFICATIONS','Your updates','Booking changes, game decisions and refund updates appear here. Unread messages come first. Times are in Malaysia time.');
     $alerts=rows('SELECT * FROM notifications WHERE user_id=? ORDER BY is_read,sent_at DESC,notification_id DESC LIMIT 100',[$uid]);
-    if (!$alerts) { emptyState('You are all caught up.'); return; }
-    echo '<div class="flow-list">';
+    $unread=(int)(row('SELECT COUNT(*) AS total FROM notifications WHERE user_id=? AND is_read=0',[$uid])['total']??0);
+    echo '<section class="notification-centre">';
+    heading('NOTIFICATIONS','Your updates','Keep track of your bookings, community games and refunds.');
+    echo '<div class="notification-toolbar"><strong>'.($unread?e($unread).' unread':'You’re all caught up').'</strong><small>Newest unread first · MYT</small></div>';
+    if (!$alerts) { emptyState('No notifications yet. Booking and game updates will appear here.'); linkTo('my-bookings','My bookings','btn btn-outline-secondary'); echo '</section>'; return; }
+    echo '<div class="notification-feed">';
     foreach ($alerts as $n) {
-        echo '<article class="panel spread notification-card"><div><p><span class="tag">'.($n['is_read']?'Read':'Unread').'</span> · '.e(when($n['sent_at'])).'</p><p>'.e($n['message']).'</p>';
-        if ($n['booking_id']) linkTo('booking','View booking #'.$n['booking_id'],'back-link',['id'=>$n['booking_id']]);
-        echo '</div>';
-        if (!$n['is_read']) { formOpen('read'); hidden('id',$n['notification_id']); cta('Mark as read','btn btn-outline-secondary'); echo '</form>'; }
-        echo '</article>';
+        $read=(bool)$n['is_read'];
+        echo '<article class="notification-row'.($read?'':' is-unread').'"><div class="notification-symbol" aria-hidden="true">'.icon($read?'bell':'bell-ring').'</div><div class="notification-copy"><div class="notification-meta"><span class="notification-state">'.($read?'Read':'Unread').'</span><span>'.e(when($n['sent_at'])).'</span></div><p>'.e($n['message']).'</p></div><div class="notification-actions">';
+        if ($n['booking_id']) linkTo('booking','View booking #'.$n['booking_id'],'btn btn-outline-secondary',['id'=>$n['booking_id']]);
+        if (!$read) { formOpen('read'); hidden('id',$n['notification_id']); cta('Mark as read','btn btn-ink'); echo '</form>'; }
+        echo '</div></article>';
     }
-    echo '</div>';
+    echo '</div></section>';
 }
