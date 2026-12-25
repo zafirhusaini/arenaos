@@ -1053,3 +1053,33 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .admin-nav-title {padding-inline:0}
 }
 @media(prefers-reduced-motion:reduce){.admin-page.sidebar-ready .portal {transition:none!important}}
+
+/* Shared administrative data tables: readable, compact, aligned by content. */
+@media screen {
+.admin-page .table-responsive.panel {border:1px solid #d8e0db;border-radius:10px;background:#fff;max-width:100%;overflow-x:auto}
+.admin-page .table {margin:0;--bs-table-hover-bg:#f3f7ef;--bs-table-border-color:#e3e8e3}
+.admin-page .table :is(th,td) {text-align:left;vertical-align:middle;padding:11px 14px;line-height:1.45}
+.admin-page .table th {background:#edf2ee;color:#294637;font-size:.78rem;font-weight:650;white-space:nowrap}
+.admin-page .table td {font-size:.875rem;overflow-wrap:anywhere}
+.admin-page .table tbody tr:hover>* {background:#f5f8f2}
+.admin-page .table tbody tr:last-child td {border-bottom:0}
+.admin-page .table th .column-sort {justify-content:flex-start;gap:6px;min-height:24px}
+.admin-page .table th .column-sort svg {flex:none;opacity:.55}
+.admin-page .table th[aria-sort] {background:#e3ecdf}
+.admin-page .table th[aria-sort] .column-sort svg {opacity:1}
+.admin-page .table td small {font-size:.78rem;line-height:1.4;margin-top:4px}
+.admin-page .table td[data-label="Actions"],.admin-page .table th:last-child:has(+ :not(*)) {white-space:nowrap}
+.admin-page .table td[data-label="Actions"] {text-align:right}
+.admin-page .table td[data-label="Actions"] .btn {min-height:36px;padding:6px 10px;font-size:.8rem}
+.admin-page .table td:is([data-label="Amount"],[data-label="Booking amount"],[data-label="Net paid"],[data-label="Charges"],[data-label="Refunds"],[data-label="Net"],[data-label="Total"],[data-label="Capacity"],[data-label="Net amount"]) {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.admin-page .table td:is([data-label="Status"],[data-label="Date"],[data-label="Booking"],[data-label="Type"]) {white-space:nowrap}
+.admin-page .payment-reference {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+}
+@media screen and (max-width:767px) {
+.admin-page .portal .table thead {display:table-header-group}
+.admin-page .portal .table {display:table;width:100%;min-width:520px}
+.admin-page .portal .table tbody {display:table-row-group}
+.admin-page .portal .table tr {display:table-row}
+.admin-page .portal .table :is(th,td) {display:table-cell;padding:9px 10px}
+.admin-page .portal .table td::before {display:none;content:none}
+}
