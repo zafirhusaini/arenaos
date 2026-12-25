@@ -179,9 +179,10 @@ function gameList(array $games): void
 
 function catalogue(bool $community): void
 {
+    if ($community) echo '<div class="community-market">';
     heading($community?'COMMUNITY':'FACILITIES',$community?'Find a game':'Find your court',$community?'Discover open games, check the price and choose how many spots you need.':'Explore courts by sport, check prices and opening hours, then choose an available time.');
     if ($community) {
-        echo '<nav class="game-sport-filters" aria-label="Filter by sport">';
+        echo '<div class="panel community-filters"><nav class="game-sport-filters" aria-label="Filter by sport">';
         foreach ([''=>'All sports']+array_column(sports(),'sport_name','sport_id') as $id=>$label) {
             $selected=(string)$id===(string)($_GET['sport']??'');
             echo '<a class="btn '.($selected?'btn-ink':'btn-outline-secondary').'"'.($selected?' aria-current="true"':'').' href="'.e(url('community',array_filter(['sport'=>$id,'date'=>$_GET['date']??'']))).'">'.e($label).'</a>';
@@ -189,7 +190,7 @@ function catalogue(bool $community): void
         echo '</nav><form method="get" class="game-date-filter">';
         if (!empty($_GET['sport'])) hidden('sport',positive($_GET['sport']));
         field('Date (optional)','date','date',$_GET['date']??'',false,['min'=>date('Y-m-d')]);
-        cta('Apply date','btn btn-ink');linkTo('community','Clear date','btn btn-outline-secondary',array_intersect_key(array_filter($_GET),['sport'=>1]));echo '</form>';
+        cta('Apply date','btn btn-ink');linkTo('community','Clear date','btn btn-outline-secondary',array_intersect_key(array_filter($_GET),['sport'=>1]));echo '</form></div>';
     } else {
     echo '<form method="get" class="panel inputs discover-filters" aria-label="'.($community?'Filter community games':'Filter facilities').'">';
     selectField('Sport','sport',[''=>'All sports']+array_column(sports(),'sport_name','sport_id'),$_GET['sport']??'');
@@ -197,7 +198,12 @@ function catalogue(bool $community): void
     echo '<div class="actions">';cta('Show results','btn btn-ink');linkTo($community?'community':'facilities','Clear filters','btn btn-outline-secondary');echo '</div></form>';
     }
     echo '<section class="block"><div class="section-head"><div><p class="eyebrow">'.($community?'Join other players':'Browse by sport').'</p><h2>'.($community?'Upcoming open games':'Available facilities').'</h2></div></div>';
-    if ($community) gameList(openGames($_GET));
+    if ($community) {
+        $games=openGames($_GET);
+        echo '<div class="community-results"><p class="result-summary">'.count($games).' '.(count($games)===1?'open game':'open games').'</p>';
+        linkTo('book','Create a game','btn btn-lime',['type'=>'community']+array_intersect_key(array_filter($_GET),['sport'=>1]));
+        echo '</div>'; gameList($games);
+    }
     else {
         $sport=($_GET['sport']??'')===''?0:positive($_GET['sport']);
         $courts=rows("SELECT f.*,s.sport_name,EXISTS(SELECT 1 FROM game_formats g WHERE g.sport_id=s.sport_id
@@ -223,6 +229,7 @@ function catalogue(bool $community): void
         }
     }
     echo '</section>';
+    if ($community) echo '</div>';
 }
 
 
