@@ -547,3 +547,15 @@ p,li {max-width:76ch}
 .arena-home .how .steps-grid h3 {margin:0 0 8px;font-size:1.1rem}
 .arena-home .how .steps-grid p {margin:0;line-height:1.55}
 @media(max-width:760px){.arena-home .how .section-head {margin-bottom:14px}.arena-home .how .steps-grid article {padding:16px}.arena-home .how .section-head .btn {white-space:normal}}
+
+/* Help uses the same page shell, heading and neutral panels as Play and Catalogue. */
+.help-centre {max-width:none;width:100%;margin:0}
+.help-layout {grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:20px}
+.help-sidebar .help-play {background:#fff;color:var(--forest);border-color:var(--rule)}
+.help-sidebar .help-play h2 {color:var(--forest)}
+.help-sidebar .help-play p {color:var(--muted)}
+.help-sidebar .help-play>svg {color:var(--accent)}
+@media screen and (min-width:851px) {
+  main.container:has(.help-centre) {padding-block:clamp(24px,4vw,48px) 64px}
+}
+@media(max-width:850px){.help-layout {grid-template-columns:minmax(0,1fr)}}
