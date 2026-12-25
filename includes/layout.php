@@ -142,7 +142,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<div class="dropdown"><button class="btn btn-line-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">'.icon('circle-user-round').($admin?'':' <span class="account-display-name">'.e($user['full_name']).'</span>').'</button><div class="dropdown-menu dropdown-menu-end"><strong class="dropdown-header">'.e($user['full_name']).'</strong>';
         if ($user['role']==='admin') echo '<a class="dropdown-item" href="'.e(url('admin',['account'=>1])).'">'.icon('settings').' Account Settings</a>';
         $options=$user['role']==='admin'?['admin'=>['layout-dashboard','Overview']]:['profile'=>['settings','My account'],'my-bookings'=>['calendar','My Bookings'],'payments'=>['receipt','Payments & Receipts']];
-        foreach ($options as $key=>[$symbol,$label]) echo '<a class="dropdown-item" href="'.e(url($key)).'">'.icon($symbol).' '.e($label).'</a>';
+        foreach ($options as $key=>[$symbol,$label]) echo '<a class="dropdown-item" href="'.e(url($key)).'" title="'.e($label).'" aria-label="'.e($label).'">'.icon($symbol).' <span class="admin-nav-label">'.e($label).'</span></a>';
         echo '<form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token()); echo '<button class="dropdown-item">'.icon('log-out').' Sign out</button></form></div></div>';
     } else { linkTo('login','Log in','btn btn-line-light'); linkTo('register','Register','btn btn-lime'); }
     echo '</div></div></nav></header>';
