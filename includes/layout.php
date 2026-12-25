@@ -150,7 +150,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
         echo '<main id="content" class="container" tabindex="-1"><p class="notice" id="connection" role="status" hidden></p>';
         return;
     }
-    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title"><button type="button" hidden class="shell-toggle shell-toggle-close" aria-controls="admin-navigation" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation">'.icon('panel-left-close').'</button></div>';
+    echo '<div class="container portal"><aside id="admin-navigation" class="side"><nav class="admin-nav" aria-label="Administrator navigation"><div class="admin-nav-title"><span class="admin-workspace-label" aria-hidden="true">Workspace</span><button type="button" hidden class="shell-toggle shell-toggle-close" aria-controls="admin-navigation" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation">'.icon('panel-left-close').icon('panel-left-open').'</button></div>';
     $items=['admin'=>['layout-dashboard','Overview'],'admin-bookings'=>['calendar','Bookings'],'admin-facilities'=>['map-pin','Facilities'],'admin-customers'=>['users','Customers'],'admin-payments'=>['wallet','Payments'],'admin-reports'=>['chart-column','Reports']];
     $page=$_GET['page']??'admin';
     $section=in_array($page,['admin-sports','admin-formats'],true)?'admin-facilities':$page;
