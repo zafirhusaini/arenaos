@@ -129,12 +129,14 @@ function customerPage(string $page,array $user): void
         case 'receipt':
             $p=row('SELECT p.*,f.facility_name,o.transaction_reference original FROM payments p LEFT JOIN payments o ON o.payment_id=p.original_payment_id AND o.user_id=p.user_id AND o.booking_id=p.booking_id JOIN bookings b ON b.booking_id=p.booking_id JOIN facilities f USING(facility_id) WHERE p.payment_id=? AND p.user_id=?',[positive($_GET['id']??null),$uid]);
             if (!$p) throw new DomainException('Receipt unavailable.');
-            echo '<div class="wizard">';
-            heading('PAYMENT RECORD','Receipt',$p['transaction_reference']);
-            echo '<div class="panel receipt-panel"><p class="muted">ArenaOS payment and refund records are simulated; no real money is transferred.</p><p>'.e($p['facility_name']).' · Booking #'.e($p['booking_id']).'</p><p>'.e(when($p['payment_date'])).' MYT</p><p>'.e(label($p['transaction_type'])).' · '.money($p['amount']).' '.badge($p['payment_status']).'</p><button type="button" data-print class="btn btn-ink">Print receipt</button></div>';
-            if ($p['original']) linkTo('receipt','Original charge · '.$p['original'],'back-link',['id'=>$p['original_payment_id']]);
+            echo '<div class="wizard receipt-page">';
+            heading('PAYMENT RECORD','Receipt','View or print your transaction record.');
+            echo '<article class="panel receipt-panel"><header class="receipt-head"><div><span class="receipt-brand">ArenaOS</span><h2>'.e($p['transaction_type']==='refund'?'Refund receipt':'Payment receipt').'</h2></div>'.badge($p['payment_status']).'</header><div class="receipt-total"><span>Transaction amount</span><strong>'.money($p['amount']).'</strong></div><dl class="receipt-details"><dt>Facility</dt><dd>'.e($p['facility_name']).'</dd><dt>Booking reference</dt><dd>#'.e($p['booking_id']).'</dd><dt>Transaction date</dt><dd>'.e(when($p['payment_date'])).' MYT</dd><dt>Transaction type</dt><dd>'.e(label($p['transaction_type'])).'</dd><dt>Transaction reference</dt><dd>'.e($p['transaction_reference']).'</dd>';
+            if ($p['original']) echo '<dt>Original transaction</dt><dd>'.e($p['original']).'</dd>';
+            echo '</dl><p class="receipt-notice">Payments and refunds are simulated; no real money is transferred.</p></article><div class="receipt-actions">';
             linkTo('booking','View booking','btn btn-outline-secondary',['id'=>$p['booking_id']]);
-            echo '</div>'; break;
+            if ($p['original']) linkTo('receipt','Original receipt','btn btn-outline-secondary',['id'=>$p['original_payment_id']]);
+            echo '<button type="button" data-print class="btn btn-lime">'.icon('printer').' Print receipt</button></div></div>'; break;
         case 'notifications': notificationList($uid); break;
         case 'profile': accountSettings($user); break;
     }
