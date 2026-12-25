@@ -884,3 +884,15 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 }
 @media(max-width:600px){.admin-page .account-fields {grid-template-columns:1fr}.admin-page .overview-kpi>strong {font-size:1.25rem}.admin-page .operational-overview .overview-kpis {gap:8px}}
 @media(prefers-reduced-motion:reduce){.admin-page .portal,.admin-page .portal>.side {transition:none}}
+
+/* Full-height desktop navigation, flush with the fixed header. */
+@media screen and (min-width:992px) {
+    .admin-page .portal > .side {
+        position:fixed; inset:var(--admin-header-height) auto 0 0;
+        height:auto; max-height:none; margin:0; border-radius:0;
+        overflow-y:auto; box-sizing:border-box;
+        width:var(--admin-sidebar-width);
+    }
+    .admin-page .admin-nav-title {border:0;margin:0;padding:0 0 .6rem}
+    .admin-page.sidebar-closed .portal > .side {width:72px}
+}
