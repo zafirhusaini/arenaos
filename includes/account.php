@@ -1,46 +1,65 @@
 <?php
+require_once __DIR__.'/password-policy.php';
 function accountSettings(array $user): void
 {
-    heading('MY ACCOUNT','Account settings','Update your personal details and sign-in password.');
-    if (($_POST['action']??'')==='profile') {
-        $user['full_name']=$_POST['name']??$user['full_name'];
-        $user['email']=$_POST['email']??$user['email'];
-        $user['phone']=$_POST['phone']??$user['phone'];
-    }
-    echo '<div class="account-settings"><div class="panel account-edit">'; formOpen('profile','account-form');
-    echo '<div class="account-fields"><section class="account-section"><h2>'.icon('user-round').' Personal details</h2><p class="muted">Manage your contact information.</p>';
-    field('Full name','name','text',$user['full_name'],true,['autocomplete'=>'name']); field('Email','email','email',$user['email'],true,['autocomplete'=>'email']);
-    field('Phone (optional)','phone','tel',$user['phone'],false,['autocomplete'=>'tel']); echo '</section><section class="account-section"><h2>'.icon('lock-keyhole').' Password and security</h2><p class="muted">Enter your current password to save any changes.</p>'; field('Current password','password','password','',true,['autocomplete'=>'current-password']);
-    field('New password (optional, at least 12 characters)','new_password','password','',false,['minlength'=>12,'autocomplete'=>'new-password']);
-    echo '<p class="muted">Leave the new password blank to keep your existing password.</p></section></div><div class="account-save">';
-    cta('Save changes','btn btn-lime'); echo '</div></form></div>';
-    if ($user['role']==='customer') {
-        echo '<div class="panel account-session"><div><h2>'.icon('log-out').' Sign out</h2><p class="muted">End your current session on this device.</p></div><form method="post" action="'.e(url('logout')).'">'; hidden('csrf',token());
-        cta('Sign out','btn btn-outline-secondary'); echo '</form></div>';
-    }
+    $minimum=passwordMinimum($user['role']);
+    heading('MY ACCOUNT','Account settings','Manage your personal information and account security.');
+    echo '<div class="account-settings account-compact"><section class="panel account-summary"><div class="account-avatar">'.icon('user-round').'</div><div><h2>'.e($user['full_name']).'</h2><p>'.e($user['email']).'</p><span class="account-role">'.e($user['role']==='admin'?'Administrator':'Customer').'</span></div></section>';
+    $profilePost=($_POST['action']??'')==='profile' && ($_POST['section']??'')==='personal';
+    echo '<section class="panel account-edit"><h2>'.icon('user-round').' Personal information</h2><p class="muted">Update your name and phone number.</p>';
+    formOpen('profile','account-form stack'); hidden('section','personal');
+    field('Full name','name','text',$profilePost?($_POST['name']??''):$user['full_name'],true,['autocomplete'=>'name']);
+    field('Phone (optional)','phone','tel',$profilePost?($_POST['phone']??''):$user['phone'],false,['autocomplete'=>'tel']);
+    echo '<div class="account-save">'; cta('Save personal information','btn btn-lime'); echo '</div></form></section>';
+    echo '<section class="panel account-edit"><h2>'.icon('shield-check').' Password &amp; security</h2><p class="muted">Verify your current password before changing your email or password.</p>';
+    formOpen('profile','account-form stack'); hidden('section','email');
+    field('Email address','email','email',($_POST['section']??'')==='email'?($_POST['email']??''):$user['email'],true,['autocomplete'=>'email']);
+    field('Current password','email_password','password','',true,['autocomplete'=>'current-password']);
+    echo '<div class="account-save">'; cta('Update email','btn btn-lime'); echo '</div></form>';
+    echo '<div class="account-password-heading"><h3>Change password</h3><p class="muted">Use at least '.e($minimum).' characters and choose a unique password.</p></div>';
+    formOpen('profile','account-form stack'); hidden('section','password');
+    field('Current password','password','password','',true,['autocomplete'=>'current-password']);
+    field('New password','new_password','password','',true,['minlength'=>$minimum,'autocomplete'=>'new-password']);
+    field('Confirm new password','confirm_password','password','',true,['autocomplete'=>'new-password']);
+    echo '<div class="account-save">'; cta('Change password','btn btn-lime'); echo '</div></form></section>';
     echo '</div>';
 }
 
 function updateAccount(int $uid): void
 {
-    $name=trim((string)($_POST['name']??'')); $email=strtolower(trim((string)($_POST['email']??'')));
-    $phone=trim((string)($_POST['phone']??'')); $new=(string)($_POST['new_password']??'');
-    if ($phone!=='' && (!preg_match('/^\+?[0-9 ()-]+$/D',$phone) || !preg_match('/^\d{7,15}$/D',preg_replace('/\D/','',$phone)))) fieldError('phone','Enter a phone number with 7 to 15 digits.');
-    if ($name==='' || preg_match_all('/./us',$name)>100) fieldError('name','Enter your full name (up to 100 characters).');
-    if (!filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>150) fieldError('email','Enter a valid email address.');
-    if (strlen($phone)>20) fieldError('phone','Use fewer spaces or separators.');
-    if ($new!=='' && (preg_match_all('/./us',$new)<12 || strlen($new)>72)) fieldError('new_password','Use at least 12 characters. If your password is very long, shorten it.');
-    $current=row('SELECT password_hash FROM users WHERE user_id=?',[$uid])['password_hash'];
-    if (strlen($_POST['password']??'')>72 || !password_verify((string)($_POST['password']??''),$current)) fieldError('password','Current password is incorrect.');
-    $stmt=db()->prepare("UPDATE users SET full_name=?,email=?,phone=?,password_hash=? WHERE user_id=? AND BINARY password_hash=? AND status='active'");
-    try {
-        $stmt->execute([$name,$email,$phone?:null,$new!==''?password_hash($new,PASSWORD_DEFAULT):$current,$uid,$current]);
-    } catch (PDOException $ex) {
-        if (($ex->errorInfo[1]??0)===1062) fieldError('email','This email is already registered.');
-        throw $ex;
+    $section=$_POST['section']??'';
+    $account=row("SELECT email,password_hash,role FROM users WHERE user_id=? AND status='active'",[$uid]);
+    if (!$account) throw new DomainException('Your account changed. Sign in again.');
+    $current=$account['password_hash'];
+    if ($section==='personal') {
+        $name=trim((string)($_POST['name']??'')); $phone=trim((string)($_POST['phone']??''));
+        if ($name==='' || preg_match_all('/./us',$name)>100) fieldError('name','Enter your full name (up to 100 characters).');
+        if ($phone!=='' && (!preg_match('/^\\+?[0-9 ()-]+$/D',$phone) || !preg_match('/^\\d{7,15}$/D',preg_replace('/\\D/','',$phone)))) fieldError('phone','Enter a phone number with 7 to 15 digits.');
+        if (strlen($phone)>20) fieldError('phone','Use fewer spaces or separators.');
+        $stmt=db()->prepare("UPDATE users SET full_name=?,phone=? WHERE user_id=? AND status='active'");
+        $stmt->execute([$name,$phone?:null,$uid]); return;
     }
-    if (!$stmt->rowCount() && !row("SELECT 1 FROM users WHERE user_id=? AND BINARY password_hash=? AND status='active'",[$uid,$current])) {
-        throw new DomainException('Your account changed. Sign in again.');
+    if (!in_array($section,['email','password'],true)) throw new DomainException('Choose a valid account action.');
+    $field=$section==='email'?'email_password':'password';
+    $password=(string)($_POST[$field]??'');
+    if (($_SESSION['account_retry']??0)>time()) throw new DomainException('Please wait a few seconds, then try again.');
+    if (strlen($password)>72 || !password_verify($password,$current)) {
+        $_SESSION['account_retry']=time()+3;
+        fieldError($field,'Current password is incorrect.');
     }
-    if ($new!=='') { session_regenerate_id(true); $_SESSION=['uid'=>$uid]; }
+    if ($section==='email') {
+        $email=strtolower(trim((string)($_POST['email']??'')));
+        if (!filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($email)>150) fieldError('email','Enter a valid email address.');
+        $stmt=db()->prepare("UPDATE users SET email=? WHERE user_id=? AND BINARY password_hash=? AND status='active'");
+        try { $stmt->execute([$email,$uid,$current]); }
+        catch (PDOException $ex) { if (($ex->errorInfo[1]??0)===1062) fieldError('email','This email is already registered.'); throw $ex; }
+    } else {
+        $new=(string)($_POST['new_password']??'');
+        if ($error=passwordPolicyError($new,$account['role'])) fieldError('new_password',$error);
+        if ($new!==($_POST['confirm_password']??'')) fieldError('confirm_password','Passwords must match.');
+        $stmt=db()->prepare("UPDATE users SET password_hash=? WHERE user_id=? AND BINARY password_hash=? AND status='active'");
+        $stmt->execute([password_hash($new,PASSWORD_DEFAULT),$uid,$current]);
+    }
+    if (!$stmt->rowCount() && ($section==='password' || !row("SELECT 1 FROM users WHERE user_id=? AND BINARY password_hash=? AND status='active'",[$uid,$current]))) throw new DomainException('Your account changed. Sign in again.');
+    session_regenerate_id(true); $_SESSION=['uid'=>$uid];
 }
