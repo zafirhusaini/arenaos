@@ -1103,3 +1103,16 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .overview-pager {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;font-size:.8rem}
 .admin-page .overview-pager .btn {min-height:32px;padding:5px 10px;font-size:.8rem}
 .admin-page .overview-pager small {margin-right:auto}
+
+@media screen {
+.admin-page .admin-list-pager {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:12px 0;padding:8px 0;font-size:.82rem;color:#506158}
+.admin-page .admin-list-pager .pager-controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-page .admin-list-pager .pager-controls a,.admin-page .admin-list-pager .pager-disabled {display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1px solid #d8e0db;border-radius:7px;text-decoration:none;background:#fff;color:#294637}
+.admin-page .admin-list-pager .pager-controls a:hover {background:#eaf2e5;border-color:#9ab79c}
+.admin-page .admin-list-pager .pager-disabled {background:#f4f6f3;color:#78857d}
+.admin-page .admin-list-pager .pager-current {font-variant-numeric:tabular-nums;white-space:nowrap}
+}
+@media screen and (max-width:600px) {
+.admin-page .admin-list-pager {justify-content:center}
+.admin-page .admin-list-pager .pager-summary {width:100%;text-align:center}
+}
