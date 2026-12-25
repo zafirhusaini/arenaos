@@ -53,7 +53,7 @@ function overviewDateRange(): array
 }
 function dateFilter(array $range, array $reportColumns=[]): void
 {
-    echo '<form method="get" class="panel filter-grid admin-filter-toolbar">';
+    echo '<form method="get" class="panel filter-grid admin-filter-toolbar'.(($_GET['page']??'')==='admin-reports'?' report-filter-toolbar':'').'">';
     $page=$_GET['page']??'admin';
     adminFilterHeading($page==='admin-reports'?'Report filters':'Reporting period',date('d M Y',strtotime($range[0])).' – '.date('d M Y',strtotime($range[1])).' · MYT');
     hidden('page',$page);
@@ -63,7 +63,7 @@ function dateFilter(array $range, array $reportColumns=[]): void
     if ($page==='admin-payments') hidden('tab',$_GET['tab']??'reconciliation');
     selectField('Period','period',PERIODS,$_GET['period']??(isset($_GET['from'])?'custom':'all'));
     field('Custom start','from','date',$range[0]); field('Custom end','to','date',$range[1]);
-    if ($page==='admin-reports') echo '<details class="advanced"><summary>Advanced filters</summary><div class="filter-grid">';
+    if ($page==='admin-reports') echo '<details class="advanced"'.(array_filter(array_intersect_key($_GET,array_flip(['sport','facility','status','q'])))?' open':'').'><summary>Advanced filters</summary><div class="filter-grid">';
     if ($page!=='admin-payments') {
         selectField('Sport','sport',[''=>'All sports']+array_column(rows('SELECT sport_id,sport_name FROM sports ORDER BY sport_name'),'sport_name','sport_id'),$_GET['sport']??'');
         selectField('Facility','facility',[''=>'All facilities']+array_column(rows('SELECT facility_id,facility_name FROM facilities ORDER BY facility_name'),'facility_name','facility_id'),$_GET['facility']??'');
@@ -72,11 +72,11 @@ function dateFilter(array $range, array $reportColumns=[]): void
     }
     if ($page==='admin-reports') {
 
-        field('Search report rows','q','search',$_GET['q']??'',false);
+        field('Search report results','q','search',$_GET['q']??'',false);
         // Header sorting is applied to the generated report, not carried across report types.
     }
     if ($page==='admin-reports') echo '</div></details>';
-    adminFilterActions($page,$page==='admin-payments'?['tab'=>$_GET['tab']??'reconciliation']:($page==='admin-reports'?['report'=>reportChoice()]:[]),$page==='admin-reports'?'Generate report':'Apply'); echo '</form>';
+    adminFilterActions($page,$page==='admin-payments'?['tab'=>$_GET['tab']??'reconciliation']:($page==='admin-reports'?['report'=>reportChoice()]:[]),$page==='admin-reports'?'Apply':'Apply'); echo '</form>';
 }
 function reportData(array $range): array
 {
@@ -169,7 +169,7 @@ function reportData(array $range): array
         'Community session outcomes'=>$communityOutcomes,'Community settlement status'=>$recovery],
         'reports'=>[
         'booking'=>[['Booking','Facility','Sport','Starts','Type','Status','Rental RM'],$bookingRows],
-        'collection'=>[['Month','Gross RM','Refund RM','Net RM'],$cashRows],
+        'collection'=>[['Month','Collections RM','Refunds RM','Net RM'],$cashRows],
         'payment'=>[['Reference','Booking','Transaction date','Type','Status','Amount RM'],array_map('array_values',$payments)],
         'facility'=>[['Facility','Booked hours','Operating hours (estimate)','Booked %'],$facilityRows],
         'sport'=>[['Sport','Bookings'],$pairs($sport)],
@@ -252,7 +252,7 @@ function overviewChart(string $id,string $title,string $description,string $type
     $records=[];
     foreach ($labels as $key) {
         $record=[e($key)];
-        foreach ($series as $values) $record[]=e($unit==='RM'?money($values[$key]):number_format($values[$key]));
+        foreach ($series as $values) $record[]=e($unit==='RM'?money($values[$key]):number_format($values[$key],in_array($unit,['hours','%'],true)?2:0).($unit==='%'?'%':''));
         $records[]=$record;
     }
     table(['Period / category',...array_keys($series)],$records);
@@ -281,7 +281,7 @@ function adminReport(): void
         $type=reportChoice();
         echo '<header class="report-result-header"><div><span class="report-print">ArenaOS · Administrative report</span><h2>'.e(REPORT_TYPES[$type]).'</h2><p class="muted">'.e(date('d M Y',strtotime($data['range'][0]))).' – '.e(date('d M Y',strtotime($data['range'][1]))).' · MYT</p></div><div class="actions report-export"><button type="button" class="btn" data-dialog="report-methodology">'.icon('info').' Methodology</button><button type="button" class="btn" data-print>'.icon('printer').' Print / Save as PDF</button>';
         linkTo('admin-reports','Export CSV','btn btn-ink',['export'=>1]+array_intersect_key($_GET,array_flip(['from','to','period','report','sport','facility','status','q','sort','column'])));
-        echo '</div></header><dialog class="chart-values-dialog" id="report-methodology" aria-labelledby="report-methodology-title"><div class="chart-values-heading"><h2 id="report-methodology-title">Report methodology</h2><form method="dialog"><button class="btn" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><p>Booking reports use session start dates. Simulated collections use transaction dates. Booked utilization uses current operating hours. Active customer counts reflect current accounts. Search limits report rows, charts and exports.</p><form method="dialog"><button class="btn btn-ink">Close</button></form></div></dialog>'; [$titles,$records]=filteredReport($data,$type);
+        echo '</div></header><dialog class="chart-values-dialog" id="report-methodology" aria-labelledby="report-methodology-title"><div class="chart-values-heading"><h2 id="report-methodology-title">Report methodology</h2><form method="dialog"><button class="btn" aria-label="Close">'.icon('x').'</button></form></div><div class="chart-values-body"><p>Booking reports use session start dates. Simulated collections use transaction dates. Booked utilization uses current operating hours. Active customer counts reflect current accounts. Search limits report rows, charts and exports. Facility utilization is an estimate based on current operating hours, not historical availability. Rental values include all selected booking statuses and are not collected revenue.</p><form method="dialog"><button class="btn btn-ink">Close</button></form></div></dialog>'; [$titles,$records]=filteredReport($data,$type);
         $filters=array_intersect_key($_GET,array_flip(['status','sport','facility','q','sort','column']));
         echo '<p class="report-context">'.e(PERIODS[$_GET['period']??(isset($_GET['from'])?'custom':'all')]).' · '.count($records).' matching rows</p>';
         $applied=[];
@@ -293,7 +293,7 @@ function adminReport(): void
                 'q'=>'Search: '.$value, default=>label($key).': '.label($value),
             };
         }
-        echo '<p class="report-context">'.e($applied?implode(' · ',$applied):'No additional filters applied').'</p>';
+        if ($applied) echo '<p class="report-context">'.e(implode(' · ',$applied)).'</p>';
         $summary=match($type) {
             'booking'=>'Total rental value: '.money(array_sum(array_column($records,6))),
             'collection'=>'Net collections: '.money(array_sum(array_column($records,3))),
@@ -307,9 +307,10 @@ function adminReport(): void
         if ($type==='collection') { $kpis['Total collections']=money(array_sum(array_column($records,1))); $kpis['Refunds']=money(array_sum(array_column($records,2))); }
         if ($type==='community') $kpis['Player limits']=number_format(array_sum(array_column($records,4)));
         if ($type==='booking') $kpis['Confirmed bookings']=count(array_filter($records,static fn($r)=>$r[5]==='confirmed'));
+        $kpis=reportMetrics($type,$records,$kpis);
         echo '<div class="report-kpis">'; foreach ($kpis as $label=>$value) echo '<div><span>'.e($label).'</span><strong>'.e($value).'</strong></div>'; echo '</div>';
-        if ($records) reportChart($type,$records);
-        echo '<p class="report-print">Generated '.e(date('j M Y, g:i A')).'</p><div class="report-screen">';
+        if ($records) reportChart($type,$records); else emptyState('No matching report records. Adjust the filters and try again.');
+        echo '<h3 class="report-table-heading">Report details</h3><p class="report-print">Generated '.e(date('j M Y, H:i').' MYT').'</p><div class="report-screen">';
         table([...$titles,'Actions'],array_map(static function($record) use ($titles,$type) {
             $view=adminViewRecord(REPORT_TYPES[$type],array_combine($titles,$record));
             return [...reportDisplayRow($titles,$record),$view];
@@ -398,31 +399,75 @@ function exportReport(): never
 }
 
 // The filtered export and chart share all matching records, before pagination.
+function reportMetrics(string $type,array $records,array $kpis): array
+{
+    $count=count($records);
+    $sum=static fn(int $col)=>array_sum(array_column($records,$col));
+    $matching=static fn(int $col,string $value)=>count(array_filter($records,static fn($r)=>$r[$col]===$value));
+    return match($type) {
+        'booking'=>['Bookings'=>number_format($count),'Private bookings'=>$matching(4,'private'),'Community bookings'=>$matching(4,'community'),'Rental value (all statuses)'=>money($sum(6))],
+        'collection'=>['Total collections'=>money($sum(1)),'Total refunds'=>money($sum(2)),'Net collections'=>money($sum(3)),'Months with transactions'=>$count],
+        'payment'=>['Transactions'=>$count,'Successful'=>$matching(4,'successful'),'Incoming collections'=>money(array_sum(array_map(static fn($r)=>$r[4]==='successful'&&$r[3]!=='refund'?(float)$r[5]:0,$records))),'Refunds'=>money(array_sum(array_map(static fn($r)=>$r[4]==='successful'&&$r[3]==='refund'?(float)$r[5]:0,$records)))],
+        'facility'=>['Facilities'=>$count,'Booked hours'=>number_format($sum(1),2),'Estimated operating hours'=>number_format($sum(2),2),'Weighted utilization'=>$sum(2)>0?number_format(100*$sum(1)/$sum(2),2).'%':'—'],
+        'sport'=>['Sports represented'=>$count,'Bookings'=>$sum(1),'Leading sport'=>$count?array_column($records,0)[array_search(max(array_column($records,1)),array_column($records,1))]:'—'],
+        'community'=>['Community sessions'=>$count,'Paid spots'=>$sum(5),'Player limits'=>$sum(4),'Spot fill rate'=>$sum(4)>0?number_format(100*$sum(5)/$sum(4),1).'%':'—'],
+        default=>$kpis,
+    };
+}
 function reportChart(string $type,array $records): void
 {
-    [$title,$key,$measure]=match($type) {
-        'booking'=>['Bookings by status',5,null],
-        'payment'=>['Transactions by type (all results)',3,null],
-        'collection'=>['Net collections RM by month',0,3],
-        'sport'=>['Bookings by sport',0,1],
-        'facility'=>['Booked hours by facility',0,1],
-        'community'=>['Community sessions by status',6,null],
-        'recovery'=>['Sessions by settlement status',0,1],
+    $group=static function(int $key,?int $measure=null,?callable $transform=null) use ($records): array {
+        $out=[];
+        foreach ($records as $r) {
+            $k=$transform?$transform($r[$key]):(string)$r[$key];
+            $out[$k]=($out[$k]??0)+($measure===null?1:(float)$r[$measure]);
+        }
+        return $out;
     };
-    $values=[];
-    foreach ($records as $record) {
-        $label=$measure===null || $type==='recovery'?label((string)$record[$key]):(string)$record[$key];
-        $values[$label]=($values[$label]??0)+($measure===null?1:$record[$measure]);
+    $month=static fn($v)=>substr($v,0,7);
+    $human=static fn($v)=>label((string)$v);
+    $draw=static function($title,$desc,$kind,$series,$unit='count') {
+        overviewChart('report',$title,$desc,$kind,$series,(bool)reset($series),$unit);
+    };
+    echo '<div class="overview-analytics report-analytics"><div class="overview-analytics-grid">';
+    switch($type) {
+        case 'booking':
+            $trend=$group(3,null,$month); ksort($trend);
+            $draw('Booking activity','Bookings by session month.','line',['Bookings'=>$trend]);
+            $draw('Booking status','Current status of matching bookings.','doughnut',['Bookings'=>$group(5,null,$human)]);
+            $sports=$group(2); arsort($sports);
+            $draw('Sport demand','Matching bookings by sport.','horizontal',['Bookings'=>$sports]);
+            $draw('Booking mix','Private versus community bookings.','doughnut',['Bookings'=>$group(4,null,$human)]);
+            break;
+        case 'collection':
+            $incoming=$group(0,1); $refund=$group(0,2); $net=$group(0,3);
+            ksort($incoming); ksort($refund); ksort($net);
+            $draw('Collections and refunds','Successful money movement by transaction month.','bar',['Collections'=>$incoming,'Refunds'=>$refund],'RM');
+            $draw('Net collection trend','Collections less refunds; negative values retained.','line',['Net collections'=>$net],'RM');
+            break;
+        case 'payment':
+            $draw('Transaction results','All matching transaction statuses.','doughnut',['Transactions'=>$group(4,null,$human)]);
+            $draw('Transaction types','Counts, including unsuccessful transactions.','horizontal',['Transactions'=>$group(3,null,$human)]);
+            break;
+        case 'facility':
+            $hours=$group(0,1); arsort($hours);
+            $util=$group(0,3); arsort($util);
+            $draw('Booked hours','Confirmed and completed sessions.','horizontal',['Hours'=>$hours],'hours');
+            $draw('Estimated utilization','Booked hours divided by current operating hours.','horizontal',['Utilization'=>$util],'%');
+            break;
+        case 'sport':
+            $sports=$group(0,1); arsort($sports);
+            $draw('Sport demand ranking','Matching bookings by sport.','horizontal',['Bookings'=>$sports]);
+            $draw('Share of demand','Proportion of matching bookings.','doughnut',['Bookings'=>$sports]);
+            break;
+        case 'community':
+            $draw('Session outcomes','Current booking statuses.','doughnut',['Sessions'=>$group(6,null,$human)]);
+            $paid=$group(2,5); $limit=$group(2,4);
+            $draw('Participation by format','Paid spots compared with player limits.','horizontal',['Paid spots'=>$paid,'Player limit'=>$limit]);
+            break;
+        case 'recovery':
+            $draw('Settlement outcomes','Matching community bookings by settlement state.','horizontal',['Bookings'=>$group(0,1,$human)]);
+            break;
     }
-    if ($type==='collection') ksort($values);
-    echo '<div class="report-chart">';
-    $options=match($type) {
-        'collection'=>['unit'=>'RM','color'=>'#148579','month'=>true],
-        'booking','community'=>['unit'=>'count','semantic'=>true,'statusKeys'=>array_map(static fn($v)=>strtolower(str_replace(' ','_',$v)),array_keys($values))],
-        'facility'=>['unit'=>'hours','horizontal'=>true,'color'=>'#148579'],
-        default=>['unit'=>'count','horizontal'=>true,'color'=>'#7862A3'],
-    };
-    if (!empty($options['horizontal'])) arsort($values,SORT_NUMERIC);
-    chart($title,$values,in_array($type,['booking','community'],true)?'doughnut':'bar',$options);
-    echo '</div>';
+    echo '</div></div>';
 }
