@@ -878,3 +878,19 @@ body>main.container {
 .payment-history .ledger-row .ledger-actions {display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
 .payment-history .ledger-row .ledger-actions .btn {margin:0;min-height:44px;white-space:nowrap;font-weight:650}
 @media(max-width:600px){.payment-history .ledger-row {grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}.payment-history .ledger-row .ledger-actions {justify-content:space-between;border-top:1px solid var(--rule);padding-top:10px}}
+
+/* Payment history: transaction identity, amount/status and receipt action. */
+.payment-history .payment-record-count {font-size:.85rem;color:var(--muted);margin:12px 0 8px}
+.payment-history .ledger-row {grid-template-columns:minmax(0,1fr) minmax(100px,auto) auto;gap:20px;padding:16px;border-radius:10px}
+.payment-history .ledger-info {display:flex;align-items:flex-start;gap:12px;min-width:0}
+.payment-history .ledger-icon {display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;background:#edf3e9;color:#31543f;border-radius:10px}
+.payment-history .ledger-icon svg {width:21px;height:21px}
+.payment-history .ledger-copy {min-width:0}
+.payment-history .ledger-amount {display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.payment-history .ledger-amount strong {font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.payment-history .ledger-actions {align-self:center}
+.payment-history .ledger-actions .btn {padding-inline:16px}
+.payment-history .ledger-row:hover {border-color:#a8b8a9}
+@container (max-width:620px) {.payment-history .ledger-row {grid-template-columns:minmax(0,1fr) auto;gap:12px}.payment-history .ledger-actions {grid-column:1/-1;justify-content:flex-end;border-top:1px solid var(--rule);padding-top:10px}}
+.payment-history {container-type:inline-size}
+@media(max-width:480px){.payment-history .ledger-row {grid-template-columns:minmax(0,1fr);gap:10px}.payment-history .ledger-amount {align-items:flex-start;text-align:left;flex-direction:row;flex-wrap:wrap;align-items:center}.payment-history .ledger-actions .btn {width:100%}}
