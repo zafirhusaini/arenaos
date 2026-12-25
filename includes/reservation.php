@@ -14,8 +14,12 @@ function availableTimes(array $courts,string $date,int $duration,bool $shared): 
     foreach ($courts as $court) {
         $open=bookingTime($date,substr($court['opening_time'],0,5));
         $close=bookingTime($date,substr($court['closing_time'],0,5));
-        for ($time=$open;$time<$close;$time=$time->modify('+30 minutes')) {
+        $first=$open->setTime((int)$open->format('H'),0);
+        if ($first<$open) $first=$first->modify('+1 hour');
+        for ($time=$first;$time<$close;$time=$time->modify('+1 hour')) {
             $end=$time->modify("+$duration minutes");
+            $key=$time->format('H:i');
+            if (!array_key_exists($key,$times)) $times[$key]=null;
             if ($time<$earliest || $time>$latest || $end>$close) continue;
             foreach ($busy[$court['facility_id']]??[] as $period) {
                 if ($time->format('H:i:s')<$period['ends'] && $end->format('H:i:s')>$period['begins']) continue 2;
@@ -72,7 +76,7 @@ function bookPage(): void
     bookingTime($date,'00:00');
     if ($date<date('Y-m-d') || $date>date('Y-m-d',strtotime($shared?'+7 days':'+14 days'))) throw new DomainException('Choose a date within the booking window.');
     $duration=positive($_GET['duration']??60);
-    $durations=[30=>'30 minutes',60=>'1 hour',90=>'1 hour 30 minutes',120=>'2 hours',150=>'2 hours 30 minutes',180=>'3 hours'];
+    $durations=[60=>'1 hour',120=>'2 hours',180=>'3 hours'];
     if (!isset($durations[$duration])) throw new DomainException('Choose a listed duration.');
     $ceiling=$courts?max(array_column($courts,'max_capacity')):0;
     $formats=$shared?rows("SELECT * FROM game_formats WHERE sport_id=? AND status='active' AND min_players<=LEAST(target_players,?) ORDER BY min_players",[$sport,$ceiling]):[];
@@ -114,12 +118,15 @@ function bookPage(): void
         echo '<p class="schedule-status" role="status" aria-live="polite"></p><noscript><button type="submit" name="step" value="schedule" class="btn btn-outline-secondary" formnovalidate>Update schedule</button></noscript>';
         $available=array_filter($courts,fn($c)=>!$shared || $c['max_capacity']>=$min);
         $times=availableTimes($available,$date,$duration,$shared);
+        $hasTimes=(bool)array_filter($times);
+        $peakHours=array_unique(array_map(fn($c)=>substr($c['peak_start'],0,5).'–'.substr($c['peak_end'],0,5),$available));
+        echo '<p class="muted">Peak hours (MYT): '.e(implode(', ',$peakHours)).'. Rates may vary by court.</p>';
         echo '<fieldset><legend>Available times · '.e(when($date,'D, j M')).' · MYT</legend><p class="muted">Prices are the lowest available whole-court rental for this duration.</p><div class="pick schedule-times">';
-        foreach ($times as $time=>$offer) echo '<label><input type="radio" name="start" value="'.e($time).'" required'.($start===$time?' checked':'').'><span><strong>'.e($time).'</strong><small>'.money($offer['price']).' · '.e($offer['band']).'</small></span></label>';
+        foreach ($times as $time=>$offer) echo '<label><input type="radio" name="start" value="'.e($time).'" required'.(!$offer?' disabled':($start===$time?' checked':'')).'><span><strong>'.e($time).'</strong><small>'.($offer?'From '.money($offer['price']):'Unavailable').'</small></span></label>';
         echo '</div></fieldset>';
-        if (!$times) emptyState('No available times. Try another date or shorter duration.');
+        if (!$hasTimes) emptyState('No available times. Try another date or shorter duration.');
         if ($shared) gameInputs($format,$min,$low,$max,min($spots,$max),max($low,min($limit,$max)));
-        echo '<button type="submit" name="step" value="courts" class="btn btn-lime"'.(!$times?' disabled':'').'>Choose a court</button></form></div>';return;
+        echo '<button type="submit" name="step" value="courts" class="btn btn-lime"'.(!$hasTimes?' disabled':'').'>Choose a court</button></form></div>';return;
     }
     $args+=['date'=>$date,'duration'=>$duration];
     if ($shared) $args['format']=$formatId;
