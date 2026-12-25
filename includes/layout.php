@@ -128,6 +128,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
             ''=>['Home',['']],
             'play'=>['Play',['play','book','facility']],
             'community'=>['Community',['community','join']],
+            'about'=>['About Us',['about']],
             'help'=>['Help',['help','policies']],
         ] as $destination=>[$name,$routes]) {
             $selected=in_array($currentPage,$routes,true);
