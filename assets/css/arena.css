@@ -1116,3 +1116,28 @@ body:not(.admin-page) > .top .nav-links:has(> a[href$="/play.php"]) > a { font-s
 .admin-page .admin-list-pager {justify-content:center}
 .admin-page .admin-list-pager .pager-summary {width:100%;text-align:center}
 }
+
+/* Stable Overview cards: reserve eight rows even on the final page. */
+@media screen {
+.admin-page .operational-grid {align-items:stretch}
+.admin-page .operational-grid > .panel {display:flex;flex-direction:column;min-width:0}
+.admin-page .operational-grid > .panel > .muted {min-height:3em;margin-bottom:12px}
+.admin-page .operational-grid .overview-table-slot {height:28rem;flex:0 0 28rem;min-width:0;overflow:auto}
+.admin-page .overview-table-slot .table-responsive {margin:0;max-height:100%}
+.admin-page .overview-table-slot .table thead th {position:sticky;top:0;z-index:1}
+.admin-page .overview-table-slot .table tbody tr {height:50px}
+.admin-page .overview-table-slot .table th {height:40px}
+.admin-page .operational-grid .overview-pager {margin:auto 0 0;padding:12px 0 0;border-top:1px solid #e3e8e3;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-page .overview-pager small {margin:0;color:#506158;white-space:nowrap}
+.admin-page .overview-page-controls {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-left:auto}
+.admin-page .overview-page-controls .overview-page-count {margin:0;padding:0 4px;white-space:nowrap;font-size:.78rem;color:#506158}
+.admin-page .overview-page-controls .overview-page-link,.admin-page .overview-page-controls .overview-page-disabled {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:6px 10px;margin:0;border:1px solid #d8e0db;border-radius:7px;font-size:.78rem;font-weight:600;white-space:nowrap;text-decoration:none}
+.admin-page .overview-page-controls .overview-page-link {background:#c6f65b;border-color:#c6f65b;color:#101c17}
+.admin-page .overview-page-controls .overview-page-link:hover {background:#b7e74d;border-color:#b7e74d}
+.admin-page .overview-page-controls .overview-page-disabled {background:#f4f6f3;color:#78857d}
+.admin-page .overview-page-controls svg {width:14px;height:14px;flex:none}
+}
+@media screen and (max-width:600px) {
+.admin-page .overview-page-controls {margin-inline:auto}
+.admin-page .overview-pager small {width:100%;text-align:center}
+}
