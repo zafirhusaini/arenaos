@@ -269,7 +269,7 @@ function facilityDetails(int $id): void
         FROM facilities f JOIN sports s USING(sport_id)
         WHERE f.facility_id=? AND f.status='active' AND s.status='active'",[$id]);
     if (!$f) throw new DomainException('This facility is not available. Browse other courts.');
-    linkTo('facilities','Back to facilities','back-link');
+    linkTo('play','Back to Play','back-link');
     heading('FACILITIES',$f['facility_name'],$f['sport_name'].' · Times in Malaysia time (MYT)');
     echo '<div class="split facility-detail"><section class="panel facility-detail-main">'
         .sportImage($f['sport_name'],'facility-detail-image')
