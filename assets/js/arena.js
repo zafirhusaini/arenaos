@@ -502,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const {labels,series,unit,type} = JSON.parse(canvas.dataset.overviewChart);
         const donut = type==='doughnut', horizontal=type==='horizontal', line=type==='line';
         const format = v => unit==='RM'?money.format(v):number.format(v);
-        const colors=['#24583b','#638f36'];
+        const colors=['#24583b','#2563b5'];
         const display=labels.map(v=>/^\d{4}-\d{2}$/.test(v)?new Intl.DateTimeFormat('en-MY',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(v+'-01T00:00:00Z')):v);
         const datasets=Object.entries(series).map(([label,data],i)=>({
             label,data,borderColor:donut?'#fff':colors[i%2],
