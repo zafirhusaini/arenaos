@@ -4,7 +4,7 @@
     scroll-padding-top:96px;
 }
 body {background:var(--paper);color:var(--forest);font:1rem/1.55 system-ui,sans-serif;display:flex;min-height:100vh;flex-direction:column;overflow-wrap:anywhere}
-.container {max-width:1180px;padding-inline:clamp(16px,4vw,40px)}
+.container {width:100%;max-width:1600px;padding-inline:clamp(16px,2.5vw,40px);margin-inline:auto}
 main {flex:1;padding-block:clamp(24px,4vw,48px) 64px}
 main:has(.court-hero) {padding-top:24px}
 * {min-width:0}
@@ -447,3 +447,24 @@ p,li {max-width:76ch}
 .arena-home .section-head h2 {letter-spacing:-.025em}
 .arena-home .block {margin-top:clamp(28px,4vw,48px)}
 @media(max-width:767px){.arena-home .court-hero {min-height:0;padding-top:200px}.arena-home .hero-actions .btn {flex:1 1 150px}.arena-home .sport-link>span {min-height:68px}}
+
+/* Public/customer fluid shell: shared outer edges, bounded reading measures. */
+@media screen {
+  .top>.container, main.container, .footer>.container {width:100%;max-width:1600px;padding-inline:clamp(16px,2.5vw,40px);margin-inline:auto}
+  .arena-home .court-hero {width:100%;max-width:none}
+  .tiles>*, .choices>*, .sports>*, .split>*, .inputs>*, .steps-grid>*, .footer-grid>* {min-width:0}
+  .tiles {grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr))}
+  .table-responsive {max-width:100%;overflow-x:auto}
+  .auth,.narrow {width:100%;max-width:500px}
+  .wizard {width:100%;max-width:780px}
+  .policy-layout {max-width:1240px;margin-inline:auto}
+  .policy-layout p,.about-intro p {overflow-wrap:anywhere}
+}
+@media screen and (min-width:1200px) {
+  .arena-home .sports {grid-template-columns:repeat(5,minmax(0,1fr))}
+  .arena-home .tiles {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media screen and (max-width:760px) {
+  .tiles {grid-template-columns:minmax(0,1fr)}
+  .top>.container,main.container,.footer>.container {padding-inline:16px}
+}
