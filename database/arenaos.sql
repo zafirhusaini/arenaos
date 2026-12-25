@@ -818,7 +818,7 @@ CREATE PROCEDURE `sp_create_booking` (IN `p_user_id` INT, IN `p_facility_id` INT
         SELECT booking_id FROM payments WHERE transaction_reference=p_request AND user_id=p_user_id;
         LEAVE booking;
     END IF;
-    IF p_request IS NULL OR SECOND(p_start)<>0 OR SECOND(p_end)<>0 THEN
+    IF p_request IS NULL OR SECOND(p_start)<>0 OR SECOND(p_end)<>0 OR MINUTE(p_start)<>0 OR MINUTE(p_end)<>0 OR TIMESTAMPDIFF(SECOND,p_start,p_end) NOT IN (3600,7200,10800) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Invalid booking request';
     END IF;
 
