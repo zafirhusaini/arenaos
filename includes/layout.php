@@ -121,7 +121,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-expanded="false" aria-controls="site-menu" aria-label="Toggle navigation"><?=icon('menu')?><?= $admin?'':' Menu' ?></button>
     <div id="site-menu" class="collapse navbar-collapse"><div class="nav-links"><?php
     if ($admin) echo '<span>Administration</span>';
-    elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('facilities','Facilities'); linkTo('community','Community'); }
+    elseif (($user['role']??'')==='admin') { linkTo('admin','Overview'); linkTo('facilities','Facilities'); linkTo('community','Community'); linkTo('help','Help'); }
     else {
         $currentPage=(string)($_GET['page']??'');
         foreach ([
@@ -129,6 +129,7 @@ function layoutStart(string $title, ?array $user, bool $admin = false): void
             'play'=>['Play',['play','book']],
             'facilities'=>['Facilities',['facilities','facility']],
             'community'=>['Community',['community','join']],
+            'help'=>['Help',['help','policies']],
         ] as $destination=>[$name,$routes]) {
             $selected=in_array($currentPage,$routes,true);
             echo '<a'.($selected?' aria-current="'.($currentPage===$destination?'page':'location').'"':'').' href="'.e(url($destination)).'">'.e($name).'</a>';
